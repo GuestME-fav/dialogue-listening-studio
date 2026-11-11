@@ -1,0 +1,5 @@
+kokoro>=0.9.4,<1.0
+misaki[en]>=0.9.4,<1.0
+gradio>=4.44,<7
+numpy>=1.26,<3
+soundfile>=0.12,<1

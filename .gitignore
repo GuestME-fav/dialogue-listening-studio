@@ -1,0 +1,45 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.key
+*.pem
+
+# Generated audio and temporary files
+outputs/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.tmp
+
+# Local AI models and downloaded weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
