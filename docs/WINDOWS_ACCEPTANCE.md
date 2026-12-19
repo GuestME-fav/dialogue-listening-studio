@@ -1,5 +1,19 @@
 # Nghiệm thu Windows x64
 
+## Dialogue Listening Studio 0.1.6 với giấy phép và nguồn thư viện đi kèm
+
+CI local build từ ZIP nguồn có SHA-256 `dc1669c98e2213a7971a5ac974880d73543822cb6a3785b0172847d109c16b8e`. Bản portable có 4.086 tệp, gồm 157 tệp native và 101 tệp thông báo trong `ThirdPartyNotices`. Đã đối chiếu từng byte của 62 tệp Python num2words và 23 tệp Python phonemizer với gói nguồn upstream. Hai thư viện nằm ở dạng mã Python trong `_internal`. Gói Windows bỏ Xet, dùng đường tải HTTPS đã cấu hình.
+
+| Hiện vật QA | Dung lượng | SHA-256 |
+| --- | ---: | --- |
+| Portable ZIP Windows x64 | 147.979.241 byte | `c488aaab31b6e50dd3ccf45ab8a038eb5217d877257ac14fbd7514cdde44139d` |
+| EXE trong ZIP | 19.633.176 byte | `c99afb0ae4684249b8a6ae1ac257f4c361c942f92bcbc561fae2b001fddc1025` |
+| Bộ cài thử nghiệm | 101.004.033 byte | `d10a083f55442a40b9e5fac07dd58598c2a1c05bb05bfa1d63d4a344bced13b4` |
+
+- CI local qua 23 bài offline và 4 bài GUI. VM Windows ngắt mạng dùng đúng ZIP, kiểm tra 85 tệp mã thư viện và bốn tệp giấy phép, tạo hội thoại có số đếm và số thứ tự bằng hai giọng, phát, tạm dừng, tua và xuất WAV/MP3 vào đường dẫn tiếng Việt. Lần nhập rỗng giữ được bản xem trước. Năm tệp cache bản cũ giữ nguyên SHA-256.
+- Bộ cài tương ứng hiển thị logo DLS, tạo shortcut Start Menu và cài đúng 4.086 tệp theo SHA-256 của ZIP portable. Đã mở bản cài và chạy gỡ cài đặt. Hai tệp WAV và MP3 giữ nguyên SHA-256 và giải mã được bằng FFmpeg độc lập.
+- Ứng viên còn ở dạng QA chưa ký. Hồ sơ phát hành kèm bản kê của đúng ZIP, checksum và gói 13 kho lưu trữ nguồn upstream đã đối chiếu. [Ký số Windows](SIGNING_WINDOWS.md)
+
 ## Dialogue Listening Studio 0.1.6 với Kokoro ONNX
 
 CI local tạo bản portable từ ZIP nguồn có SHA-256 `5f4b757037fd4ff2504262040e1a26ff7e19e4d24aae6ce20a9244fe3d7cef18`. Bản kiểm kê của portable gồm 4.028 tệp, kể cả 99 tệp notices, và 158 tệp native. Bộ build loại PyTorch, oneMKL và DLL runtime OpenMP của Intel. EXE và bộ cài có cùng tên sản phẩm Dialogue Listening Studio và cùng bảy kích thước icon DLS từ 16 đến 256 px.

@@ -21,7 +21,7 @@ excluded_modules = [
 if is_windows:
     excluded_modules.extend((
         '_pytest', 'iniconfig', 'pluggy', 'py', 'spacy.tests', 'soundfile',
-        '_soundfile', 'imageio_ffmpeg',
+        '_soundfile', 'imageio_ffmpeg', 'hf_xet',
     ))
 
 # Collect data and modules resolved by native libraries and dynamic imports.
@@ -77,6 +77,8 @@ analysis = Analysis(
     datas=datas,
     hiddenimports=hiddenimports,
     excludes=excluded_modules,
+    # Keep these libraries as editable Python files in the Windows bundle.
+    module_collection_mode={'num2words': 'py', 'phonemizer': 'py'} if is_windows else None,
 )
 if is_windows:
     # Use the system Redistributable for the shared Visual C++ libraries.
@@ -106,7 +108,7 @@ if is_windows:
     analysis.datas = [
         entry for entry in analysis.datas
         if not Path(entry[0]).as_posix().casefold().startswith(
-            ('spacy/tests/', 'iniconfig-', 'pluggy-', 'soundfile-', '_soundfile_data/')
+            ('spacy/tests/', 'iniconfig-', 'pluggy-', 'soundfile-', '_soundfile_data/', 'hf_xet-')
         )
         and Path(entry[0]).name.casefold() not in system_crt
     ]

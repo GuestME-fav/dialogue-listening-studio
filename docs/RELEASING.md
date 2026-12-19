@@ -25,7 +25,7 @@ Tên công khai của ứng dụng là Dialogue Listening Studio. Đích đã x�
 ### Dung lượng repo và tệp phát hành
 
 - **Mã nguồn trong Git.** Dùng danh sách tệp của ZIP nguồn và đối chiếu bằng `git status --short --untracked-files=all` cùng `git diff --cached --stat`. Giữ bộ cài, bản nén, backup, môi trường ảo, cache, trọng số và dữ liệu người dùng ở ngoài Git. GitHub chặn tệp Git thông thường lớn hơn 100 MiB. Dung lượng mã nguồn hiện tại không cần Git LFS. [Giới hạn tệp GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
-- **Tệp tải cho người dùng.** Bản QA 0.1.6 với ONNX có ZIP portable khoảng 148,3 MiB và bộ cài khoảng 99,1 MiB. Đính kèm bản đã ký và đã kiểm thử vào GitHub Releases, ghi SHA-256 và dẫn tới tag mã nguồn cùng phiên bản. Giới hạn mỗi tệp Release là dưới 2 GiB. [Nghiệm thu DLS 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-kokoro-onnx) · [Giới hạn tệp GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas)
+- **Tệp tải cho người dùng.** Ứng viên QA 0.1.6 có ZIP portable khoảng 141,1 MiB. Chuẩn bị gói nguồn upstream riêng cho người cần kiểm tra hoặc dựng lại thư viện. Đính kèm bản đã ký và đã kiểm thử vào GitHub Releases, ghi SHA-256 và dẫn tới tag mã nguồn cùng phiên bản. Giới hạn mỗi tệp Release là dưới 2 GiB. [Nghiệm thu DLS 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-giấy-phép-và-nguồn-thư-viện-đi-kèm) · [Giới hạn tệp GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas)
 
 ### Công cụ và chi phí
 

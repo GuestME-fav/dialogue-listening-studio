@@ -1,5 +1,10 @@
 # Lịch sử kỹ thuật
 
+## 2026-12-19 · Kiểm kê gói Windows 0.1.6 trước khi công khai
+
+- Build lại Windows với giấy phép MIT cạnh EXE và tệp giấy phép PyInstaller, num2words. Đối chiếu 85 tệp Python có thể thay thế của num2words và phonemizer-fork với gói nguồn đúng phiên bản. Loại HF Xet khỏi bản đóng gói Windows.
+- Tạo gói gồm 13 kho lưu trữ nguồn đã đối chiếu SHA-256 cho hai thư viện Python, PyInstaller, Qt, PySide, eSpeak NG và các thư viện toolchain liên kết tĩnh. VM ngắt mạng thử hội thoại có số, xuất WAV/MP3, kiểm tra 4.086 tệp sau khi cài và đối chiếu tệp xuất sau khi gỡ. [Nghiệm thu Windows](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-giấy-phép-và-nguồn-thư-viện-đi-kèm)
+
 ## 2026-12-19 · Dialogue Listening Studio và Kokoro ONNX
 
 - Đổi tên hiển thị trên web, Desktop và bộ cài thành Dialogue Listening Studio. Tạo logo chữ lồng DLS, dùng favicon trên Gradio và tài nguyên icon bản native. Giữ định danh ứng dụng, thư mục cài mặc định và thư mục cache cũ để nhận diện bản đã cài.

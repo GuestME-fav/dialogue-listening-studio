@@ -1,4 +1,8 @@
-# Notices dự thảo cho Windows 0.1.5
+# Giấy phép và nguồn thành phần Windows
+
+Ứng viên Dialogue Listening Studio 0.1.6 kèm giấy phép MIT cạnh EXE, giấy phép PyInstaller và ngoại lệ bootloader, cùng giấy phép của num2words và phonemizer-fork. Mã hai thư viện Python nằm trong thư mục `_internal` để có thể thay bằng mã nguồn tương thích. Bản kê Windows đi với đúng ZIP và hồ sơ nguồn upstream được chuẩn bị riêng ngoài Git. [Notices trong gói](../packaging/windows-notices/README.md) · [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-giấy-phép-và-nguồn-thư-viện-đi-kèm)
+
+## Notices dự thảo cho Windows 0.1.5
 
 `release/windows-x64-0.1.5/third-party-notices-draft.zip` tập hợp 186 tệp giấy phép, thông báo và bằng chứng nguồn gốc. `index.json` liên kết các tệp này với SHA-256 của bộ cài 0.1.5 và ghi SHA-256 từng tệp. SHA-256 của ZIP là `ed05f57c20f6ee207c863f52e8d1979646e37c133fddb6c4f2046a98e9941591`.
 
@@ -125,7 +129,7 @@ Hồ sơ lưu năm SBOM nguyên gốc từ Qt SDK, bảng khớp nhị phân PE,
 - Ứng viên này dùng wheel NumPy chuẩn. Thư mục `_internal/numpy-2.4.6.dist-info/licenses/` có 17 tệp giấy phép. `_internal/numpy.libs/` chứa OpenBLAS và DLL `msvcp140` có tên riêng của wheel. `ThirdPartyNotices/` có 56 tệp. Đối chiếu `native-comparison.json` và `native-source-archives.json` trong `.tools/vm/stability-upgrade-20261219/evidence/`.
 - Trước khi công khai đúng ứng viên này, còn cần xác minh quyền phân phối wrapper `espeakng-loader`, cấu hình và bản sửa thực tế của các bản build Qt, Mesa và FFmpeg, nguồn các thư viện liên kết tĩnh của FFmpeg CLI, cùng revision vcpkg và các port codec của libsndfile. Giấy phép mã nguồn dự án và hình thức ký thuộc quyết định của chủ dự án. [Lộ trình phát hành](RELEASING.md)
 
-## Việc còn lại trước khi công khai
+## Việc còn lại ở lần rà bản thử NumPy MSVC
 
 - Giải quyết các mục còn mở trong [bảng rà nguồn native](#rà-nguồn-native-của-ứng-viên-numpy-msvc). Xác minh quyền phân phối wrapper `espeakng-loader` và thu đủ nguồn tương ứng cho các nhị phân liên kết tĩnh. Đối chiếu lại notices sau khi cài đúng gói dự định phát hành.
 - Bản thử NumPy đã qua tải model từ cache trống và chạy lại offline trên runtime `14.38.33135.0`. Hướng dẫn phát hành dùng dòng 14.52 trở lên do phiên bản linker trong gói. Giữ tham chiếu nguồn, 17 tệp giấy phép và dấu vết thay đổi PE của NumPy cùng đúng gói chốt. Nếu thay đổi phụ thuộc khi đóng gói lại, kiểm tra lại CRT và lần tải đầu. [Nghiệm thu ngưỡng runtime](WINDOWS_ACCEPTANCE.md#ngưỡng-visual-c-runtime-và-lần-tải-model-đầu-tiên)

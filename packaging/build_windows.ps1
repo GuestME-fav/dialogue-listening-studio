@@ -121,6 +121,9 @@ try {
     if ($legacyEngine) {
         throw "A DLL from the legacy inference engine was copied: $($legacyEngine.Name)"
     }
+    if (Get-ChildItem -LiteralPath (Join-Path $appDist '_internal') -Filter 'hf_xet*') {
+        throw 'Hugging Face Xet must stay out of the Windows bundle. Model downloads use HTTPS.'
+    }
     $nativeMedia = Join-Path $appDist '_internal/PySide6/plugins/multimedia/windowsmediaplugin.dll'
     if (!(Test-Path -LiteralPath $nativeMedia -PathType Leaf)) {
         throw 'The native Qt multimedia plugin for Windows is missing.'

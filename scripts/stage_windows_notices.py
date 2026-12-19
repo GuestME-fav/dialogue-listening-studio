@@ -14,16 +14,18 @@ NOTICE_SOURCE = Path(__file__).resolve().parent.parent / 'packaging' / 'windows-
 # These wheels supply the binaries described by the checked-in license material.
 REVIEWED_VERSIONS = {
     'espeakng-loader': '0.2.4',
+    'num2words': '0.5.14',
     'phonemizer-fork': '3.3.2',
+    'pyinstaller': '6.22.3',
 }
 
 
-def wheel_license(package: str) -> Path:
+def wheel_license(package: str, filename: str = 'LICENSE') -> Path:
     installed = distribution(package)
     (record,) = (
         file
         for file in installed.files or ()
-        if file.name == 'LICENSE' and file.parts[0].endswith('.dist-info')
+        if file.name == filename and file.parts[0].endswith('.dist-info')
     )
     return installed.locate_file(record)
 
@@ -138,9 +140,14 @@ def stage_notices(bundle: Path, numpy_info: Path) -> None:
             )
     verify_qt_notices(bundle / '_internal', NOTICE_SOURCE / 'Qt')
 
+    for module in ('num2words', 'phonemizer'):
+        if not (bundle / '_internal' / module / '__init__.py').is_file():
+            raise ValueError(f'Packaged {module} must be available as Python source.')
     installed_notices = {
         'CPython/LICENSE.txt': Path(sys.base_prefix) / 'LICENSE.txt',
+        'num2words/COPYING': wheel_license('num2words', 'COPYING'),
         'eSpeak-NG/phonemizer-fork-LICENSE': wheel_license('phonemizer-fork'),
+        'PyInstaller/COPYING.txt': wheel_license('pyinstaller', 'COPYING.txt'),
         **numpy_notices(bundle / '_internal', numpy_info),
         **onnx_notices(bundle / '_internal'),
     }
@@ -166,6 +173,7 @@ def stage_notices(bundle: Path, numpy_info: Path) -> None:
         output = target / relative
         output.parent.mkdir(parents=True, exist_ok=True)
         copyfile(source, output)
+    copyfile(NOTICE_SOURCE.parents[1] / 'LICENSE', bundle / 'LICENSE.txt')
     print(f'Windows third-party notices: {target}')
 
 
