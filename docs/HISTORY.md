@@ -1,5 +1,9 @@
 # Lịch sử kỹ thuật
 
+## 2026-12-20 · Công khai repo GitHub
+
+- Chủ dự án chuyển `GuestME-fav/kokoro-listening-studio` sang Public. Đã kiểm tra bằng API GitHub không đăng nhập rằng repo và commit trên `main` truy cập được. Chuẩn bị preview Windows x64 với bản portable đã nghiệm thu, mã nguồn, danh sách thành phần và SHA-256.
+
 ## 2026-12-19 · Nghiệm thu tải lần đầu trên bản portable 0.1.6
 
 - Dùng VM Windows 11 với cache mới và đúng SHA-256 của ZIP đầu vào ký. Xác minh chuyển hướng từ URL model đã ghim tới CDN chính thức. Lượt thử ghi nhận đúng bốn tệp, kiểm tra SHA-256 từng tệp và xuất WAV/MP3. Ngắt NAT, mở lại chương trình và đối chiếu WAV có cùng SHA-256. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập)
