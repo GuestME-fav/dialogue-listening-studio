@@ -5,6 +5,7 @@
 - Đổi tên hiển thị trên web, Desktop và bộ cài thành Dialogue Listening Studio. Tạo logo chữ lồng DLS, dùng favicon trên Gradio và tài nguyên icon bản native. Giữ định danh ứng dụng, thư mục cài mặc định và thư mục cache cũ để nhận diện bản đã cài.
 - Dùng ONNX Runtime CPU và ghim revision, SHA-256 của mô hình, bảng phiên âm và 11 voice profile. Dùng Misaki cùng eSpeak để phiên âm. CI local kiểm tra giấy phép, nguồn của ba tệp native Windows và loại các thư viện từ PyTorch cùng oneMKL.
 - Từ ZIP nguồn, tạo bản portable 0.1.6 và bộ cài thử nghiệm. VM ngắt mạng chạy đúng ZIP, kiểm tra mô-đun ONNX Runtime thực sự nạp, phát và xuất WAV/MP3, bảo toàn cache từ bản trước. Kiểm tra tên, logo trên trình cài và 4.028 tệp sau khi cài. Gỡ app và đối chiếu hai tệp xuất vẫn nguyên vẹn. [Nghiệm thu DLS 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-kokoro-onnx)
+- Đưa 162 tệp theo danh sách của ZIP nguồn lên repo GitHub đã xác nhận. GitHub trả đúng checksum cây tệp trước khi cập nhật main theo kiểu fast-forward. Repo vẫn ở chế độ Private và không có lượt Actions tự chạy khi cập nhật main.
 
 ## 2026-12-19 · Build Qt 6.12.1 và thử Kokoro ONNX
 
