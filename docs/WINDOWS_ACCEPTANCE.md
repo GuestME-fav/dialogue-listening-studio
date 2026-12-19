@@ -14,6 +14,8 @@ Build từ ZIP nguồn có SHA-256 `2c3488978e5e3f15103104a0b3351519dedc3a5f20d7
 - Cấu hình XML qua lược đồ chính thức của SignPath. Đường dẫn EXE trong cấu hình khớp đường dẫn trong ZIP. Tên sản phẩm và phiên bản lấy từ metadata của EXE là Dialogue Listening Studio 0.1.6. [Cấu hình ký số](SIGNING_WINDOWS.md)
 - Portable trong VM Windows 11 ngắt mạng nạp đúng DLL eSpeak mới, đọc hội thoại hai giọng có số, phát và xuất WAV/MP3. Cả hai tệp xuất có SHA-256 trùng ứng viên trước với cùng đầu vào và giải mã được bằng trình FFmpeg độc lập.
 - Bộ cài QA cài đúng 4.086 tệp theo bản kê, tạo shortcut và mở bản đã cài. Gỡ cài đặt giữ nguyên WAV và MP3 đã xuất. EXE portable và bộ cài QA đều đang ở trạng thái chưa ký Authenticode.
+- **Tải lần đầu trên đúng bản portable.** Kiểm tra SHA-256 của ZIP và EXE trong VM, tạo cache mới với 0 tệp rồi tổng hợp hội thoại thử. Đối chiếu SHA-256 của bốn tệp tải được gồm mô hình ONNX, bảng phiên âm và hai giọng đã chọn. Log Hugging Face ghi các yêu cầu HTTPS `HEAD` và `GET` không mang token tới `huggingface.co` và CDN `us.aws.cdn.hf.co`. Đã kiểm tra phản hồi chuyển hướng HTTPS từ URL mô hình đã ghim. [Danh sách máy chủ tải chính thức](https://huggingface.co/docs/hub/en/models-downloading#downloading-behind-a-proxy-or-firewall)
+- **Mở lại sau khi ngắt NAT.** Ứng dụng đọc được cùng hội thoại bằng cache đã tải. WAV trước và sau ngắt mạng có SHA-256 giống nhau. Log thư viện tải giữ nguyên tập tuyến yêu cầu đã ghi. [Quyền riêng tư](PRIVACY.md)
 
 ## Dialogue Listening Studio 0.1.6 với giấy phép và nguồn thư viện đi kèm
 

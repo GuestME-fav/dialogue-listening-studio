@@ -1,5 +1,9 @@
 # Lịch sử kỹ thuật
 
+## 2026-12-19 · Nghiệm thu tải lần đầu trên bản portable 0.1.6
+
+- Dùng VM Windows 11 với cache mới và đúng SHA-256 của ZIP đầu vào ký. Xác minh chuyển hướng từ URL model đã ghim tới CDN chính thức. Lượt thử ghi nhận đúng bốn tệp, kiểm tra SHA-256 từng tệp và xuất WAV/MP3. Ngắt NAT, mở lại chương trình và đối chiếu WAV có cùng SHA-256. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập)
+
 ## 2026-12-19 · Tái lập eSpeak và chuẩn bị đầu vào ký Windows
 
 - Build hai lần cùng nguồn và toolchain phát hiện chín từ điển eSpeak có thứ tự byte khác nhau, trong khi DLL và từ điển tiếng Anh trùng SHA-256. Sửa bộ so sánh trong công cụ biên dịch để giữ thứ tự nguồn cho nhóm trùng tên. Hai build độc lập sau sửa trùng SHA-256 ở cả 365 tệp payload.
