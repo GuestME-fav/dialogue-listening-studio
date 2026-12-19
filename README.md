@@ -1,65 +1,45 @@
-# Kokoro Listening Studio
+# Dialogue Listening Studio
 
-Công cụ **Python + Gradio + Kokoro TTS** chạy trên Windows 11 để tạo bài nghe tiếng Anh nhiều nhân vật. Ví dụ hội thoại Rosy/Emily đã được điền sẵn. Bạn có thể chạy bằng CPU; GPU cần cấu hình PyTorch/CUDA tương ứng và không được tự động đảm bảo chỉ vì máy có NVIDIA.
+Dialogue Listening Studio là dự án độc lập dùng mô hình Kokoro-82M để tạo bài nghe tiếng Anh trên máy của bạn. Nhập văn bản hoặc hội thoại tối đa bốn vai, chọn giọng Anh-Mỹ hoặc Anh-Anh, chỉnh tốc độ và khoảng nghỉ, nghe thử rồi lưu WAV hoặc MP3. Lộ trình ưu tiên Windows x64, sau đó phát triển macOS Apple Silicon từ cùng mã nguồn. [Nguồn mô hình](https://huggingface.co/hexgrad/Kokoro-82M)
 
-## Cài đặt (PowerShell trong VS Code)
+## Chạy Desktop từ mã nguồn trên Windows
 
-1. Cài **Python 3.11 (64-bit)** từ python.org, nếu chưa có. Dùng Python 3.11 để giảm khả năng xung đột phụ thuộc.
-2. Giải nén thư mục dự án, mở thư mục đó bằng VS Code. Mở terminal PowerShell và chạy **từng dòng**:
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-```
-
-3. Trình duyệt sẽ mở `http://127.0.0.1:7860` (nếu chưa mở, truy cập thủ công).
-4. Bấm **Tạo hội thoại**. Lần đầu cần **Internet** để tải model/voices và phụ thuộc; các lần chạy sau có thể hoạt động offline nếu tài nguyên đã tải đủ. Không cần kết nối tới HeyGen.
-
-## eSpeak NG cache
-
-Trên Windows, ứng dụng sao chép dữ liệu eSpeak NG của `espeakng-loader` vào cache ASCII riêng trước khi tạo pipeline Kokoro. Thư mục gốc mặc định là `%LOCALAPPDATA%\KokoroListeningStudio`; nếu không phải đường dẫn ASCII có thể ghi, ứng dụng thử `%PROGRAMDATA%\KokoroListeningStudio`, rồi `%TEMP%\KokoroListeningStudio`. Ứng dụng chỉ chọn thư mục sau khi kiểm tra ASCII và thử ghi thực tế. Cache trong thư mục tạm có thể bị hệ điều hành dọn.
-
-Có thể đặt `KOKORO_ESPEAK_DATA_DIR` thành **thư mục gốc quản lý cache**, không phải thư mục chứa `phontab`. Ví dụ:
+Cài Python 3.11 x64. Mở PowerShell tại thư mục chứa `pyproject.toml`. Đặt thư mục dự án ở đường dẫn ngắn nếu gặp lỗi đường dẫn khi cài hoặc chạy phụ thuộc.
 
 ```powershell
-$env:KOKORO_ESPEAK_DATA_DIR = 'C:\KokoroCache'
+py -3.11 -m venv .venv-dev
+.\.venv-dev\Scripts\python.exe -m pip install --constraint requirements-lock-windows.txt -r requirements-desktop.txt
+.\.venv-dev\Scripts\python.exe desktop.py
 ```
 
-Giá trị này là **thư mục gốc quản lý cache**, không phải thư mục chứa `phontab`; ứng dụng tạo `espeakng-cache\<phiên-bản-loader>\cache-<id>\espeak-ng-data` bên trong. Đường dẫn phải chỉ gồm ký tự ASCII và ứng dụng phải có quyền ghi. Cache được xác minh bằng manifest (phiên bản `espeakng-loader`, đường dẫn tương đối, kích thước và SHA-256); dữ liệu không hợp lệ sẽ được tái tạo qua staging. Cache mới được xuất bản vào thư mục riêng, bất biến; cache cũ hoặc cache có thể đang được tiến trình khác sử dụng không bị ghi đè hay xóa. Cache này độc lập với các tệp âm thanh tạm và không bị ứng dụng xóa khi đóng.
+Nếu Python 3.11 đã có trong PATH nhưng thiếu Python Launcher `py`, dùng `python -m venv .venv-dev` sau khi chạy `python --version`. Lần đầu tổng hợp cần Internet để tải mô hình Kokoro ONNX khoảng 326 MB và khoảng 0,5 MB cho mỗi giọng được chọn. Sau đó có thể tạo bài nghe offline bằng các giọng đã tải. WAV chạy ngay. Muốn lưu MP3 từ bản mã nguồn, đặt FFmpeg có `libmp3lame` trên PATH.
 
-## Tải WAV và MP3
-
-Sau khi tạo bài nghe, có thể phát thử WAV trong ứng dụng và bấm **Tải WAV** hoặc **Tải MP3** khi muốn lưu tệp. Ứng dụng không tự tải xuống hoặc lưu bản kết quả vào `outputs/`. Tệp WAV 24 kHz tạm thời được giữ trong phiên ứng dụng để phát lại và tải xuống. MP3 192 kbps chỉ được chuyển đổi khi bấm **Tải MP3**.
-
-Để tải MP3, cài FFmpeg và đảm bảo lệnh `ffmpeg -version` chạy được trong PowerShell; đóng/mở lại terminal sau khi cập nhật PATH. Nếu thiếu FFmpeg hoặc chuyển đổi thất bại, ứng dụng báo lỗi và bản WAV vẫn được giữ nguyên.
-
-## Định dạng văn bản
+## Nhập và xuất âm thanh
 
 ```text
-Rosy: Hey Emily! How was your trip to the mall yesterday?
-Emily: It was great!
-Rosy: Did you buy anything?
-Emily: Yes, a blue bag.
+Rosy: Hello, Emily! How was your trip?
+Emily: It was great. I bought a blue bag.
+Rosy: That sounds nice!
 ```
 
-Hỗ trợ cả định dạng Markdown `**Rosy:** ...`; dòng tiếp theo không có nhãn nhân vật sẽ được nối vào câu trước. Tên nhân vật **phân biệt chữ hoa/chữ thường** và cần khớp với ô cấu hình. Tối đa 4 nhân vật.
+Desktop chấp nhận đoạn văn không nhãn khi chỉ cấu hình một vai. Với hội thoại, tên vai phải khớp cả chữ hoa và chữ thường. Có thể dùng dạng Markdown `**Rosy:**`. Dòng nối tiếp không nhãn được ghép vào lượt trước. WAV nghe thử là mono 24 kHz trong thư mục phiên. Chọn **Lưu WAV** hoặc **Lưu MP3** để giữ bản kết quả. MP3 192 kbps chỉ được chuyển khi yêu cầu lưu.
 
-## Đặc điểm và giới hạn
+Nếu đang offline và một giọng chưa nằm trong cache, chọn giọng đã tải rồi bấm **Tạo âm thanh** lại. Khi chưa có mô hình Kokoro hoặc muốn tải một giọng mới, kết nối Internet trước khi tạo.
 
-- Mỗi câu được sinh bằng giọng đã chọn, sau đó ghép tuần tự. Không chồng tiếng.
-- `0.90` giảm tốc độ bằng tham số của Kokoro; khoảng nghỉ mặc định `0.6` giây.
-- Kokoro tạo speech ở tần số mẫu **24.000 Hz**. Không dùng kỹ thuật giảm sample rate để làm chậm, tránh biến đổi cao độ.
-- Các tệp âm thanh chỉ được lưu trong thư mục tạm riêng của tiến trình ứng dụng; mỗi bài nghe có tên duy nhất. Khi ứng dụng kết thúc bình thường, thư mục phiên được dọn. Tệp phiên còn sót có khóa phiên để tránh xóa dữ liệu của tiến trình ứng dụng khác.
-- Đây là công cụ *tạo bài nghe*, không phải bản thử nghiệm đã được hiệu chuẩn tốc độ/độ khó CEFR A2; giáo viên cần nghe và kiểm tra chất lượng đầu ra.
-- Phát sinh âm thanh local không có quota HeyGen, nhưng phụ thuộc tài nguyên máy. Lần đầu có thể chậm do tải mô hình.
-- Nếu muốn làm `.exe`, cần bước đóng gói riêng, không được tạo sẵn trong dự án này.
+Trên Windows, eSpeak NG dùng cache ASCII có quyền ghi, theo thứ tự `LOCALAPPDATA`, `PROGRAMDATA` rồi thư mục tạm. Có thể đặt `KOKORO_ESPEAK_DATA_DIR` thành **thư mục gốc của cache**, ví dụ `C:\KokoroCache`. Ứng dụng tạo các thư mục dữ liệu con và kiểm tra manifest SHA-256. Log Desktop trên Windows nằm ở `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
-## Kiểm thử
+Giao diện Gradio cục bộ vẫn chạy bằng `python app.py` sau khi cài `requirements.txt`. Nó mở ở `127.0.0.1:7860`, yêu cầu nhãn nhân vật trong kịch bản và dùng FFmpeg cục bộ để lưu MP3.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
+## Quyền riêng tư, giấy phép và ký số
 
-Kiểm thử tích hợp `tests/test_espeak_integration.py` dùng Misaki/eSpeak NG và Kokoro thật, cần model/voice đã tải sẵn (hoặc Internet lần đầu). Kiểm thử xác minh WAV 24 kHz có dữ liệu âm thanh hữu hạn và không im lặng.
+Văn bản, xử lý giọng và âm thanh nằm trên máy chạy ứng dụng. Xem [luồng dữ liệu và kết nối mạng](docs/PRIVACY.md). Mã của dự án dùng [MIT](LICENSE). Các mô hình và thư viện có [giấy phép và nguồn riêng](docs/PUBLIC_DEPENDENCIES.md). Xem trạng thái [ký số Windows](docs/SIGNING_WINDOWS.md) trước khi chạy một tệp tải xuống.
+
+## Phát triển và phát hành
+
+- [Chạy CI local](docs/DEVELOPMENT.md#chạy-ci-trên-máy-của-bạn) bằng `python scripts/ci.py check`, `interfaces` hoặc `build` trên máy có Python 3.11.
+- [Phát triển và kiểm thử](docs/DEVELOPMENT.md) trình bày kiến trúc, lệnh kiểm tra và mốc macOS arm64.
+- [Build Windows](BUILD_DESKTOP.md) hướng dẫn tạo bản portable và bộ cài.
+- [Build thử macOS](BUILD_MACOS.md) hướng dẫn kiểm tra và đóng gói trên Apple Silicon.
+- [Audit kỹ thuật](docs/AUDIT.md) ghi phát hiện và các bước còn phải nghiệm thu.
+- [Checkpoint](CHECKPOINT.md) ghi trạng thái hiện tại. [AGENTS.md](AGENTS.md) hướng dẫn trợ lý AI và cộng tác trong repo.
+- [Lộ trình phát hành](docs/RELEASING.md) ghi các việc trước khi đưa dự án lên GitHub công khai.

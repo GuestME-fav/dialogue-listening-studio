@@ -1,0 +1,249 @@
+"""Run the repository's test and build jobs on the current machine."""
+
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+LOCAL_CI_DIR = ROOT / '.build' / 'local-ci'
+SOURCE_FILES = (
+    '.gitattributes',
+    '.gitignore',
+    'AGENTS.md',
+    'BUILD_DESKTOP.md',
+    'BUILD_MACOS.md',
+    'CHECKPOINT.md',
+    'LICENSE',
+    'README.md',
+    'app.py',
+    'desktop.py',
+    'pyproject.toml',
+    'requirements*.txt',
+    'docs/*.md',
+    'packaging/build_windows.ps1',
+    'packaging/installer.iss',
+    'packaging/studio.spec',
+    'packaging/windows-*.txt',
+    'packaging/macos/build.sh',
+    'packaging/macos/requirements-arm64.txt',
+    'packaging/windows-notices/**/*.html',
+    'packaging/windows-notices/Qt/PROVENANCE.json',
+    'packaging/windows-notices/ONNX-Runtime/PROVENANCE.json',
+    'packaging/windows-notices/Qt/**/qt_attribution.json',
+    'packaging/windows-notices/**/*.md',
+    'packaging/windows-notices/**/*.txt',
+    'packaging/windows-notices/**/COPYING*',
+    'packaging/windows-notices/**/COPYRIGHT',
+    'packaging/windows-notices/**/LICENSE',
+    'packaging/windows-notices/**/*-LICENSE',
+    'packaging/windows-notices/**/PATENTS',
+    'scripts/*.py',
+    'scripts/windows_acceptance.ps1',
+    'src/kokoro_studio/**/*.py',
+    'src/kokoro_studio/assets/studio.png',
+    'src/kokoro_studio/assets/studio.ico',
+    'src/kokoro_studio/assets/studio.icns',
+    'tests/test_*.py',
+)
+
+
+def default_work_dir() -> Path:
+    if sys.platform == 'win32':
+        # Dependencies can exceed Windows path limits inside a deep checkout.
+        checkout = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:12]
+        return Path(tempfile.gettempdir()) / f'kokoro-ci-{checkout}'
+    return LOCAL_CI_DIR
+
+
+def run(*command: str | Path, env: dict[str, str] | None = None) -> None:
+    subprocess.run(command, cwd=ROOT, env=env, check=True)
+
+
+def source_release(output: Path) -> None:
+    files = set()
+    for pattern in SOURCE_FILES:
+        for path in ROOT.glob(pattern):
+            if path.is_dir():
+                continue
+            if not path.is_file() or path.resolve() != path.absolute():
+                raise ValueError(f'Expected a regular project file at {path}')
+            relative = path.relative_to(ROOT)
+            if any(
+                part.startswith('.') for part in relative.parts
+            ) and relative.name not in ('.gitignore', '.gitattributes'):
+                raise ValueError(f'Unexpected hidden source file at {relative}')
+            files.add(relative)
+    for required in ('LICENSE', 'README.md', 'pyproject.toml', 'desktop.py'):
+        if Path(required) not in files:
+            raise ValueError(f'Source archive requires {required}')
+
+    project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))[
+        'project'
+    ]
+    name = f'{project["name"]}-{project["version"]}-source'
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    with tempfile.TemporaryDirectory(dir=output) as temporary:
+        archive = Path(temporary) / f'{name}.zip'
+        with ZipFile(archive, 'w', compression=ZIP_DEFLATED, compresslevel=9) as bundle:
+            for relative in sorted(files):
+                content = (ROOT / relative).read_bytes()
+                member = relative.as_posix()
+                manifest.append(f'{hashlib.sha256(content).hexdigest()}  {member}\n')
+                bundle.writestr(
+                    ZipInfo(f'{name}/{member}'), content, compress_type=ZIP_DEFLATED
+                )
+            bundle.writestr(
+                ZipInfo(f'{name}/SOURCE-MANIFEST.sha256'),
+                ''.join(manifest),
+                compress_type=ZIP_DEFLATED,
+            )
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        checksum = archive.with_suffix('.zip.sha256')
+        checksum.write_text(
+            f'{digest}  {archive.name}\n', encoding='ascii', newline='\n'
+        )
+        target = output / archive.name
+        if (
+            target.exists()
+            and hashlib.sha256(target.read_bytes()).hexdigest() != digest
+        ):
+            raise ValueError(
+                f'An archive with different contents already exists at {target}'
+            )
+        archive.replace(target)
+        checksum.replace(output / checksum.name)
+    print(f'{target}\nSHA-256 {digest}')
+
+
+def test_job(args: argparse.Namespace) -> None:
+    venv = (args.work_dir or default_work_dir()).resolve() / args.job
+    venv_executable = 'Scripts/python.exe' if sys.platform == 'win32' else 'bin/python'
+    python = venv / venv_executable
+    run(sys.executable, '-m', 'venv', venv)
+    extras = 'desktop,legacy,dev' if args.job == 'interfaces' else 'dev'
+    run(python, '-m', 'pip', 'install', '-e', f'.[{extras}]')
+
+    if args.job == 'check':
+        run(python, ROOT / 'scripts/check.py')
+        return
+
+    report = (args.report or (LOCAL_CI_DIR / 'interface-tests.xml')).resolve()
+    report.parent.mkdir(parents=True, exist_ok=True)
+    run(python, '-m', 'pytest', '-q', '-m', 'gui or legacy', '--junitxml', report)
+
+
+def build_job(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if sys.platform == 'win32':
+        build_root = args.build_root or (default_work_dir() / 'windows')
+        release_root = args.release_root or (ROOT / 'release' / 'windows-x64')
+        command = [
+            'powershell.exe',
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            ROOT / 'packaging/build_windows.ps1',
+            '-Python',
+            sys.executable,
+            '-BuildRoot',
+            build_root.resolve(),
+            '-ReleaseRoot',
+            release_root.resolve(),
+        ]
+        if args.inno_setup_compiler and args.portable_only:
+            parser.error('Choose either --portable-only or --inno-setup-compiler.')
+        if args.espeak_payload:
+            command.extend(('-EspeakPayload', args.espeak_payload.resolve()))
+        if args.model_wheel:
+            command.extend(('-ModelWheel', args.model_wheel.resolve()))
+        if args.inno_setup_compiler:
+            compiler = args.inno_setup_compiler.resolve()
+            if not compiler.is_file():
+                parser.error(f'Inno Setup compiler not found: {compiler}')
+            command.extend(('-InnoSetupCompiler', compiler))
+        else:
+            command.append('-PortableOnly')
+        run(*command)
+        return
+
+    if sys.platform != 'darwin':
+        parser.error('Build on Windows x64 or on macOS with Apple Silicon.')
+    if (
+        args.portable_only
+        or args.inno_setup_compiler
+        or args.espeak_payload
+        or args.model_wheel
+    ):
+        parser.error(
+            '--portable-only, --inno-setup-compiler, --espeak-payload and --model-wheel are Windows options.'
+        )
+    env = dict(os.environ, PYTHON=sys.executable)
+    if args.build_root:
+        env['KOKORO_BUILD_ROOT'] = str(args.build_root.resolve())
+    if args.release_root:
+        env['KOKORO_RELEASE_ROOT'] = str(args.release_root.resolve())
+    run('bash', ROOT / 'packaging/macos/build.sh', env=env)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    jobs = parser.add_subparsers(dest='job', required=True)
+    check = jobs.add_parser(
+        'check', help='Run Ruff, offline tests and checkpoint checks.'
+    )
+    interfaces = jobs.add_parser('interfaces', help='Test Qt, FFmpeg and Gradio.')
+    for job in (check, interfaces):
+        job.add_argument('--work-dir', type=Path, help='Override the CI venv parent.')
+    interfaces.add_argument('--report', type=Path, help='Override the JUnit XML path.')
+
+    sources = jobs.add_parser('source-release', help='Make the reviewed source ZIP.')
+    sources.add_argument('--release-root', type=Path, default=ROOT / 'release/source')
+
+    build = jobs.add_parser('build', help='Build the package for the current OS.')
+    build.add_argument('--build-root', type=Path, help='Override the build workspace.')
+    build.add_argument('--release-root', type=Path, help='Override the output folder.')
+    build.add_argument(
+        '--inno-setup-compiler', type=Path, help='Path to ISCC.exe (Windows).'
+    )
+    build.add_argument(
+        '--portable-only', action='store_true', help='Build portable Windows (default).'
+    )
+    build.add_argument(
+        '--espeak-payload',
+        type=Path,
+        help='Use a verified Windows eSpeak source build.',
+    )
+    build.add_argument(
+        '--model-wheel',
+        type=Path,
+        help='Use the pinned local spaCy model wheel (Windows).',
+    )
+    args = parser.parse_args()
+    if sys.version_info[:2] != (3, 11):
+        parser.error('Use Python 3.11 to run this script.')
+
+    try:
+        if args.job == 'build':
+            build_job(args, build)
+        elif args.job == 'source-release':
+            source_release(args.release_root.resolve())
+        else:
+            test_job(args)
+    except subprocess.CalledProcessError as error:
+        return error.returncode
+    except (OSError, ValueError) as error:
+        print(f'CI could not run: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

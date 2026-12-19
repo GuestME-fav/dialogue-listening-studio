@@ -1,0 +1,69 @@
+"""UI-independent generation service."""
+
+import math
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .audio import SAMPLE_RATE, export_turns
+from .dialogue import Turn, has_speaker_label, parse_dialogue, validate_speakers
+from .voices import VOICES
+
+
+@dataclass(frozen=True)
+class GeneratedAudio:
+    wav_path: str
+    duration: float
+    turn_count: int
+    speaker_count: int
+
+
+def generate_audio(
+    text: str,
+    assignments: Iterable[tuple[str, str]],
+    speed: float,
+    pause: float,
+    output_dir: str | Path,
+    *,
+    engine: Callable[[str, str, float], np.ndarray],
+    progress: Callable[[int, int], None] | None = None,
+    allow_unlabeled: bool = True,
+) -> GeneratedAudio:
+    if not math.isfinite(speed) or not 0.7 <= speed <= 1.2:
+        raise ValueError('Tốc độ không hợp lệ.')
+    if not math.isfinite(pause) or not 0 <= pause <= 3:
+        raise ValueError('Khoảng nghỉ không hợp lệ.')
+    pairs = [(n.strip(), v) for n, v in assignments if n.strip()]
+    if not 1 <= len(pairs) <= 4 or len(dict(pairs)) != len(pairs):
+        raise ValueError('Cần 1–4 tên nhân vật khác nhau.')
+    if any(voice not in VOICES for _, voice in pairs):
+        raise ValueError('Có giọng đọc không được hỗ trợ.')
+    voices = {name: VOICES[voice] for name, voice in pairs}
+    if not text.strip():
+        raise ValueError('Hãy nhập văn bản.')
+    if allow_unlabeled and len(pairs) == 1 and not has_speaker_label(text, pairs[0][0]):
+        turns = [Turn(pairs[0][0], text.strip())]
+    else:
+        turns = parse_dialogue(text)
+    validate_speakers(turns, voices)
+
+    def synthesize_turns() -> Iterable[np.ndarray]:
+        for index, turn in enumerate(turns):
+            if progress is not None:
+                progress(index, len(turns))
+            clip = np.asarray(
+                engine(turn.text, voices[turn.speaker], speed), dtype=np.float32
+            )
+            if clip.ndim != 1 or not clip.size or not np.isfinite(clip).all():
+                raise RuntimeError(f'Âm thanh không hợp lệ ở lượt {index + 1}.')
+            yield clip
+
+    path, frames = export_turns(synthesize_turns(), pause, Path(output_dir))
+    return GeneratedAudio(
+        wav_path=path,
+        duration=frames / SAMPLE_RATE,
+        turn_count=len(turns),
+        speaker_count=len({turn.speaker for turn in turns}),
+    )

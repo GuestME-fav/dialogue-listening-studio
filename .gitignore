@@ -1,5 +1,6 @@
 # Python virtual environments
 .venv/
+.venv-*/
 venv/
 env/
 
@@ -9,6 +10,8 @@ __pycache__/
 *.py[cod]
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 
 # Local environment and secrets
 .env
@@ -27,6 +30,8 @@ outputs/
 *.tmp
 
 # Local AI models and downloaded weights
+.cache/
+.huggingface/
 *.pt
 *.pth
 *.ckpt
@@ -43,3 +48,16 @@ Thumbs.db
 build/
 dist/
 *.egg-info/
+.build-venv/
+.build/
+.tools/
+release/
+*.app/
+*.exe
+*.msi
+*.dmg
+*.whl
+*.zip
+*.7z
+*.tar.gz
+*.bak

@@ -1,0 +1,3 @@
+# Compatibility install for the desktop interface.
+-e .[desktop,speech]
+-r requirements-model-en.txt

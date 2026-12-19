@@ -1,0 +1,948 @@
+{
+  "version": "6.12.1",
+  "wheels": [
+    {
+      "name": "PySide6-Essentials",
+      "filename": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
+      "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+      "url": "https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "name": "PySide6-Addons",
+      "filename": "pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl",
+      "sha256": "14c5264550e47d0a0647cee989bb1568021c37c8cec976c39a492a14e9ca2bb7",
+      "url": "https://files.pythonhosted.org/packages/0a/26/fcf4afdbba5c9594b3dab24891363561ef1aafbcbd966914ab834923315e/pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "name": "shiboken6",
+      "filename": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
+      "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
+      "url": "https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+    }
+  ],
+  "wheel_spdx_sha256": {
+    "PySide6-Essentials": {
+      "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-essentials-6.12.1.spdx.json": "5a8a0eff18a0c7091fed643f435fdd2522261e2ef787e9f3088a456dcb7a1140",
+      "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-tools-essentials-6.12.1.spdx.json": "1b0b63cbaa81c4a6a0ed1ab32ff640fe5ca2af18c9f528ed72a05c14d8ce96fb"
+    },
+    "PySide6-Addons": {
+      "pyside6_addons-6.12.1.dist-info/sboms/pyside6-addons-6.12.1.spdx.json": "14aba0e9d2c74af77d374b15212468c3c93861a080e66416ef7bed4bdef7dff6",
+      "pyside6_addons-6.12.1.dist-info/sboms/pyside6-tools-addons-6.12.1.spdx.json": "d41b6f5629828f69f77d7d90af7a8cc849a84e262bd01f12f766b5d3c3af55c2"
+    },
+    "shiboken6": {
+      "shiboken6-6.12.1.dist-info/sboms/shiboken6-6.12.1.spdx.json": "264d3da54f9f0ca9bba773e3f24432d445b0324e94bdd921afbd9e03e1d7d69e"
+    }
+  },
+  "sources": [
+    {
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "sha256": "0aa1cc6fccad1a3d326c01a793597d2c7cc9c81a9da2c2dd37e5d0bab04f2300"
+    },
+    {
+      "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+      "sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53"
+    },
+    {
+      "archive": "qtdeclarative-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtdeclarative-everywhere-src-6.12.1.tar.xz",
+      "sha256": "91853e52d7ba958bfd85ea46b5efcf4a3b28b02e7bcd0e7c97a7b797ed6d1ecc"
+    },
+    {
+      "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtmultimedia-everywhere-src-6.12.1.tar.xz",
+      "sha256": "5a125bc2bede8c6512296e0f3204a9922741fd144fcae7d4a66b3c007bb125e3"
+    },
+    {
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "sha256": "20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608"
+    },
+    {
+      "archive": "qtsvg-everywhere-src-6.12.1.tar.xz",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz",
+      "sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1"
+    }
+  ],
+  "sdk_archives": {
+    "qtbase": {
+      "archive_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtbase-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "archive_sha256": "7e96dac9569f350c4e328be9f4a53ed18175ebfeec3e997cdd16832582ceb71e",
+      "sbom_sha256": "f97cf63f69016dab95a9a2d09d624b2cbf81e2ed341181439651995d6ddcbd44"
+    },
+    "qtdeclarative": {
+      "archive_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtdeclarative-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "archive_sha256": "00e0c3b59893fdb19379a50d695a795ba0264c5038c99b6f291f5b42752ebbe1",
+      "sbom_sha256": "dbf8c8b125955828c69ca21288a5db07a830cfad18adbc0ad6ccc3df43118343"
+    },
+    "qtimageformats": {
+      "archive_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.addons.qtimageformats.win64_msvc2022_64/6.12.1-0-202611180427qtimageformats-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "archive_sha256": "5f757033000aba6f7e60b0886333c2baf8fd81b94be0f4d7bd48e4732b094612",
+      "sbom_sha256": "368d1119d7d5020d76bedd33abd16798d1fb6bd8e4210c8361c23ffecab6be60"
+    },
+    "qtmultimedia": {
+      "archive_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.addons.qtmultimedia.win64_msvc2022_64/6.12.1-0-202611180427qtmultimedia-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "archive_sha256": "f70caa38a0d3eb7203e361965eb52dba287710f653c18bb71e7f767cf9705b05",
+      "sbom_sha256": "f810c8c875cfcd815ecf6d68b327e683d38556416a0ed3be11d6c6348e0d4e37"
+    },
+    "qtsvg": {
+      "archive_url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64/qt.qt6.6121.win64_msvc2022_64/6.12.1-0-202611180427qtsvg-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z",
+      "archive_sha256": "a45551f4e5876ad1b2cd8d969967f78f5040f3c31cf9991892a3da130b8ee739",
+      "sbom_sha256": "0e67b5ba2ea935d07f27173710ac9b268e7907dbdb3f3253cc74d6ab8de6311f"
+    }
+  },
+  "native_files": {
+    "PySide6/Qt6Core.dll": {
+      "sha256": "2ddd0de52a60683fb8ae000e81755334a2892eb75e3b7a720a5cf721e6539835",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/Qt6Gui.dll": {
+      "sha256": "a03a55835fc415136c6853b3606dbf2bfb54869deffefb7b9529a2c56a8ca62e",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/Qt6Multimedia.dll": {
+      "sha256": "7ee486cc150ff9d9206e10acfd1bcc7b9dab27d531ef6c84cce69cbdf560707c",
+      "wheel": "PySide6-Addons",
+      "sdk": "qtmultimedia"
+    },
+    "PySide6/Qt6MultimediaWidgets.dll": {
+      "sha256": "337fff4eaab7ad683dcfe5de8f0caf0673d08e5224310ae561eca2b741d197f3",
+      "wheel": "PySide6-Addons",
+      "sdk": "qtmultimedia"
+    },
+    "PySide6/Qt6Network.dll": {
+      "sha256": "95736d63efbe7a83af21c48302ee943e3b3b81e06da218c42e6db0d1ceeaa9c9",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/Qt6OpenGL.dll": {
+      "sha256": "aa09334eca3cf0f4fd5e12e3ae7ff5df32f041df6413df67574db63bfd5a407e",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/Qt6Qml.dll": {
+      "sha256": "957b99622ba20133757d44bc5d290afc2b0170cac7783aa65436fd1f77844cbf",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtdeclarative"
+    },
+    "PySide6/Qt6QmlMeta.dll": {
+      "sha256": "a7952036f322034c40b0a35d459fdeea588734f23e9539754f7a3b7af0e5f031",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtdeclarative"
+    },
+    "PySide6/Qt6QmlModels.dll": {
+      "sha256": "652c0a5c68e6c64f4fa45459b25949d5bd362ab06dc6eeb9af646ebb443cd173",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtdeclarative"
+    },
+    "PySide6/Qt6QmlWorkerScript.dll": {
+      "sha256": "52bba466373c30cdd8895bd358cfd05100911b751847b771805bb8ce46522296",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtdeclarative"
+    },
+    "PySide6/Qt6Quick.dll": {
+      "sha256": "7817eefa478ee1372fabe60a59de433fb24b225f4227db7d46894a9835928e56",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtdeclarative"
+    },
+    "PySide6/Qt6Svg.dll": {
+      "sha256": "503533ea63d81c49a75edbb792bc05ca95184f7cc7dc1b957652ebe261633b72",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtsvg"
+    },
+    "PySide6/Qt6Widgets.dll": {
+      "sha256": "2cc6d2221d25d95c2571baabf6afbf7f014f2831e38939f1a206883db264ac76",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/QtCore.pyd": {
+      "sha256": "ecc4112cb22e01739b93020a0a6ffb2e518abb8e743fa32aacc4b8ca0205e1ea",
+      "wheel": "PySide6-Essentials"
+    },
+    "PySide6/QtGui.pyd": {
+      "sha256": "e777a631975e6b0af4cab322ac8b36a9cc635c6935d158e208c1888cdadc2653",
+      "wheel": "PySide6-Essentials"
+    },
+    "PySide6/QtMultimedia.pyd": {
+      "sha256": "a70d9c196d6899cd528948a83e5f6e77ac230cbd7608c8cdd81a1e5efa8e7c4c",
+      "wheel": "PySide6-Addons"
+    },
+    "PySide6/QtMultimediaWidgets.pyd": {
+      "sha256": "6e91b8c0c3774d8af92d0ff882c4b0f85beb96a8322f86d96831dedb9b4f5a8f",
+      "wheel": "PySide6-Addons"
+    },
+    "PySide6/QtNetwork.pyd": {
+      "sha256": "9253c448f5a0859e0bb9d857bd564695b0a398093ef9cf577512e0a7f30fa4a3",
+      "wheel": "PySide6-Essentials"
+    },
+    "PySide6/QtWidgets.pyd": {
+      "sha256": "1421084e9bd8423ba39b218ad7c5666515b517ec322580fc6dd94959dbe5581b",
+      "wheel": "PySide6-Essentials"
+    },
+    "PySide6/plugins/generic/qtuiotouchplugin.dll": {
+      "sha256": "f4ff303109c8abe1328715133c096d9e6d658726b0f0045ac8d76dac119749af",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/iconengines/qsvgicon.dll": {
+      "sha256": "a6e0966c300aff1be7c24c3e15d0147b6c6febab4b04e6496d5a795b7398bcf7",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtsvg"
+    },
+    "PySide6/plugins/imageformats/qgif.dll": {
+      "sha256": "b85f6ca86f7aaee4399a74b479a6e5db0a89fc3fd65aad3e4d90a3efe5ca07f9",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/imageformats/qicns.dll": {
+      "sha256": "3c5e10b58dea33c3e0ef560d579dea95f90cab0ebbd129b50aff59b0062230a9",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtimageformats"
+    },
+    "PySide6/plugins/imageformats/qico.dll": {
+      "sha256": "10c3cdab01620d0aeff37cec3ecd31426524c2419caf34d0e005539720ef4e86",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/imageformats/qjpeg.dll": {
+      "sha256": "7ba4675b056c0ffe6bc71d64287fd84a85bf5cf806f7c2f3263af092d1b661cf",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/imageformats/qsvg.dll": {
+      "sha256": "77ac199821d7f4d458c266bdddf39e1df61d41215dd2bd8134a7d41769e6a452",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtsvg"
+    },
+    "PySide6/plugins/imageformats/qtga.dll": {
+      "sha256": "526dd436293ebdd777e9864b5df0cea2606102788784aab1dd7fec6a64681f6f",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtimageformats"
+    },
+    "PySide6/plugins/imageformats/qtiff.dll": {
+      "sha256": "b467060b22942e7dc2a4dd94d16f135cbf74067c55478e79ab116a64c12c21b3",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtimageformats"
+    },
+    "PySide6/plugins/imageformats/qwbmp.dll": {
+      "sha256": "ae7386d7cc402c500ba3142fb1f671cfab8a0470ae1d2a057c4757d44c59a661",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtimageformats"
+    },
+    "PySide6/plugins/imageformats/qwebp.dll": {
+      "sha256": "0cc2bfaeb94bbb7bfafade139b30074c3c7dea233d9f3d1f026dafa38b83564b",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtimageformats"
+    },
+    "PySide6/plugins/multimedia/windowsmediaplugin.dll": {
+      "sha256": "29017e0be0116a66d9a39d284b4b8fba549697587351fe11670a7594f52c8358",
+      "wheel": "PySide6-Addons",
+      "sdk": "qtmultimedia"
+    },
+    "PySide6/plugins/networkinformation/qnetworklistmanager.dll": {
+      "sha256": "0e549c5d1ae0aeeabd8da9939f33bae21f8a7193a9cf4fdcc3bb30ad9cee996e",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/platforms/qdirect2d.dll": {
+      "sha256": "1cdf49297db22d76b52794272bd0ed3a0bd3a1ccbe3430bf47d09569da610772",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/platforms/qminimal.dll": {
+      "sha256": "4786e50b37427519598d2fbd4657e0023cced2041fd6023c811a5c15151fc347",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/platforms/qoffscreen.dll": {
+      "sha256": "a5db827c70745f2c48f100a2077374fb0e7bdecb94d18c4abd19297810cfe070",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/platforms/qwindows.dll": {
+      "sha256": "876b67dfb5157bd3193c4a7827d71bb5a80a1d9ebf9ac6b81347a17a2a3eecdc",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/styles/qmodernwindowsstyle.dll": {
+      "sha256": "34c07709cdf0cbfd2192d02a2fcc4b0e1a298cfb77f2ae6cbd5611e2ac902358",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/tls/qcertonlybackend.dll": {
+      "sha256": "6cbcb3a2a96f0faa800b5f8ad72a0d20b954221b5e4abcf01ef2cea0c124177d",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/tls/qopensslbackend.dll": {
+      "sha256": "2a4a8c00de0c475415d8a8c4f34e66d2e16a92e63641f9c25c047f879ac19a8e",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/plugins/tls/qschannelbackend.dll": {
+      "sha256": "f516af5fc205612431183f868734fa063567a7f862a5bc2d8e99b24d0f690680",
+      "wheel": "PySide6-Essentials",
+      "sdk": "qtbase"
+    },
+    "PySide6/pyside6.abi3.dll": {
+      "sha256": "13b84605e0f3f40d63d628040430d0417a8e5482a07b463acbdd93df23a85773",
+      "wheel": "PySide6-Essentials"
+    },
+    "shiboken6/Shiboken.pyd": {
+      "sha256": "b2b93e18a3f2ffe36dba31a3449de30fe49cd9daafe308eaa84afe75a06c6394",
+      "wheel": "shiboken6"
+    },
+    "shiboken6/shiboken6.abi3.dll": {
+      "sha256": "64634a0f9591481a8ff4ec218d6fa42c1d9712906a8cf6bdd5a419d42469885b",
+      "wheel": "shiboken6"
+    }
+  },
+  "attributions": {
+    "Gui_Attribution_aglfn": {
+      "license": "BSD-3-Clause",
+      "version": "1.7",
+      "texts": [
+        {
+          "file": "Licenses/40818155548f.txt",
+          "sha256": "40818155548ff41c67d3a40edf355e9658992b292c227f4c1147425cedc746c6",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/text/LICENSE.AGLFN.txt"
+        }
+      ]
+    },
+    "Core_Attribution_blake2": {
+      "license": "CC0-1.0 OR Apache-2.0",
+      "version": "ed1974ea83433eba7b2d95c5dcd9ac33cb847913",
+      "texts": [
+        {
+          "file": "Licenses/4103f471877e.txt",
+          "sha256": "4103f471877ed0bae500752c5fcd7ecca409d4a4a8dc2ad40437daba60f1a2bc",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/blake2/COPYING"
+        }
+      ]
+    },
+    "Gui_Attribution_d3d12memoryallocator": {
+      "license": "MIT",
+      "version": "v3.1.0",
+      "texts": [
+        {
+          "file": "Licenses/5478a2f36b73.txt",
+          "sha256": "5478a2f36b736e13dd3250b9c71a4ab521bc327fb9d112a92c647bf3e69ddb68",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/D3D12MemoryAllocator/LICENSE.txt"
+        }
+      ]
+    },
+    "Core_Attribution_doubleconversion": {
+      "license": "BSD-3-Clause",
+      "version": "3.4.0",
+      "texts": [
+        {
+          "file": "Licenses/4af93c12062c.txt",
+          "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/double-conversion/LICENSE"
+        }
+      ]
+    },
+    "Multimedia_Attribution_dr_libs": {
+      "license": "Unlicense OR MIT-0",
+      "version": "0.14.6",
+      "texts": [
+        {
+          "file": "Licenses/dd1c647e6f76.txt",
+          "sha256": "dd1c647e6f767f8ff4b2dfae0fed314726600a01e0cf1ef556afddd5fa96ff15",
+          "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+          "member": "qtmultimedia-everywhere-src-6.12.1/src/3rdparty/dr_libs/LICENSE"
+        }
+      ]
+    },
+    "Core_Attribution_easing": {
+      "license": "BSD-3-Clause",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/92fac99458f1.txt",
+          "sha256": "92fac99458f1754b73edf50f9c9983e0efaa06ad96e2afd5e538c79f45b4b191",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/easing/LICENSE"
+        }
+      ]
+    },
+    "Gui_Attribution_emoji-segmenter": {
+      "license": "Apache-2.0",
+      "version": "0.4.0",
+      "texts": [
+        {
+          "file": "Licenses/e3ba223bb142.txt",
+          "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/Apache-2.0.txt"
+        }
+      ]
+    },
+    "Platform_Attribution_extra-cmake-modules": {
+      "license": "BSD-3-Clause",
+      "version": "5.84.0",
+      "texts": [
+        {
+          "file": "Licenses/46cde7dc11e6.txt",
+          "sha256": "46cde7dc11e64c78d650b4851b88f6704b4665ff60f22a1caf68ceb15e217e5b",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/cmake/3rdparty/extra-cmake-modules/COPYING-CMAKE-SCRIPTS"
+        }
+      ]
+    },
+    "BundledFreetype_Attribution_freetype-bdf": {
+      "license": "MIT",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/e4e792f29e66.txt",
+          "sha256": "e4e792f29e66750f2e410fd7b50a567652c180f6ee15e1a4dfa0bb5cde524537",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/freetype/BDF-LICENSE.txt"
+        }
+      ]
+    },
+    "BundledFreetype_Attribution_freetype-pcf": {
+      "license": "MIT AND MIT-open-group",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/6938597bfdec.txt",
+          "sha256": "6938597bfdeca0db191a8f9ede52eaf2482c2c71a0094c084747a1235f9958fe",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/freetype/PCF-LICENSE.txt"
+        }
+      ]
+    },
+    "BundledFreetype_Attribution_freetype-zlib": {
+      "license": "Zlib",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/2b1f5d615382.txt",
+          "sha256": "2b1f5d615382a151af3eb71462ad17d89e2efee8fa7664058d35d3d9237ebb19",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/freetype/ZLIB-LICENSE.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_grayraster": {
+      "license": "FTL OR GPL-2.0-only",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/bf543cdda118.txt",
+          "sha256": "bf543cdda11864477b8d2ca2aa9afc2aaa8f9133461b4d962ed6ec73646256a1",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/freetype/LICENSE.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_icc-srgb-color-profile": {
+      "license": "LicenseRef-ICC-License",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/9e34ff47b3a4.txt",
+          "sha256": "9e34ff47b3a44814e183342e7e198d127a6740e29d20e8381fba7688dafc79dd",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/icc/LICENSE.txt"
+        }
+      ]
+    },
+    "Platform_Attribution_kwin": {
+      "license": "BSD-3-Clause",
+      "version": "5.13.4",
+      "texts": [
+        {
+          "file": "Licenses/46cde7dc11e6.txt",
+          "sha256": "46cde7dc11e64c78d650b4851b88f6704b4665ff60f22a1caf68ceb15e217e5b",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/cmake/3rdparty/kwin/COPYING-CMAKE-SCRIPTS"
+        }
+      ]
+    },
+    "Network_Attribution_libpsl": {
+      "license": "BSD-3-Clause",
+      "version": "664f3dc85259ec65e30248a61fa1c45b7b0e4c3f",
+      "texts": [
+        {
+          "file": "Licenses/1d7f52747a91.txt",
+          "sha256": "1d7f52747a9169751cdf2641a8299c0098e9ecdf9429296ffd55bdb14c9ed5b3",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/libpsl/src/LICENSE.chromium"
+        }
+      ]
+    },
+    "QTiffPlugin_Attribution_libtiff": {
+      "license": "libtiff",
+      "version": "4.7.2",
+      "texts": [
+        {
+          "file": "Licenses/fbd6fed79385.txt",
+          "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7",
+          "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+          "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libtiff/COPYRIGHT"
+        }
+      ]
+    },
+    "QWebpPlugin_Attribution_libwebp": {
+      "license": "BSD-3-Clause",
+      "version": "1.6.0",
+      "texts": [
+        {
+          "file": "Licenses/5aec868f669e.txt",
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+          "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libwebp/COPYING"
+        }
+      ]
+    },
+    "Qml_Attribution_masm": {
+      "license": "BSD-2-Clause",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/9ba0c20a2972.txt",
+          "sha256": "9ba0c20a2972274f27e975d79ed3582e322d6891338266a52e2d3a9417fc0a72",
+          "archive": "qtdeclarative-everywhere-src-6.12.1.tar.xz",
+          "member": "qtdeclarative-everywhere-src-6.12.1/src/3rdparty/masm/LICENSE"
+        }
+      ]
+    },
+    "Core_Attribution_md4": {
+      "license": "CC0-1.0",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/a2010f343487.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/CC0-1.0.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_md4c": {
+      "license": "MIT",
+      "version": "0.6.0",
+      "texts": [
+        {
+          "file": "Licenses/e547c9a66c12.txt",
+          "sha256": "e547c9a66c120b19f9838a1f7c2f51137f5c71ba27b70c3611b673f2cdb4e02e",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/md4c/LICENSE.md"
+        }
+      ]
+    },
+    "Core_Attribution_md5": {
+      "license": "CC0-1.0",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/a2010f343487.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/CC0-1.0.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_opengl-es2-headers": {
+      "license": "MIT",
+      "version": "Revision 27673",
+      "texts": [
+        {
+          "file": "Licenses/2e484f3c26ff.txt",
+          "sha256": "2e484f3c26ff5008c704a3ca9dd809d43f24a004a1abb6c202660fbff0d19715",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/opengl/LICENSE.KHRONOS.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_opengl-headers": {
+      "license": "MIT",
+      "version": "Revision 27684",
+      "texts": [
+        {
+          "file": "Licenses/2e484f3c26ff.txt",
+          "sha256": "2e484f3c26ff5008c704a3ca9dd809d43f24a004a1abb6c202660fbff0d19715",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/opengl/LICENSE.KHRONOS.txt"
+        }
+      ]
+    },
+    "BundledPcre2_Attribution_pcre2-sljit": {
+      "license": "BSD-2-Clause",
+      "version": "10.49",
+      "texts": [
+        {
+          "file": "Licenses/5f216505c0f6.txt",
+          "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/pcre2/LICENSE-SLJIT"
+        }
+      ]
+    },
+    "Network_Attribution_psl-data": {
+      "license": "MPL-2.0",
+      "version": "2026-05-14_08-35-31_UTC",
+      "texts": [
+        {
+          "file": "Licenses/3f3d9e0024b1.txt",
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/libpsl/PSL-LICENSE.txt"
+        }
+      ]
+    },
+    "Core_Attribution_rfc6234": {
+      "license": "BSD-3-Clause",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/7ccebd514aaa.txt",
+          "sha256": "7ccebd514aaabc86192f957d773cebf06577c12fe9f25ecd419c6cac5da7a14c",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/rfc6234/LICENSE"
+        }
+      ]
+    },
+    "Gui_Attribution_rhi-miniengine-d3d12-mipmap": {
+      "license": "MIT",
+      "version": "0aa79bad78992da0b6a8279ddb9002c1753cb849",
+      "texts": [
+        {
+          "file": "Licenses/cf248820bf11.txt",
+          "sha256": "cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/rhi/LICENSE.MiniEngine.txt"
+        }
+      ]
+    },
+    "Core_Attribution_sha1": {
+      "license": "LicenseRef-SHA1-Public-Domain",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/65d86b8ec6b1.txt",
+          "sha256": "65d86b8ec6b1cd8b8f6e64fd8710274ba00d6a3c520e00dfdcd1c3d2071f3305",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/LicenseRef-SHA1-Public-Domain.txt"
+        }
+      ]
+    },
+    "Core_Attribution_sha3_endian": {
+      "license": "BSD-2-Clause",
+      "version": "1.0.0",
+      "texts": [
+        {
+          "file": "Licenses/2fed6f252ca4.txt",
+          "sha256": "2fed6f252ca4a7e813811de3cd3cd08183edd4138bdee909410ef6eee394e82c",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/sha3/BRG_ENDIAN_LICENSE"
+        }
+      ]
+    },
+    "Core_Attribution_sha3_keccak": {
+      "license": "CC0-1.0",
+      "version": "3.2",
+      "texts": [
+        {
+          "file": "Licenses/1f2786e2c5be.txt",
+          "sha256": "1f2786e2c5befeb4dcba6638db6528bf96ef5d2cf24bc85ab5a81ef00abef59d",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/sha3/CC0_LICENSE"
+        }
+      ]
+    },
+    "Core_Attribution_siphash": {
+      "license": "CC0-1.0",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/a2010f343487.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/CC0-1.0.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_smooth-scaling-algorithm": {
+      "license": "BSD-2-Clause AND Imlib2",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/46b3cbfa2f29.txt",
+          "sha256": "46b3cbfa2f2946b93291506351e9be1dd0a28d2a53260f5aa488abd36fbeca9d",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/painting/LICENSE.QIMAGETRANSFORM.txt"
+        }
+      ]
+    },
+    "Core_Attribution_tika-mimetypes": {
+      "license": "Apache-2.0",
+      "version": "c29724782854bb5a319f4a1940d0828a58ace3f9",
+      "texts": [
+        {
+          "file": "Licenses/e3ba223bb142.txt",
+          "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/Apache-2.0.txt"
+        }
+      ]
+    },
+    "Core_Attribution_tinycbor": {
+      "license": "MIT",
+      "version": "7.1",
+      "texts": [
+        {
+          "file": "Licenses/3c6ba0b5bfa7.txt",
+          "sha256": "3c6ba0b5bfa7830505301ffb336a17b0748e0d61c4d34216e9dc98f10e40395e",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/tinycbor/LICENSE"
+        }
+      ]
+    },
+    "Core_Attribution_tlexpected": {
+      "license": "CC0-1.0",
+      "version": "41d3e1f48d682992a2230b2a715bca38b848b269",
+      "texts": [
+        {
+          "file": "Licenses/a2010f343487.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/CC0-1.0.txt"
+        }
+      ]
+    },
+    "BundledTLSF_Attribution_tlsf": {
+      "license": "BSD-3-Clause",
+      "version": "v3.1",
+      "texts": [
+        {
+          "file": "Licenses/67b8b072a69c.txt",
+          "sha256": "67b8b072a69c4b47018559ebaa597be55b5b481c48aea4693c6b7344a0293ea6",
+          "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+          "member": "qtmultimedia-everywhere-src-6.12.1/src/3rdparty/tlsf/tlsf.h",
+          "byte_range": [
+            0,
+            1959
+          ]
+        }
+      ]
+    },
+    "Core_Attribution_unicode-character-database": {
+      "license": "Unicode-3.0",
+      "version": "36",
+      "texts": [
+        {
+          "file": "Licenses/80bb6294022d.txt",
+          "sha256": "80bb6294022d8764adb36a9d65ebb6bd94efb1865918a71e31e6c247607d7634",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/Unicode-3.0.txt"
+        }
+      ]
+    },
+    "Core_Attribution_unicode-cldr": {
+      "license": "Unicode-3.0",
+      "version": "v48.2",
+      "texts": [
+        {
+          "file": "Licenses/80bb6294022d.txt",
+          "sha256": "80bb6294022d8764adb36a9d65ebb6bd94efb1865918a71e31e6c247607d7634",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/Unicode-3.0.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_vulkan-xml-spec": {
+      "license": "Apache-2.0 OR MIT",
+      "version": "1.4.308",
+      "texts": [
+        {
+          "file": "Licenses/5f618873b0cd.txt",
+          "sha256": "5f618873b0cdd1e84c611c5529212c2524bfc887bdfd7d1f3b568bad3c649612",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/vulkan/LICENSE.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_vulkanmemoryallocator": {
+      "license": "MIT",
+      "version": "3.3.0",
+      "texts": [
+        {
+          "file": "Licenses/846d97c8b74c.txt",
+          "sha256": "846d97c8b74ccaa92b9ad031140a04363b3b3985f318094552f297b8bda1c68e",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/VulkanMemoryAllocator/LICENSE.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_webgradients": {
+      "license": "MIT",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/9be732e45b63.txt",
+          "sha256": "9be732e45b638c74f9c0e5248541dd54dc7e8e9a5545df96b5c4b7c9ac0c68ba",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/util/gradientgen/LICENSE.WEBGRADIENTS.txt"
+        }
+      ]
+    },
+    "QWindowsIntegrationPlugin_Attribution_wintab": {
+      "license": "LicenseRef-Lcs-Telegraphics",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/c10225ebbd51.txt",
+          "sha256": "c10225ebbd5191bfdd761b0d7752c785f2453ab665d6c454473fb12d254668aa",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/LICENSES/LicenseRef-Lcs-Telegraphics.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_xserverhelper": {
+      "license": "X11 AND HPND",
+      "version": "unknown",
+      "texts": [
+        {
+          "file": "Licenses/a216b01291eb.txt",
+          "sha256": "a216b01291eb38fc1af93cfccf1fc67b48d9923612e517c2a695e95b3f03c22c",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/painting/LICENSE.XCONSORTIUM.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_xsvg": {
+      "license": "HPND-sell-variant",
+      "version": "0.2.1",
+      "texts": [
+        {
+          "file": "Licenses/3a946598a9f6.txt",
+          "sha256": "3a946598a9f674d44df764279ca0b85b5d6faba08f3bc75d8e0fcf6cd729a9bd",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/gui/util/LICENSE.XSVG.txt"
+        }
+      ]
+    },
+    "Gui_Attribution_zlib": {
+      "license": "Zlib",
+      "version": "1.4",
+      "texts": [
+        {
+          "file": "Licenses/d7e313997287.txt",
+          "sha256": "d7e3139972874dc8abdbbfce27ec1e6f942b28279dd7d27453630a8b4610e080",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/zlib/LICENSE"
+        }
+      ]
+    },
+    "Network_Attribution_zlib": {
+      "license": "Zlib",
+      "version": "1.4",
+      "texts": [
+        {
+          "file": "Licenses/d7e313997287.txt",
+          "sha256": "d7e3139972874dc8abdbbfce27ec1e6f942b28279dd7d27453630a8b4610e080",
+          "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+          "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/zlib/LICENSE"
+        }
+      ]
+    }
+  },
+  "supplemental_notices": {
+    "libjpeg-turbo/LICENSE": {
+      "sha256": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579",
+      "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+      "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/libjpeg/LICENSE"
+    },
+    "libjpeg-turbo/ijg-license.txt": {
+      "sha256": "1cb448f5e2e6d3aca60943f4eee1a04675628dc0266a074a42bc1560ebc28d61",
+      "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+      "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/libjpeg/ijg-license.txt"
+    },
+    "libtiff/COPYRIGHT": {
+      "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7",
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libtiff/COPYRIGHT"
+    },
+    "libwebp/COPYING": {
+      "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libwebp/COPYING"
+    },
+    "libwebp/PATENTS": {
+      "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libwebp/PATENTS"
+    },
+    "Multimedia/dr_libs-LICENSE": {
+      "sha256": "dd1c647e6f767f8ff4b2dfae0fed314726600a01e0cf1ef556afddd5fa96ff15",
+      "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+      "member": "qtmultimedia-everywhere-src-6.12.1/src/3rdparty/dr_libs/LICENSE"
+    },
+    "Multimedia/signalsmith-stretch-LICENSE.txt": {
+      "sha256": "ee2ef82481ffb445ecdd4b3a4c1f82c0cddb2da8fe39d8e8dc384fffb3e7f06f",
+      "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+      "member": "qtmultimedia-everywhere-src-6.12.1/src/3rdparty/signalsmith-stretch/LICENSE.txt"
+    },
+    "Multimedia/signalsmith-dsp-LICENSE.txt": {
+      "sha256": "8b7cb3437bcbe89c4bd5c51da3c1a67f71fa7e9026a89670e9e499189225aff8",
+      "archive": "qtmultimedia-everywhere-src-6.12.1.tar.xz",
+      "member": "qtmultimedia-everywhere-src-6.12.1/src/3rdparty/signalsmith-stretch/dsp/LICENSE.txt"
+    },
+    "libjpeg-turbo/qt_attribution.json": {
+      "sha256": "f7a0f336666111ec71a6485bf8d467424724205820c02c863df6088037e0e22f",
+      "archive": "qtbase-everywhere-src-6.12.1.tar.xz",
+      "member": "qtbase-everywhere-src-6.12.1/src/3rdparty/libjpeg/qt_attribution.json"
+    },
+    "libtiff/qt_attribution.json": {
+      "sha256": "db4ba26120260df0e74e41e8293af5ceb7c9caedeedaa397fff76c51a2140498",
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libtiff/qt_attribution.json"
+    },
+    "libwebp/qt_attribution.json": {
+      "sha256": "f6d3cead2ec8d7741e6c6bbb87599a50ef2f5fac8da432bb68c02d0332cfd1b8",
+      "archive": "qtimageformats-everywhere-src-6.12.1.tar.xz",
+      "member": "qtimageformats-everywhere-src-6.12.1/src/3rdparty/libwebp/qt_attribution.json"
+    },
+    "Apache-2.0.txt": {
+      "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/Apache-2.0.txt"
+    },
+    "BSD-3-Clause.txt": {
+      "sha256": "62803a6fcceef9091a129d7293d2469ea332b35d30f5e1bc4c628a9f35f3d29c",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/BSD-3-Clause.txt"
+    },
+    "GPL-2.0-only.txt": {
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/GPL-2.0-only.txt"
+    },
+    "GPL-3.0-only.txt": {
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/GPL-3.0-only.txt"
+    },
+    "LGPL-3.0-only.txt": {
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/LGPL-3.0-only.txt"
+    },
+    "Qt-GPL-exception-1.0.txt": {
+      "sha256": "40678d338ce53cd93f8b22b281a2ecbcaa3ee65ce60b25ffb0c462b0530846b2",
+      "archive": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "member": "pyside-setup-everywhere-src-6.12.1/LICENSES/Qt-GPL-exception-1.0.txt"
+    }
+  }
+}

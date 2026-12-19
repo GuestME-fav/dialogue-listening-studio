@@ -1,0 +1,2 @@
+# Keep the upstream notices byte-for-byte when checking out the Windows sources.
+/packaging/windows-notices/** -text

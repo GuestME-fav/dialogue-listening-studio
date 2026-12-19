@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kokoro-listening-studio"
+version = "0.1.6"
+description = "Local Kokoro TTS studio for English listening exercises"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "numpy>=1.26,<3",
+]
+
+[project.optional-dependencies]
+speech = [
+    "onnxruntime==1.32.0",
+    "misaki==0.9.4",
+    "spacy>=3.8,<3.9",
+    "num2words>=0.5,<0.6",
+    "huggingface-hub>=1,<3",
+    "espeakng-loader>=0.2.4,<0.3",
+    "phonemizer-fork>=3.3,<4",
+]
+desktop = [
+    "PySide6-Essentials>=6.8,<7",
+    "PySide6-Addons>=6.8,<7",
+]
+legacy = ["gradio>=6.31,<7"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "soundfile>=0.12,<1", "imageio-ffmpeg>=0.6,<1"]
+build = ["pyinstaller>=6,<7"]
+
+[project.scripts]
+kokoro-listening-studio-web = "kokoro_studio.ui.web:main"
+
+[project.gui-scripts]
+kokoro-listening-studio = "kokoro_studio.ui.launcher:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kokoro_studio = ["assets/studio.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration and not legacy and not gui' --strict-markers"
+markers = [
+    "integration: real Kokoro/Misaki voice synthesis with locally cached assets or downloads",
+    "legacy: optional local Gradio frontend",
+    "gui: optional Qt desktop frontend",
+]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = [".tools", ".build-venv", "release", "packaging/studio.spec"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "ERA001"]
+
+[tool.ruff.format]
+quote-style = "single"

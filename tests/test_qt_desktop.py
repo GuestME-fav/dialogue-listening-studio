@@ -1,0 +1,176 @@
+import os
+from pathlib import Path
+from time import sleep
+
+import numpy as np
+import pytest
+
+pytestmark = pytest.mark.gui
+
+
+def test_window_generation_and_error(tmp_path, monkeypatch):
+    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
+    from PySide6.QtWidgets import QApplication
+
+    from kokoro_studio.runtime.session import AudioSession
+    from kokoro_studio.ui import desktop
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(desktop, 'AudioSession', lambda: AudioSession(tmp_path))
+    monkeypatch.setattr(desktop, 'synthesize', lambda *_: np.full(6000, 0.1))
+    window = desktop.Window()
+    window.show()
+
+    def wait_for_job():
+        for _ in range(100):
+            app.processEvents()
+            if window.thread is None:
+                return
+            sleep(0.05)
+        pytest.fail('Qt worker did not finish')
+
+    try:
+        window.generate.click()
+        assert not window.generate.isEnabled()
+        wait_for_job()
+        wav = window.wav
+        assert wav and Path(wav).is_file()
+        assert window.progress.value() == window.progress.maximum() == 2
+
+        target = tmp_path / 'Bài nghe.mp3'
+        monkeypatch.setattr(desktop.QFileDialog, 'exec', lambda _dialog: 1)
+        monkeypatch.setattr(
+            desktop.QFileDialog, 'selectedFiles', lambda _dialog: [str(target)]
+        )
+        next(button for button in window.actions if button.text() == 'Lưu MP3').click()
+        wait_for_job()
+        original = Path(wav)
+        cached_mp3 = original.with_suffix('.mp3')
+        saved_audio = target.read_bytes()
+        assert len(saved_audio) > 1000
+        assert cached_mp3.read_bytes() == saved_audio
+
+        window.generate.click()
+        wait_for_job()
+        wav = window.wav
+        assert wav and Path(wav).is_file() and Path(wav) != original
+        assert Path(window.player.source().toLocalFile()) == Path(wav)
+        assert not original.exists()
+        assert not cached_mp3.exists()
+        assert target.read_bytes() == saved_audio
+
+        messages = []
+        monkeypatch.setattr(
+            desktop.QMessageBox, 'warning', lambda *args: messages.append(args[2])
+        )
+        window.script.clear()
+        window.generate.click()
+        wait_for_job()
+        assert messages == ['Hãy nhập văn bản.']
+        assert window.progress.value() == 0
+        assert window.progress.maximum() == 100
+        assert window.wav == wav
+    finally:
+        window.close()
+        app.processEvents()
+    assert not window.session.path.exists()
+
+
+def test_native_ffmpeg_roundtrip_with_unicode_path(tmp_path):
+    from kokoro_studio.core.audio import export_audio
+    from kokoro_studio.runtime.export import export_mp3, save_export
+
+    output = tmp_path / 'Âm thanh'
+    tone = 0.1 * np.sin(2 * np.pi * 440 * np.arange(6000) / 24000)
+    mp3 = export_mp3(export_audio(tone, output))
+    target = tmp_path / 'Bài nghe.mp3'
+    save_export(mp3, target)
+    assert target.stat().st_size > 1000
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Windows owns the overwrite confirmation')
+def test_windows_save_requires_approval_to_replace(tmp_path, monkeypatch):
+    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
+    from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+
+    from kokoro_studio.runtime.session import AudioSession
+    from kokoro_studio.ui import desktop
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(
+        desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
+    )
+    window = desktop.Window()
+    source = window.session.path / 'new.wav'
+    source.write_bytes(b'new audio')
+    window.wav = str(source)
+    target = tmp_path / 'Bài nghe.wav'
+    target.write_bytes(b'old audio')
+    monkeypatch.setattr(QFileDialog, 'exec', lambda _dialog: 1)
+    monkeypatch.setattr(QFileDialog, 'selectedFiles', lambda _dialog: [str(target)])
+    monkeypatch.setattr(
+        window, 'launch', lambda job, success, _message: success(job(None))
+    )
+    buttons = QMessageBox.StandardButton
+    answers = iter((buttons.No, buttons.Yes))
+
+    def question(_parent, _title, message, offered, default):
+        assert target.name in message
+        assert offered == buttons.Yes | buttons.No
+        assert default == buttons.No
+        return next(answers)
+
+    monkeypatch.setattr(QMessageBox, 'question', question)
+    try:
+        window.save(mp3=False)
+        assert target.read_bytes() == b'old audio'
+        window.save(mp3=False)
+        assert target.read_bytes() == b'new audio'
+        target.unlink()
+        window.save(mp3=False)
+        assert target.read_bytes() == b'new audio'
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_keyboard_seeks_loaded_audio(tmp_path, monkeypatch):
+    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
+    from PySide6.QtCore import Qt, QUrl
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+
+    from kokoro_studio.core.audio import SAMPLE_RATE, export_audio
+    from kokoro_studio.runtime.session import AudioSession
+    from kokoro_studio.ui import desktop
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(desktop, 'AudioSession', lambda: AudioSession(tmp_path))
+    window = desktop.Window()
+    try:
+        window.output.setMuted(True)
+        window.wav = export_audio(np.zeros(5 * SAMPLE_RATE), window.session.path)
+        window.player.setSource(QUrl.fromLocalFile(window.wav))
+        window.refresh()
+        for _ in range(100):
+            if window.seek.maximum() >= 5000 and window.player.isSeekable():
+                break
+            QTest.qWait(50)
+        else:
+            pytest.fail('Qt did not load the seekable test WAV')
+
+        QTest.keyClick(window.seek, Qt.Key.Key_Right)
+        for _ in range(20):
+            if window.player.position() == 1000:
+                break
+            QTest.qWait(50)
+        assert window.seek.value() == window.player.position() == 1000
+        QTest.keyClick(window.seek, Qt.Key.Key_Home)
+        for _ in range(20):
+            if window.player.position() == 0:
+                break
+            QTest.qWait(50)
+        assert window.seek.value() == window.player.position() == 0
+    finally:
+        window.close()
+        app.processEvents()

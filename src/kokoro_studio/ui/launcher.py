@@ -1,0 +1,52 @@
+"""Initialize console streams and logging before importing the Qt frontend."""
+
+import logging
+import multiprocessing
+import os
+import sys
+from logging.handlers import RotatingFileHandler
+
+from kokoro_studio.runtime.paths import desktop_log_dir
+
+
+def configure_logging() -> None:
+    log_dir = desktop_log_dir()
+    stream_path = log_dir / 'runtime.log'
+    try:
+        log_dir.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            log_dir / 'studio.log', maxBytes=1_000_000, backupCount=2, encoding='utf-8'
+        )
+    except OSError:
+        handler = None
+        stream_path = os.devnull
+    if sys.stdout is None or sys.stderr is None:
+        try:
+            stream = open(stream_path, 'a', buffering=1, encoding='utf-8')
+        except OSError:
+            stream = open(os.devnull, 'w', encoding='utf-8')
+        if sys.stdout is None:
+            sys.stdout = stream
+        if sys.stderr is None:
+            sys.stderr = stream
+    handlers = [handler] if handler is not None else [logging.StreamHandler()]
+    logging.basicConfig(
+        handlers=handlers,
+        level=logging.INFO,
+        format='%(asctime)s %(levelname)s %(name)s %(message)s',
+    )
+
+
+def main() -> int:
+    multiprocessing.freeze_support()
+    if sys.platform == 'win32' and getattr(sys, 'frozen', False):
+        # The Windows bundle uses Qt's native backend for local WAV preview.
+        os.environ['QT_MEDIA_BACKEND'] = 'windows'
+    configure_logging()
+    try:
+        from .desktop import run
+
+        return run()
+    except Exception:
+        logging.exception('Desktop startup failed')
+        return 1

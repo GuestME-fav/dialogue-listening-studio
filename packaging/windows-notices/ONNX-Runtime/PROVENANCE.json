@@ -1,0 +1,15 @@
+{
+  "version": "1.32.0",
+  "source": "https://github.com/microsoft/onnxruntime/tree/fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+  "wheel": "onnxruntime-1.32.0-cp311-cp311-win_amd64.whl",
+  "wheel_sha256": "d7e0c45cc5f456ad7805e6dd256a7662736cda9c2fd17becae194eb3c2f6df72",
+  "native_files": {
+    "capi/onnxruntime.dll": "e9feebaed867b76f741c14ae64e056a3da64a153a61994f1fb48eadc7f9b3ba8",
+    "capi/onnxruntime_providers_shared.dll": "f5d764608b85d8715bceb373517ca7fe48d214b47f3bab8937e3ce6661c86572",
+    "capi/onnxruntime_pybind11_state.pyd": "645ce3a13646dc58ce7fd12cb9c9fb11f811c2169fcffeeab98cf63f0db4070b"
+  },
+  "notices": {
+    "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
+    "ThirdPartyNotices.txt": "bf8073fd6a112ac2a656bb60799652127e881689e51d37ad20df446cd5188b2d"
+  }
+}

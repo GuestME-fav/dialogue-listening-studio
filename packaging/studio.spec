@@ -1,0 +1,167 @@
+import os
+import sys
+from importlib.metadata import version
+from pathlib import Path
+from runpy import run_path
+
+from PyInstaller.utils.hooks import collect_all, copy_metadata
+
+root = Path(SPECPATH).parent
+is_macos = sys.platform == 'darwin'
+is_windows = sys.platform == 'win32'
+app_version = version('kokoro-listening-studio')
+branding = run_path(str(root / 'src/kokoro_studio/branding.py'))
+logo = branding['LOGO_PATH']
+espeak_override = os.environ.get('KLS_WINDOWS_ESPEAK_PAYLOAD') if is_windows else None
+binaries, datas, hiddenimports = [], [(str(logo), 'kokoro_studio/assets')], []
+excluded_modules = [
+    'gradio', 'IPython', 'notebook', 'pytest', 'torch', 'kokoro',
+    'spacy_curated_transformers',
+]
+if is_windows:
+    excluded_modules.extend((
+        '_pytest', 'iniconfig', 'pluggy', 'py', 'spacy.tests', 'soundfile',
+        '_soundfile', 'imageio_ffmpeg',
+    ))
+
+# Collect data and modules resolved by native libraries and dynamic imports.
+modules = (
+    'misaki',
+    'espeakng_loader',
+    'phonemizer',
+    'language_tags',
+    'spacy',
+    'en_core_web_sm',
+    'huggingface_hub',
+)
+if not is_windows:
+    modules += ('imageio_ffmpeg',)
+for name in modules:
+    extra_data, extra_binaries, extra_imports = collect_all(name)
+    if espeak_override and name == 'espeakng_loader':
+        tools = run_path(str(root / 'scripts/build_espeak_windows.py'))
+        payload = Path(espeak_override)
+        tools['verify_payload'](payload)
+        extra_data = [
+            entry for entry in extra_data
+            if 'espeak-ng-data' not in Path(entry[1]).parts
+            and Path(entry[0]).name.casefold() != 'espeak-ng.dll'
+        ]
+        extra_binaries = [
+            entry for entry in extra_binaries
+            if Path(entry[0]).name.casefold() != 'espeak-ng.dll'
+        ]
+        extra_data.extend((
+            (str(payload / 'espeak-ng-data'), 'espeakng_loader/espeak-ng-data'),
+            (str(payload / 'build-info.json'), 'espeakng_loader'),
+        ))
+        extra_binaries.append((str(payload / 'espeak-ng.dll'), 'espeakng_loader'))
+    datas.extend(extra_data)
+    binaries.extend(extra_binaries)
+    hiddenimports.extend(extra_imports)
+
+for name in (
+    'misaki',
+    'espeakng-loader',
+    'phonemizer-fork',
+    'spacy',
+    'huggingface-hub',
+    'onnxruntime',
+):
+    datas.extend(copy_metadata(name, recursive=True))
+
+analysis = Analysis(
+    [str(root / 'desktop.py')],
+    pathex=[str(root / 'src')],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=hiddenimports,
+    excludes=excluded_modules,
+)
+if is_windows:
+    # Use the system Redistributable for the shared Visual C++ libraries.
+    system_crt = set(
+        (root / 'packaging' / 'windows-system-crt.txt').read_text(encoding='ascii').splitlines()
+    )
+    # The Windows bundle uses native WAV playback and paints Qt Widgets with raster.
+    unused_qt_files = {
+        'pyside6/avcodec-63.dll',
+        'pyside6/avformat-63.dll',
+        'pyside6/avutil-61.dll',
+        'pyside6/opengl32sw.dll',
+        'pyside6/qt6pdf.dll',
+        'pyside6/qt6virtualkeyboard.dll',
+        'pyside6/plugins/imageformats/qpdf.dll',
+        'pyside6/plugins/platforminputcontexts/qtvirtualkeyboardplugin.dll',
+        'pyside6/plugins/multimedia/ffmpegmediaplugin.dll',
+        'pyside6/swresample-7.dll',
+        'pyside6/swscale-10.dll',
+    }
+    analysis.binaries = [
+        entry for entry in analysis.binaries
+        if Path(entry[0]).as_posix().casefold() not in unused_qt_files
+        and Path(entry[0]).name.casefold() not in system_crt
+    ]
+    # collect_all can include spaCy's tests again as raw source and test fixtures.
+    analysis.datas = [
+        entry for entry in analysis.datas
+        if not Path(entry[0]).as_posix().casefold().startswith(
+            ('spacy/tests/', 'iniconfig-', 'pluggy-', 'soundfile-', '_soundfile_data/')
+        )
+        and Path(entry[0]).name.casefold() not in system_crt
+    ]
+
+version_resource = None
+if is_windows:
+    from packaging.version import Version
+    from PyInstaller.utils.win32.versioninfo import (
+        FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo,
+        VarStruct, VSVersionInfo,
+    )
+
+    parsed_version = Version(app_version)
+    numeric_version = (parsed_version.major, parsed_version.minor, parsed_version.micro, 0)
+    version_resource = VSVersionInfo(
+        ffi=FixedFileInfo(filevers=numeric_version, prodvers=numeric_version, fileType=1),
+        kids=[
+            StringFileInfo([StringTable('040904b0', [
+                StringStruct('FileDescription', branding['APP_NAME']),
+                StringStruct('FileVersion', app_version),
+                StringStruct('OriginalFilename', 'KokoroListeningStudio.exe'),
+                StringStruct('ProductName', branding['APP_NAME']),
+                StringStruct('ProductVersion', app_version),
+            ])]),
+            VarFileInfo([VarStruct('Translation', [1033, 1200])]),
+        ],
+    )
+
+pyz = PYZ(analysis.pure)
+exe = EXE(
+    pyz,
+    analysis.scripts,
+    [],
+    exclude_binaries=True,
+    name='KokoroListeningStudio',
+    console=False,
+    icon=str(logo.with_suffix('.ico')) if is_windows else None,
+    version=version_resource,
+    target_arch='arm64' if is_macos else None,
+)
+bundle = COLLECT(
+    exe,
+    analysis.binaries,
+    analysis.datas,
+    strip=False,
+    upx=False,
+    name='KokoroListeningStudio',
+)
+
+if is_macos:
+    app = BUNDLE(
+        bundle,
+        name=f'{branding["APP_NAME"]}.app',
+        icon=str(logo.with_suffix('.icns')),
+        bundle_identifier='org.kokorolisteningstudio.desktop',
+        version=app_version,
+        info_plist={'CFBundleVersion': app_version},
+    )
