@@ -31,13 +31,13 @@ def test_generate_keeps_playback_temporary_until_explicit_download(
     args = (
         'Rosy: Hi\nEmily: Hello',
         'Rosy',
-        'Nữ Mỹ · Heart',
+        'US female · Heart',
         'Emily',
-        'Nữ Mỹ · Bella',
+        'US female · Bella',
         '',
-        'Nữ Mỹ · Nicole',
+        'US female · Nicole',
         '',
-        'Nữ Mỹ · Sarah',
+        'US female · Sarah',
         0.9,
         0.1,
     )
@@ -115,13 +115,13 @@ def test_interrupted_generation_does_not_leave_audio_files(tmp_path, monkeypatch
     args = (
         'Rosy: Hi',
         'Rosy',
-        'Nữ Mỹ · Heart',
+        'US female · Heart',
         'Emily',
-        'Nữ Mỹ · Bella',
+        'US female · Bella',
         '',
-        'Nữ Mỹ · Nicole',
+        'US female · Nicole',
         '',
-        'Nữ Mỹ · Sarah',
+        'US female · Sarah',
         0.9,
         0.1,
     )
@@ -168,7 +168,7 @@ def test_missing_ffmpeg_preserves_wav(tmp_path, monkeypatch):
     wav = Path(export_audio(np.ones(32, dtype=np.float32), tmp_path))
     monkeypatch.setattr(export, '_find_ffmpeg', lambda: None)
 
-    with pytest.raises(RuntimeError, match='Không tìm thấy FFmpeg'):
+    with pytest.raises(RuntimeError, match='FFmpeg was not found'):
         export_mp3(wav)
 
     assert wav.is_file()
@@ -240,7 +240,7 @@ def test_interrupted_wav_write_leaves_no_partial_file(tmp_path, monkeypatch):
 def test_interrupted_export_preserves_existing_user_file(tmp_path, monkeypatch):
     source = tmp_path / 'session.wav'
     source.write_bytes(b'new audio')
-    target = tmp_path / 'Bài nghe.wav'
+    target = tmp_path / 'Listening – sample.wav'
     target.write_bytes(b'old audio')
 
     def interrupted_copy(_source, partial):
@@ -261,14 +261,14 @@ def test_interrupted_export_preserves_existing_user_file(tmp_path, monkeypatch):
 def test_export_without_overwrite_keeps_file_created_during_copy(tmp_path, monkeypatch):
     source = tmp_path / 'session.wav'
     source.write_bytes(b'new audio')
-    target = tmp_path / 'Bài nghe.wav'
+    target = tmp_path / 'Listening – sample.wav'
 
     def concurrent_copy(_source, partial):
         Path(partial).write_bytes(source.read_bytes())
         target.write_bytes(b'other audio')
 
     monkeypatch.setattr(export.shutil, 'copyfile', concurrent_copy)
-    with pytest.raises(FileExistsError, match='Hãy chọn lại tên tệp'):
+    with pytest.raises(FileExistsError, match='Choose a different filename'):
         save_export(source, target, replace_existing=False)
 
     assert target.read_bytes() == b'other audio'
@@ -314,6 +314,6 @@ def test_timed_out_mp3_conversion_cleans_partial_file(tmp_path, monkeypatch):
 
     monkeypatch.setattr(export, '_find_ffmpeg', lambda: 'ffmpeg')
     monkeypatch.setattr(export.subprocess, 'run', time_out)
-    with pytest.raises(RuntimeError, match='Quá thời gian'):
+    with pytest.raises(RuntimeError, match='timed out'):
         export_mp3(wav)
     assert list(tmp_path.iterdir()) == [wav]

@@ -1,28 +1,28 @@
-# Audit kỹ thuật
+# Technical audit
 
-## Phạm vi và dữ liệu gốc
+## Scope and baseline
 
-Rà soát hai điểm vào Python, bộ tổng hợp Kokoro/Misaki, parser, luồng xuất và dọn âm thanh, bốn file test gốc, các manifest phụ thuộc, PyInstaller, Inno Setup và workflow Windows. Bản giải nén có môi trường ảo, các tệp sao lưu và sản phẩm build. SHA-256 của bộ cài có sẵn khớp giá trị trong báo cáo kèm theo. Kiểm tra hash xác nhận tính toàn vẹn với báo cáo đó, còn hành vi của bộ cài cần kiểm thử riêng. Bản sao làm việc này thiếu metadata Git.
+The audit covered the two Python entry points, Kokoro/Misaki synthesis, the parser, audio export and cleanup, the four original test files, dependency manifests, PyInstaller, Inno Setup, and the Windows workflow. The original archive contained a virtual environment, backups, and build outputs. The bundled installer's SHA-256 matched its accompanying report. That comparison established file integrity against the report. Installer behavior required separate testing. The working copy lacked Git metadata.
 
-| Mức | Phát hiện ở bản gốc | Thay đổi hoặc bước xác minh |
+| Severity | Original finding | Change or verification |
 | --- | --- | --- |
-| Cao | Lưu Desktop bằng `shutil.copyfile` trực tiếp có thể làm hỏng đích khi lỗi giữa chừng. Nối đuôi tệp sau hộp thoại cũng có thể đổi đích sau bước xác nhận ghi đè. | Lưu qua file tạm cùng thư mục rồi thay thế nguyên tử. Đặt phần mở rộng mặc định trong hộp thoại. |
-| Cao | Nếu xóa tệp phiên thất bại do còn bị giữ, phiên đã nhả khóa nhưng trạng thái vẫn mở. Dọn dẹp một phiên cũ bị lỗi có thể làm phiên mới không khởi động. | Nhả khóa đúng một lần, dọn phiên cũ theo khả năng và để lần khởi động sau thử lại. |
-| Cao | Kokoro có thể bỏ qua từ ngoài từ điển khi fallback eSpeak thất bại. Pipeline Anh–Mỹ và Anh–Anh còn tải hai bản model CPU. | Khởi tạo và xác minh fallback, chia sẻ model CPU, chạy kiểm thử phát âm riêng với dữ liệu thật. |
-| Trung bình | Desktop và Gradio xử lý cùng luồng bằng hai bộ quy tắc. Desktop nhận diện nhãn một vai bằng tiền tố riêng, gây khác biệt với parser. | Dùng chung dịch vụ tạo âm thanh và quy tắc nhãn. Giữ lựa chọn văn bản không nhãn của Desktop. |
-| Trung bình | FFmpeg không có giới hạn thời gian. Progress Desktop có thể chạy vô hạn sau lỗi. | Giới hạn thời gian chuyển đổi, kết thúc trạng thái progress khi tác vụ thất bại. |
-| Trung bình | Quy trình đóng gói chỉ chạy một phần test. `.venv` chép từ máy khác không khởi chạy. Bản ghi freeze gồm cả Gradio và quy trình build không dùng nó. | Cài qua metadata dự án, chạy kiểm tra theo lớp, áp ràng buộc Windows vào build và ghi freeze thực tế sau build. |
-| Trung bình | Kiểm thử Gradio buộc đúng phiên bản 6.31.0 trong khi snapshot có 6.32.0. Bộ test mặc định còn phụ thuộc model hoặc mạng. | Kiểm tra hợp đồng sự kiện của Gradio. Chạy bài offline mặc định và bật riêng bài Gradio, Qt và Kokoro thật. |
-| Trung bình | File log khởi động phụ thuộc `LOCALAPPDATA` hoặc home. Bộ đóng gói là Windows x64. | Tách đường dẫn và trợ giúp runtime khỏi giao diện. Giữ bản Windows làm mục tiêu phát hành trước. |
-| Thấp | README ưu tiên Gradio và ghi trạng thái đóng gói đã cũ. Bản nguồn có kèm build, cache và backup. | Hướng tài liệu theo Desktop. Loại sản phẩm build, môi trường ảo và backup khỏi lần nhập Git sau. |
+| High | Direct desktop export with `shutil.copyfile` could damage the destination after a partial copy. Appending an extension after the save dialog could change the destination after overwrite confirmation. | Write a temporary file in the destination directory and replace the target atomically. Set the default extension in the dialog. |
+| High | A locked file could prevent session cleanup, leaving the session marked open after the lock was released. Failure to clean up an old session could prevent a new one from starting. | Release the lock once, clean up old sessions where possible, and retry on the next launch. |
+| High | Kokoro could skip out-of-vocabulary words when eSpeak fallback failed. The US and UK pipelines also loaded separate CPU models. | Initialize and verify the fallback, share the CPU model, and test pronunciation with real assets. |
+| Medium | Desktop and Gradio used different rules for the same task. Desktop detected single-speaker labels by prefix, which differed from the parser. | Share the generation service and speaker-label rules. Retain Desktop support for unlabeled prose. |
+| Medium | FFmpeg had no timeout. Desktop progress could keep running after a failure. | Set a conversion timeout and reset progress on failure. |
+| Medium | Packaging ran only part of the tests. A copied `.venv` could not start. The freeze included Gradio and the build ignored it. | Install from project metadata, test by layer, apply Windows constraints during the build, and record the actual environment afterward. |
+| Medium | Gradio tests demanded exactly 6.31.0 while the snapshot used 6.32.0. Default tests still depended on a model or network. | Test the Gradio event contract. Run offline tests by default and opt into Gradio, Qt, and real Kokoro test groups. |
+| Medium | Startup logs depended on `LOCALAPPDATA` or the home directory. Packaging targeted Windows x64. | Separate paths and runtime helpers from the interface. Keep Windows as the first release target. |
+| Low | The README prioritized Gradio and described an outdated packaging state. The source archive included builds, caches, and backups. | Orient the documentation around Desktop. Exclude build outputs, virtual environments, and backups from subsequent Git imports. |
 
-## Việc còn phải xác minh ở các mốc phát hành
+## Verification required at release milestones
 
-- Dùng Windows x64 sạch để build lại, cài, chạy, phát thử, xuất vào đường dẫn Unicode và gỡ cài đặt. Hash của bộ cài cũ không xác nhận mã nguồn hiện tại.
-- Thử nhiều giọng US/UK, kịch bản dài và lần chạy offline sau khi cache đầy đủ. Thu thập thời gian và bộ nhớ trước khi đặt giới hạn hoặc thiết kế xử lý theo luồng.
-- Xác minh wheel và native binaries arm64 trên máy Mac Apple Silicon trước khi tạo cấu hình đóng gói macOS. Tiêu chí theo [hướng dẫn phát triển](DEVELOPMENT.md#macos-apple-silicon).
-- Hoàn tất việc kiểm tra giấy phép mã dự án và thành phần phân phối với chủ dự án trước lần công khai. Xem [lộ trình phát hành](RELEASING.md).
+- On clean Windows x64, rebuild, install, launch, preview audio, export to a Unicode path, and uninstall. The original installer checksum verifies that historical file.
+- Test multiple US and UK voices, long scripts, and offline use after populating the cache. Measure time and memory before choosing limits or designing streaming.
+- Verify arm64 wheels and native binaries on an Apple silicon Mac before finalizing macOS packaging. Follow the [platform acceptance criteria](DEVELOPMENT.md#macos-apple-silicon).
+- Confirm project and dependency licensing with the owner before public distribution. [Release guide](RELEASING.md)
 
-## Kết quả xác minh sau chuẩn hóa
+## Verification after the initial cleanup
 
-Trên Windows x64, 20 bài offline, 5 bài Qt/FFmpeg và Gradio, và 2 bài Kokoro/eSpeak thật đều đạt. Hai bài tích hợp chạy lại thành công với cache Hugging Face ở chế độ offline. Wheel Python và bản portable Windows được tạo thành công. Bản portable tạo WAV khoảng 5 giây từ hội thoại mặc định ở chế độ offline khi cả hai giọng đã có trong cache. [Lịch sử kỹ thuật](HISTORY.md)
+On Windows x64, 20 offline tests, 5 Qt/FFmpeg and Gradio tests, and 2 real Kokoro/eSpeak integration tests passed. The integration tests passed again with Hugging Face in offline mode. The build produced a Python wheel and a Windows portable package. With both voices cached, the portable app generated approximately five seconds of WAV audio from the default dialogue while offline. [Technical history](HISTORY.md)

@@ -85,7 +85,9 @@ class Window(QWidget):
         heading.addWidget(title, 1)
         layout.addLayout(heading)
         layout.addWidget(
-            QLabel('Tạo bài nghe tiếng Anh offline sau khi tải model lần đầu.')
+            QLabel(
+                'Download the model once to create English listening exercises offline.'
+            )
         )
 
         self.script = QPlainTextEdit(
@@ -103,7 +105,7 @@ class Window(QWidget):
             voice.setCurrentIndex(index)
             row.addWidget(role)
             row.addWidget(voice)
-            form.addRow(f'Nhân vật {index + 1}', row)
+            form.addRow(f'Speaker {index + 1}', row)
             self.roles.append((role, voice))
 
         self.speed = QDoubleSpinBox()
@@ -114,16 +116,16 @@ class Window(QWidget):
         self.pause.setRange(0, 3)
         self.pause.setSingleStep(0.1)
         self.pause.setValue(0.6)
-        form.addRow('Tốc độ', self.speed)
-        form.addRow('Khoảng nghỉ (giây)', self.pause)
+        form.addRow('Speech speed', self.speed)
+        form.addRow('Pause (seconds)', self.pause)
 
-        self.generate = QPushButton('Tạo âm thanh')
+        self.generate = QPushButton('Generate audio')
         self.generate.clicked.connect(self.start_generation)
         layout.addWidget(self.generate)
         self.progress = QProgressBar()
         self.progress.setValue(0)
         layout.addWidget(self.progress)
-        self.status = QLabel('Sẵn sàng')
+        self.status = QLabel('Ready')
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
@@ -144,11 +146,11 @@ class Window(QWidget):
         layout.addLayout(buttons)
         self.actions = []
         for label, action in [
-            ('Phát', self.player.play),
-            ('Tạm dừng', self.player.pause),
-            ('Dừng', self.player.stop),
-            ('Lưu WAV', lambda: self.save(False)),
-            ('Lưu MP3', lambda: self.save(True)),
+            ('Play', self.player.play),
+            ('Pause', self.player.pause),
+            ('Stop', self.player.stop),
+            ('Save WAV', lambda: self.save(False)),
+            ('Save MP3', lambda: self.save(True)),
         ]:
             button = QPushButton(label)
             button.clicked.connect(action)
@@ -169,7 +171,7 @@ class Window(QWidget):
 
     @Slot(QMediaPlayer.Error, str)
     def playback_error(self, _error: QMediaPlayer.Error, message: str) -> None:
-        self.status.setText(f'Lỗi phát âm thanh: {message}')
+        self.status.setText(f'Playback failed. {message}')
 
     def refresh(self) -> None:
         busy = self.thread is not None
@@ -201,13 +203,13 @@ class Window(QWidget):
     def update_progress(self, index: int, total: int) -> None:
         self.progress.setRange(0, total)
         self.progress.setValue(index)
-        self.status.setText(f'Đang xử lý {index + 1}/{total} lượt thoại…')
+        self.status.setText(f'Generating turn {index + 1} of {total}…')
 
     @Slot(str)
     def error(self, message: str) -> None:
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        self.status.setText(f'Lỗi: {message}')
+        self.status.setText(f'Error: {message}')
         QMessageBox.warning(self, APP_NAME, message)
 
     @Slot()
@@ -237,7 +239,7 @@ class Window(QWidget):
                 progress=progress,
             )
 
-        self.launch(job, self.generated, 'Đang chuẩn bị model…')
+        self.launch(job, self.generated, 'Preparing the model…')
 
     @Slot(object)
     def generated(self, result: GeneratedAudio) -> None:
@@ -259,14 +261,14 @@ class Window(QWidget):
                     )
         self.progress.setRange(0, result.turn_count)
         self.progress.setValue(result.turn_count)
-        self.status.setText(f'Hoàn tất: {result.duration:.1f} giây.')
+        self.status.setText(f'Generated {result.duration:.1f} seconds of audio.')
 
     def save(self, mp3: bool) -> None:
         wav = self.wav
         if wav is None or self.thread is not None:
             return
         extension = 'mp3' if mp3 else 'wav'
-        dialog = QFileDialog(self, 'Lưu bài nghe')
+        dialog = QFileDialog(self, 'Save audio')
         confirm_in_app = sys.platform == 'win32'
         if confirm_in_app:
             # Windows can accept an existing path without showing the native prompt.
@@ -279,15 +281,17 @@ class Window(QWidget):
             return
         target = Path(dialog.selectedFiles()[0])
         if target.suffix.lower() != f'.{extension}':
-            QMessageBox.warning(self, APP_NAME, f'Hãy chọn tệp có đuôi .{extension}.')
+            QMessageBox.warning(
+                self, APP_NAME, f'Choose a file with the .{extension} extension.'
+            )
             return
         replace_existing = not confirm_in_app
         if confirm_in_app and target.exists():
             buttons = QMessageBox.StandardButton
             answer = QMessageBox.question(
                 self,
-                'Xác nhận ghi đè',
-                f'Tệp “{target.name}” đã tồn tại. Bạn có muốn ghi đè không?',
+                'Replace existing file',
+                f'A file named “{target.name}” already exists. Replace it?',
                 buttons.Yes | buttons.No,
                 buttons.No,
             )
@@ -300,18 +304,20 @@ class Window(QWidget):
             save_export(source, target, replace_existing=replace_existing)
             return str(target)
 
-        self.launch(job, self.saved, 'Đang lưu tệp…')
+        self.launch(job, self.saved, 'Saving audio…')
 
     @Slot(object)
     def saved(self, target: str) -> None:
         self.progress.setRange(0, 100)
         self.progress.setValue(100)
-        self.status.setText(f'Đã lưu: {target}')
+        self.status.setText(f'Saved to {target}')
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.thread is not None:
             QMessageBox.information(
-                self, 'Đang xử lý', 'Vui lòng đợi tác vụ hoàn tất trước khi đóng.'
+                self,
+                'Task in progress',
+                'Wait for the task to finish before closing the app.',
             )
             event.ignore()
             return

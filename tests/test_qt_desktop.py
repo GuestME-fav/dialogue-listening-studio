@@ -37,12 +37,12 @@ def test_window_generation_and_error(tmp_path, monkeypatch):
         assert wav and Path(wav).is_file()
         assert window.progress.value() == window.progress.maximum() == 2
 
-        target = tmp_path / 'Bài nghe.mp3'
+        target = tmp_path / 'Listening – sample.mp3'
         monkeypatch.setattr(desktop.QFileDialog, 'exec', lambda _dialog: 1)
         monkeypatch.setattr(
             desktop.QFileDialog, 'selectedFiles', lambda _dialog: [str(target)]
         )
-        next(button for button in window.actions if button.text() == 'Lưu MP3').click()
+        next(button for button in window.actions if button.text() == 'Save MP3').click()
         wait_for_job()
         original = Path(wav)
         cached_mp3 = original.with_suffix('.mp3')
@@ -66,7 +66,7 @@ def test_window_generation_and_error(tmp_path, monkeypatch):
         window.script.clear()
         window.generate.click()
         wait_for_job()
-        assert messages == ['Hãy nhập văn bản.']
+        assert messages == ['Enter some text.']
         assert window.progress.value() == 0
         assert window.progress.maximum() == 100
         assert window.wav == wav
@@ -80,10 +80,10 @@ def test_native_ffmpeg_roundtrip_with_unicode_path(tmp_path):
     from kokoro_studio.core.audio import export_audio
     from kokoro_studio.runtime.export import export_mp3, save_export
 
-    output = tmp_path / 'Âm thanh'
+    output = tmp_path / 'Audio – listening'
     tone = 0.1 * np.sin(2 * np.pi * 440 * np.arange(6000) / 24000)
     mp3 = export_mp3(export_audio(tone, output))
-    target = tmp_path / 'Bài nghe.mp3'
+    target = tmp_path / 'Listening – sample.mp3'
     save_export(mp3, target)
     assert target.stat().st_size > 1000
 
@@ -104,7 +104,7 @@ def test_windows_save_requires_approval_to_replace(tmp_path, monkeypatch):
     source = window.session.path / 'new.wav'
     source.write_bytes(b'new audio')
     window.wav = str(source)
-    target = tmp_path / 'Bài nghe.wav'
+    target = tmp_path / 'Listening – sample.wav'
     target.write_bytes(b'old audio')
     monkeypatch.setattr(QFileDialog, 'exec', lambda _dialog: 1)
     monkeypatch.setattr(QFileDialog, 'selectedFiles', lambda _dialog: [str(target)])

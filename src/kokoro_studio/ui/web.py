@@ -67,10 +67,9 @@ def generate(
             allow_unlabeled=False,
         )
         message = (
-            f'Đã tạo {result.turn_count} lượt thoại · {result.duration:.1f} giây · '
-            f'{result.speaker_count} nhân vật. '
+            f'Generated {result.turn_count} dialogue turns · '
+            f'{result.duration:.1f} seconds · {result.speaker_count} speakers.'
         )
-        message += 'Bản WAV tạm đã sẵn sàng; bấm nút tải tương ứng để tải WAV hoặc MP3.'
         path = Path(result.wav_path)
         playback_file = gr.FileData(
             path=str(path), orig_name=path.name, mime_type='audio/wav'
@@ -82,7 +81,7 @@ def generate(
 
 def download_mp3(wav_path):
     if not wav_path:
-        raise gr.Error('Hãy tạo hội thoại trước khi tải MP3.')
+        raise gr.Error('Generate audio before downloading an MP3.')
     try:
         return export_mp3(wav_path)
     except Exception as exc:
@@ -91,7 +90,7 @@ def download_mp3(wav_path):
 
 def download_wav(wav_path):
     if not wav_path:
-        raise gr.Error('Hãy tạo hội thoại trước khi tải WAV.')
+        raise gr.Error('Generate audio before downloading a WAV.')
     return wav_path
 
 
@@ -102,44 +101,44 @@ with gr.Blocks(title=APP_NAME, analytics_enabled=False) as demo:
         f'<img src="data:image/png;base64,{logo}" width="44" height="44" alt="">'
         f'<h1 style="margin:0">{APP_NAME}</h1></header>'
     )
-    gr.Markdown('Tạo bài nghe tiếng Anh nhiều nhân vật, chạy trên máy của bạn.')
+    gr.Markdown('Create multi-speaker English listening exercises on your computer.')
     dialogue = gr.Textbox(
-        label='Kịch bản hội thoại (Tên: Lời thoại)', lines=15, value=SAMPLE
+        label='Dialogue script (Speaker: Line)', lines=15, value=SAMPLE
     )
-    gr.Markdown('### Phân vai — để trống tên nhân vật không sử dụng')
+    gr.Markdown('### Speakers and voices\nLeave any unused speaker names blank.')
     labels = list(VOICES)
     with gr.Row():
-        speaker1 = gr.Textbox(label='Nhân vật 1', value='Rosy')
-        voice1 = gr.Dropdown(labels, label='Giọng nhân vật 1', value='Nữ Mỹ · Heart')
-        speaker2 = gr.Textbox(label='Nhân vật 2', value='Emily')
-        voice2 = gr.Dropdown(labels, label='Giọng nhân vật 2', value='Nữ Mỹ · Bella')
+        speaker1 = gr.Textbox(label='Speaker 1', value='Rosy')
+        voice1 = gr.Dropdown(labels, label='Voice 1', value='US female · Heart')
+        speaker2 = gr.Textbox(label='Speaker 2', value='Emily')
+        voice2 = gr.Dropdown(labels, label='Voice 2', value='US female · Bella')
     with gr.Row():
-        speaker3 = gr.Textbox(label='Nhân vật 3 (tùy chọn)', value='')
-        voice3 = gr.Dropdown(labels, label='Giọng nhân vật 3', value='Nữ Mỹ · Nicole')
-        speaker4 = gr.Textbox(label='Nhân vật 4 (tùy chọn)', value='')
-        voice4 = gr.Dropdown(labels, label='Giọng nhân vật 4', value='Nữ Mỹ · Sarah')
+        speaker3 = gr.Textbox(label='Speaker 3 (optional)', value='')
+        voice3 = gr.Dropdown(labels, label='Voice 3', value='US female · Nicole')
+        speaker4 = gr.Textbox(label='Speaker 4 (optional)', value='')
+        voice4 = gr.Dropdown(labels, label='Voice 4', value='US female · Sarah')
     with gr.Row():
         speed = gr.Slider(
             minimum=0.7,
             maximum=1.2,
             value=0.9,
             step=0.05,
-            label='Tốc độ đọc · 0.90 phù hợp thử nghiệm A2',
+            label='Speech speed (0.90 for A2 practice)',
         )
         pause = gr.Slider(
             minimum=0,
             maximum=3,
             value=0.6,
             step=0.1,
-            label='Khoảng nghỉ giữa các lượt thoại (giây)',
+            label='Pause between turns (seconds)',
         )
-    button = gr.Button('Tạo hội thoại', variant='primary')
-    status = gr.Textbox(label='Trạng thái', interactive=False)
-    playback = gr.Audio(label='Nghe thử bản WAV', type='filepath')
+    button = gr.Button('Generate audio', variant='primary')
+    status = gr.Textbox(label='Status', interactive=False)
+    playback = gr.Audio(label='WAV preview', type='filepath')
     wav_path = gr.State()
     with gr.Row():
-        wav_file = gr.DownloadButton('Tải WAV')
-        mp3_file = gr.DownloadButton('Tải MP3')
+        wav_file = gr.DownloadButton('Download WAV')
+        mp3_file = gr.DownloadButton('Download MP3')
     button.click(
         generate,
         inputs=[

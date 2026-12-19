@@ -204,11 +204,11 @@ def _get_phonemizer(british: bool):
         from phonemizer.backend.espeak.wrapper import EspeakWrapper
     except ImportError as exc:
         raise RuntimeError(
-            'Thiếu Kokoro/Misaki. Hãy cài dependencies theo README.md.'
+            'Install the Kokoro and Misaki dependencies listed in README.md.'
         ) from exc
     if find_spec('en_core_web_sm') is None:
         raise RuntimeError(
-            'Thiếu mô hình spaCy tiếng Anh. Hãy cài requirements-model-en.txt.'
+            'Install the English spaCy model from requirements-model-en.txt.'
         )
 
     # Misaki sets these paths at import time. Use the validated cache for the backend.
@@ -250,7 +250,9 @@ def _asset_path(filename: str) -> Path:
     )
     with path.open('rb') as file:
         if hashlib.file_digest(file, 'sha256').hexdigest() != expected:
-            raise RuntimeError(f'Tệp Kokoro trong cache sai SHA-256: {filename}')
+            raise RuntimeError(
+                f'The cached Kokoro file {filename} does not match its expected SHA-256.'
+            )
     return path
 
 
@@ -260,7 +262,7 @@ def _get_model():
         import onnxruntime as ort
     except ImportError as exc:
         raise RuntimeError(
-            'Thiếu ONNX Runtime. Hãy cài nhóm speech theo README.md.'
+            'Install the speech dependencies listed in README.md to use ONNX Runtime.'
         ) from exc
 
     ort.disable_telemetry_events()
@@ -300,12 +302,12 @@ def _split_phonemes(phonemes: str):
 
 def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
     if not text.strip():
-        raise ValueError('Lời thoại rỗng.')
+        raise ValueError('The dialogue is empty.')
     if not 0.7 <= speed <= 1.2:
-        raise ValueError('Tốc độ phải từ 0.7 đến 1.2.')
+        raise ValueError('Speech speed must be between 0.7 and 1.2.')
     voice_label = next((label for label, code in VOICES.items() if code == voice), None)
     if voice_label is None:
-        raise ValueError(f'Giọng không hỗ trợ: {voice}')
+        raise ValueError(f'Unsupported voice {voice}.')
     try:
         from huggingface_hub.errors import (
             HfHubHTTPError,
@@ -314,20 +316,20 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
         )
     except ImportError as exc:
         raise RuntimeError(
-            'Thiếu phụ thuộc Kokoro. Hãy cài dependencies theo README.md.'
+            'Install the Kokoro dependencies listed in README.md.'
         ) from exc
     chunks = []
-    asset = 'mô hình Kokoro'
-    next_step = 'Hãy kết nối Internet để tải mô hình rồi thử lại.'
+    asset = 'the Kokoro model'
+    next_step = 'Connect to the internet to download the model, then try again.'
     with _SYNTHESIS_LOCK:
         try:
             model = _get_model()
             vocab = _get_vocab()
-            asset = f'giọng {voice_label}'
-            next_step = 'Hãy kết nối Internet để tải giọng hoặc chọn giọng đã tải.'
+            asset = f'the {voice_label} voice'
+            next_step = 'Connect to the internet to download it, or choose a voice you have already downloaded.'
             style = _get_voice(voice)
         except (HfHubHTTPError, LocalEntryNotFoundError, OfflineModeIsEnabled) as exc:
-            raise RuntimeError(f'Không tải được {asset}. {next_step}') from exc
+            raise RuntimeError(f'Could not download {asset}. {next_step}') from exc
         phonemize = _get_phonemizer(voice.startswith(('bf_', 'bm_')))
         speed_input = np.asarray([speed], dtype=np.float32)
         for line in text.splitlines():
@@ -351,6 +353,6 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
                     chunks.append(samples)
     if not chunks:
         raise RuntimeError(
-            'Kokoro không trả về âm thanh. Kiểm tra mô hình và nội dung.'
+            'Kokoro returned no audio. Check the model and the input text.'
         )
     return np.concatenate(chunks)

@@ -1,10 +1,10 @@
-# Build thử Dialogue Listening Studio cho macOS Apple Silicon
+# Build an Apple silicon macOS candidate
 
-Công thức build và workflow này được chuẩn bị từ Windows. Cần chạy trên một máy Apple Silicon hoặc runner macOS arm64 để xác minh runtime và tạo `.app`. Baseline của workflow là macOS 15 và Python 3.11 arm64. Máy thử cục bộ cần các công cụ dòng lệnh của Xcode.
+The macOS recipe and workflow were prepared on Windows. A Mac with Apple silicon or an arm64 macOS runner is required to verify the runtime and produce an `.app`. The workflow baseline is macOS 15 and Python 3.11 arm64. Local Mac builds require the Xcode Command Line Tools.
 
-## Kiểm tra máy trước khi cài phụ thuộc
+## Check the host before installing dependencies
 
-Trên máy Mac dự kiến dùng để build, chạy các lệnh chỉ đọc sau từ thư mục dự án.
+Run these read-only commands from the project directory on the Mac that will build the app.
 
 ```bash
 uname -m
@@ -15,30 +15,30 @@ xcode-select -p
 python3.11 -c 'import platform, sys; print(platform.machine(), sys.version.split()[0])'
 ```
 
-Xác nhận hệ điều hành và Python đều báo `arm64`. Kiểm tra dung lượng trống trên ổ chứa checkout, thư mục tạm và ổ sẽ dùng cho `--build-root` nếu đặt riêng. Lượt build đầu cần chỗ cho venv, cache model, thư mục build, bundle và ZIP. Khi thiếu công cụ, cài Python 3.11 arm64 hoặc Xcode Command Line Tools tương ứng rồi kiểm tra lại. Để chạy macOS ảo theo hướng dẫn Apple, máy chủ cần Apple Silicon. [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon)
+Confirm that the operating system and Python both report `arm64`. Check free space on the checkout volume, in temporary storage, and in the volume selected by `--build-root` if you override it. The first build needs space for a venv, model cache, build workspace, app bundle, and ZIP. Install Python 3.11 arm64 or the Xcode Command Line Tools if needed, then check again. Apple's macOS VM procedure requires an Apple silicon host. [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon)
 
-## Build trên macOS
+## Build on macOS
 
-Nếu chuyển từ Windows, dùng ZIP mã nguồn cùng phiên bản và tệp SHA-256 đi kèm. Chạy `shasum -a 256 -c SHA256.txt` trong thư mục chứa gói nguồn. Nếu lấy ZIP nguồn từ gói bàn giao, dùng `source-SHA256.txt` cho bước này. Sau khi giải nén, mở thư mục chứa `pyproject.toml`. Build trực tiếp trên Mac dùng CI local của repo.
+When transferring from Windows, use the source ZIP for the same version and its accompanying SHA-256 file. Run `shasum -a 256 -c SHA256.txt` next to the archive. Use `source-SHA256.txt` for a source ZIP supplied within a handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
 
 ```bash
 python3.11 scripts/ci.py build
 ```
 
-Lệnh này dùng chung với workflow GitHub và gọi `packaging/macos/build.sh` bằng Python 3.11 đang chạy. Script tạo venv theo nền tảng, dùng ràng buộc từ `packaging/macos/requirements-arm64.txt`, kiểm tra Ruff, Qt, FFmpeg và Kokoro/eSpeak thật trước khi đóng gói. Lần đầu cần mạng để tải gói, model và voice, sau đó script chạy lại test tích hợp ở chế độ offline. Dùng `--build-root` để đổi thư mục trung gian và `--release-root` để đổi thư mục kết quả. Khi gọi trực tiếp recipe Bash, có thể đặt `PYTHON`, `KOKORO_BUILD_ROOT` và `KOKORO_RELEASE_ROOT`.
+GitHub uses the same command. It runs `packaging/macos/build.sh` with the active Python 3.11. The script creates a platform venv, applies `packaging/macos/requirements-arm64.txt`, and checks Ruff, Qt, FFmpeg, and real Kokoro/eSpeak synthesis before packaging. The first run downloads dependencies, the model, and voices, followed by offline integration tests. Use `--build-root` to change temporary build storage and `--release-root` to change the output directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
 
-Mô hình spaCy dùng wheel riêng có SHA-256. Kiểm tra giải phụ thuộc và runtime trên máy Mac trước khi chốt phiên bản hệ điều hành tối thiểu. [Tệp PyPI của eSpeak NG](https://pypi.org/project/espeakng-loader/0.2.4/#files) · [Tệp PyPI của FFmpeg](https://pypi.org/project/imageio-ffmpeg/0.8.1/#files)
+The spaCy model uses a separate wheel with a pinned SHA-256. Verify dependency resolution and runtime behavior on a Mac before setting the minimum supported macOS version. [eSpeak NG wheels](https://pypi.org/project/espeakng-loader/0.2.4/#files) · [FFmpeg wheels](https://pypi.org/project/imageio-ffmpeg/0.8.1/#files)
 
-PyInstaller tạo `Dialogue Listening Studio.app`. Script xác nhận executable là arm64, kiểm tra chữ ký ad hoc, kiểm tra app khởi tạo phiên âm thanh và nén bằng `ditto` để giữ cấu trúc bundle. Kết quả mặc định nằm ở `release/macos-arm64/`, gồm ZIP, SHA-256 và phiên bản phụ thuộc thực tế. Khi repo có trên GitHub, workflow **macOS Apple Silicon candidate** có thể được chạy thủ công trên runner `macos-15`. Wheel ONNX Runtime cho Python 3.11 arm64 yêu cầu macOS 14 trở lên. [Wheel ONNX Runtime](https://pypi.org/project/onnxruntime/1.32.0/#files) · [PyInstaller macOS](https://pyinstaller.org/en/stable/feature-notes.html#macos-multi-arch-support)
+PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64 executable and ad hoc signature, verifies audio-session initialization, and creates a ZIP with `ditto` to preserve the bundle. The default output, `release/macos-arm64/`, contains the ZIP, SHA-256, and validated dependency versions. Run **macOS Apple Silicon candidate** manually on the `macos-15` runner when the workflow is available in the repository. The ONNX Runtime wheel for Python 3.11 arm64 requires macOS 14 or later. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.32.0/#files) · [PyInstaller on macOS](https://pyinstaller.org/en/stable/feature-notes.html#macos-multi-arch-support)
 
-## Nghiệm thu trên máy Mac
+## Acceptance on a Mac
 
-Mở app từ Finder, tạo hội thoại US/UK, nghe, tua bằng chuột và bàn phím, rồi lưu WAV và MP3 vào đường dẫn Unicode. Chạy lại với giọng đã tải khi ngắt mạng. Kiểm tra cache eSpeak, log ở `~/Library/Logs/KokoroListeningStudio/` và việc dọn âm thanh tạm sau khi đóng. Chốt phiên bản macOS tối thiểu theo các máy đã thử.
+Open the app from Finder. Generate a dialogue with US and UK voices, listen, seek with the mouse and keyboard, and save WAV and MP3 to Unicode paths. Disconnect the network and repeat with downloaded voices. Check the eSpeak cache, logs in `~/Library/Logs/KokoroListeningStudio/`, and temporary audio cleanup after exit. Establish the minimum macOS version from tested systems.
 
-ZIP này phục vụ nghiệm thu. Phát hành ngoài App Store là mốc riêng có Developer ID, notarization và kiểm thử sản phẩm phân phối trên máy sạch. [Apple Developer](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
+The ZIP is an acceptance candidate. Distribution outside the App Store requires a separate Developer ID, notarization, and clean-machine acceptance milestone. [Apple notarization documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
 
-## Dùng runner macOS từ máy Windows
+## Use a macOS runner from Windows
 
-1. Giải nén gói nguồn cùng phiên bản, rồi đưa nội dung thư mục chứa `pyproject.toml` lên nhánh mặc định của repo GitHub riêng tư. Giữ thư mục `.github/workflows/` trong repo.
-2. Trong **Actions**, chọn **macOS Apple Silicon candidate** rồi bấm **Run workflow**. Cần quyền ghi vào repo để chạy workflow thủ công. [GitHub Docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-3. Khi job thành công, tải artifact `Kokoro-Listening-Studio-macOS-arm64`. Dùng `SHA256.txt` để đối chiếu tệp ZIP chứa `.app`. Tệp `validated-environment.txt` ghi phiên bản phụ thuộc thực tế trên runner.
+1. Extract the source package for the same version and push the contents of the directory containing `pyproject.toml` to your repository's default branch. Include `.github/workflows/`.
+2. In **Actions**, select **macOS Apple Silicon candidate** and choose **Run workflow**. Manual dispatch requires repository write access. [GitHub documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+3. After the job passes, download the `Kokoro-Listening-Studio-macOS-arm64` artifact. Verify the ZIP containing the `.app` with `SHA256.txt`. Check `validated-environment.txt` for the dependency versions used on the runner.

@@ -28,14 +28,16 @@ def _find_ffmpeg() -> str | None:
 def export_mp3(wav_path: str | Path) -> str:
     wav = Path(wav_path)
     if not wav.is_file():
-        raise FileNotFoundError(f'Không tìm thấy bản WAV để chuyển đổi: {wav}')
+        raise FileNotFoundError(f'The source WAV could not be found at {wav}.')
     mp3 = wav.with_suffix('.mp3')
     with _MP3_LOCK:
         if mp3.is_file():
             return str(mp3)
         ffmpeg = _find_ffmpeg()
         if ffmpeg is None:
-            raise RuntimeError('Không tìm thấy FFmpeg. Hãy cài FFmpeg để lưu MP3.')
+            raise RuntimeError(
+                'FFmpeg was not found. Install FFmpeg to save MP3 files.'
+            )
         partial = wav.with_name(f'.{wav.stem}.partial.mp3')
         try:
             subprocess.run(
@@ -67,12 +69,12 @@ def export_mp3(wav_path: str | Path) -> str:
             )
             partial.replace(mp3)
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError('Quá thời gian chuyển đổi MP3.') from exc
+            raise RuntimeError('MP3 conversion timed out.') from exc
         except subprocess.CalledProcessError as exc:
             detail = (exc.stderr or '').strip() or str(exc)
-            raise RuntimeError(f'FFmpeg không thể tạo MP3: {detail}') from exc
+            raise RuntimeError(f'FFmpeg could not encode MP3 audio. {detail}') from exc
         except OSError as exc:
-            raise RuntimeError(f'Không thể lưu bản MP3: {exc}') from exc
+            raise RuntimeError(f'The MP3 file could not be saved. {exc}') from exc
         finally:
             partial.unlink(missing_ok=True)
         return str(mp3)
@@ -98,7 +100,7 @@ def save_export(
             os.link(partial, target)
     except FileExistsError as exc:
         raise FileExistsError(
-            f'Tệp đã tồn tại: {target}. Hãy chọn lại tên tệp.'
+            f'The file {target} already exists. Choose a different filename.'
         ) from exc
     finally:
         partial.unlink(missing_ok=True)

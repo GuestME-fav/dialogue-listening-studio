@@ -17,7 +17,12 @@ def test_four_speakers(tmp_path):
     roles = list(
         zip(
             'ABCD',
-            ['Nữ Mỹ · Heart', 'Nữ Mỹ · Bella', 'Nam Mỹ · Adam', 'Nam Anh · George'],
+            [
+                'US female · Heart',
+                'US female · Bella',
+                'US male · Adam',
+                'UK male · George',
+            ],
         )
     )
     result = generate_audio(
@@ -38,7 +43,7 @@ def test_four_speakers(tmp_path):
 def test_single(tmp_path):
     result = generate_audio(
         'Meet at 4:00.',
-        [('A', 'Nữ Mỹ · Heart')],
+        [('A', 'US female · Heart')],
         1,
         0,
         tmp_path,
@@ -51,7 +56,7 @@ def test_invalid(tmp_path):
     with pytest.raises(ValueError):
         generate_audio(
             'B: Hello',
-            [('A', 'Nữ Mỹ · Heart'), ('C', 'Nữ Mỹ · Bella')],
+            [('A', 'US female · Heart'), ('C', 'US female · Bella')],
             1,
             0,
             tmp_path,
@@ -69,7 +74,7 @@ def test_single_speaker_with_spaces_in_the_label(tmp_path):
 
     result = generate_audio(
         'A : Hello\n**A :** Goodbye',
-        [('A', 'Nữ Mỹ · Heart')],
+        [('A', 'US female · Heart')],
         1,
         0,
         tmp_path,
@@ -80,7 +85,7 @@ def test_single_speaker_with_spaces_in_the_label(tmp_path):
 
 
 def test_unknown_voice_reports_validation_error(tmp_path):
-    with pytest.raises(ValueError, match='giọng đọc'):
+    with pytest.raises(ValueError, match='unsupported voice'):
         generate_audio(
             'A: Hello',
             [('A', 'unknown')],
@@ -93,7 +98,7 @@ def test_unknown_voice_reports_validation_error(tmp_path):
 
 
 def test_failed_later_turn_removes_partial_wav_and_keeps_previous_result(tmp_path):
-    roles = [('A', 'Nữ Mỹ · Heart')]
+    roles = [('A', 'US female · Heart')]
     previous = Path(
         generate_audio(
             'Hello.', roles, 1, 0, tmp_path, engine=lambda *_: np.ones(20)

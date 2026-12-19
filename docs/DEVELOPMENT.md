@@ -1,39 +1,39 @@
-# Phát triển Dialogue Listening Studio
+# Developing Dialogue Listening Studio
 
-## Kiến trúc
+## Architecture
 
 ```mermaid
 flowchart TD
-    Qt[Desktop Qt] --> Core[Dịch vụ tạo bài nghe]
-    Web[Gradio cục bộ] --> Core
-    Qt --> Runtime[Kokoro, FFmpeg, lưu trữ phiên]
+    Qt[Qt desktop] --> Core[Audio generation service]
+    Web[Local Gradio] --> Core
+    Qt --> Runtime[Kokoro, FFmpeg, session storage]
     Web --> Runtime
     Runtime --> Core
     Windows[PyInstaller] --> Qt
 ```
 
-| Vị trí | Trách nhiệm |
+| Location | Responsibility |
 | --- | --- |
-| `desktop.py`, `app.py` | Hai lệnh khởi chạy từ mã nguồn. |
-| `src/kokoro_studio/core/` | Parser, danh sách giọng, dịch vụ tạo bài nghe, ghép và ghi WAV. Nhận hàm tổng hợp qua tham số để chạy test offline. |
-| `src/kokoro_studio/runtime/` | Kokoro, cache eSpeak, FFmpeg, đường dẫn theo hệ điều hành và phiên âm thanh. |
-| `src/kokoro_studio/ui/` | Giao diện Qt, vòng đời worker và giao diện Gradio tùy chọn. Desktop cài Qt Essentials và Addons để dùng Widgets và Multimedia. |
-| `packaging/`, `.github/workflows/` | Cách build và kiểm tra tự động. |
-| `pyproject.toml` | Metadata dự án, phụ thuộc, cấu hình Ruff và pytest. |
+| `desktop.py`, `app.py` | Entry points for running from source. |
+| `src/kokoro_studio/core/` | Parser, voice catalog, generation service, and WAV assembly and writing. The service takes a synthesis function so it can be tested offline. |
+| `src/kokoro_studio/runtime/` | Kokoro, the eSpeak cache, FFmpeg, platform-specific paths, and audio sessions. |
+| `src/kokoro_studio/ui/` | Qt interface and worker lifecycle, plus the optional Gradio interface. Desktop uses Qt Essentials and Addons for Widgets and Multimedia. |
+| `packaging/`, `.github/workflows/` | Build recipes and automated checks. |
+| `pyproject.toml` | Project metadata, dependencies, and Ruff and pytest configuration. |
 
-`core` dùng thư viện chuẩn và NumPy. `runtime` và `ui` gọi `core`. Dịch vụ tạo WAV mono 24 kHz PCM 16-bit trong thư mục phiên bằng `wave`. SoundFile được dùng trong một số bài kiểm thử để đối chiếu đầu ra. Tốc độ `0.7–1.2` được truyền vào engine, khoảng nghỉ `0–3` giây được chèn khi ghép. Một vai trên Desktop có thể nhập văn bản thường. Khi có nhãn trùng tên vai, parser áp dụng định dạng hội thoại cho cả văn bản. Gradio giữ yêu cầu nhập nhãn. Tên phân biệt hoa thường.
+`core` uses the standard library and NumPy. `runtime` and `ui` call into `core`. The generation service writes 24 kHz mono 16-bit PCM WAVs to the session directory with `wave`. Some tests verify the output using SoundFile. The engine receives a speech speed between 0.7 and 1.2. The service inserts pauses of 0 to 3 seconds while joining clips. With one desktop speaker, input can be plain text. When a label matches that speaker, the parser treats the whole input as dialogue. Gradio requires speaker labels. Names are case-sensitive.
 
-Anh-Mỹ và Anh-Anh dùng chung một phiên ONNX Runtime CPU. Misaki và eSpeak chuyển văn bản thành phiên âm. Runtime chia phiên âm thành đoạn tối đa 510 ký hiệu và tổng hợp mỗi đoạn bằng vector của giọng đã chọn. Tệp model và giọng có revision và SHA-256 ghim. Cache đầy đủ cho phép chạy offline. [Luồng dữ liệu](PRIVACY.md)
+US and UK voices share one ONNX Runtime CPU session. Misaki and eSpeak convert text to phonemes. The runtime splits the phonemes into segments of no more than 510 symbols and synthesizes each segment with the selected voice vector. Model and voice files have pinned revisions and SHA-256 hashes. A populated cache supports offline use. [Data flow](PRIVACY.md)
 
-Tên hiển thị dùng `src/kokoro_studio/branding.py`. Logo DLS dùng cùng thiết kế trên Qt, Gradio và các gói build. Tái tạo PNG, ICO và ICNS bằng `python scripts/generate_studio_icons.py` trong môi trường có Pillow.
+The display name comes from `src/kokoro_studio/branding.py`. Qt, Gradio, and packaged builds use the same DLS logo. Regenerate the PNG, ICO, and ICNS with `python scripts/generate_studio_icons.py` in an environment with Pillow.
 
-Với kịch bản nhiều lượt, ứng dụng ghi từng lượt vào WAV tạm rồi công bố tệp sau lượt cuối. Nếu một lượt lỗi, file đang ghi được dọn và bản trước đó vẫn nghe được. Khi tạo thành công, Desktop chuyển bản xem trước và dọn WAV cùng MP3 tạm của bản trước. Nếu Qt còn khóa tệp, ứng dụng thử xóa lại khi đóng. Gradio chuyển PCM WAV đã tạo tới trình phát cục bộ bằng dữ liệu tệp, bỏ bước dò codec của Gradio. Lưu MP3 chuyển đổi khi cần. Tệp người dùng được ghi qua file tạm trong thư mục đích. Qt dùng một worker nền mỗi tác vụ và cập nhật widget qua signal.
+For multi-turn scripts, the app writes each turn to a temporary WAV and publishes the file after the final turn. If a turn fails, the partially written file is cleaned up and the previous preview remains playable. When generation succeeds, Desktop replaces the preview and removes the previous temporary WAV and MP3. If Qt still holds a file open, the app tries again on exit. Gradio passes the PCM WAV directly to its local player as file data, bypassing codec probing. MP3 encoding runs on demand. Exports are written through a temporary file in the destination directory. Qt uses one background worker per task and updates widgets through signals.
 
-## Kiểm tra và test
+## Checks and tests
 
-### Chạy CI trên máy của bạn
+### Run CI locally
 
-Mở thư mục chứa `pyproject.toml` và dùng Python 3.11 để chạy job cần thiết.
+Run the relevant job with Python 3.11 from the directory containing `pyproject.toml`.
 
 ```text
 python scripts/ci.py check
@@ -41,41 +41,41 @@ python scripts/ci.py interfaces
 python scripts/ci.py build
 ```
 
-| Job | Đầu ra và điều kiện |
+| Job | Output and prerequisites |
 | --- | --- |
-| `check` | Tạo venv kiểm tra, cài `dev`, chạy Ruff, pytest offline và kiểm tra checkpoint. |
-| `interfaces` | Tạo venv giao diện, kiểm tra Qt, FFmpeg, Gradio và ghi `.build/local-ci/interface-tests.xml`. Dùng `--report` để chọn tệp khác. |
-| `build` | Chạy recipe đóng gói tương ứng với hệ điều hành. Xem [Windows x64](../BUILD_DESKTOP.md) và [macOS arm64](../BUILD_MACOS.md). |
-| `source-release` | Tạo ZIP mã nguồn với danh sách tệp cho phép, bảng SHA-256 trong ZIP và SHA-256 của cả ZIP. Dùng `--release-root` để chọn thư mục khác. |
-| `windows-signing-input` | Kiểm tra payload eSpeak build từ nguồn và tạo ZIP portable, bản kê, SHA-256 trong thư mục đầu ra mới. [Cách dùng](../BUILD_DESKTOP.md#build-espeak-ng-từ-nguồn-cho-ứng-viên-phân-phối) |
+| `check` | Creates a test venv, installs `dev`, and runs Ruff, offline pytest, and checkpoint validation. |
+| `interfaces` | Creates an interface venv, tests Qt, FFmpeg, and Gradio, and writes `.build/local-ci/interface-tests.xml`. Use `--report` to choose another file. |
+| `build` | Runs the packaging recipe for the current OS. See [Windows x64](../BUILD_DESKTOP.md) and [macOS arm64](../BUILD_MACOS.md). |
+| `source-release` | Builds an allowlisted source ZIP with an internal file manifest and a checksum for the ZIP. Use `--release-root` to choose a different output directory. |
+| `windows-signing-input` | Verifies the source-built eSpeak payload and emits the portable signing ZIP, inventory, and SHA-256 in a new directory. [Usage](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution) |
 
-Trên Windows có thể dùng `py -3.11` thay cho `python`. Hai job test dùng venv riêng trong `%TEMP%\kokoro-ci-<mã-checkout>\` trên Windows và `.build/local-ci/` trên macOS. Dùng `--work-dir` để chọn thư mục khác có quyền ghi. Chạy từng job theo thứ tự khi dùng chung thư mục làm việc. Bước cài phụ thuộc có thể cần Internet. Các lệnh chạy ngay trên máy hiện tại và dùng cùng điểm vào với workflow GitHub Actions.
+On Windows, `py -3.11` can replace `python`. The two test jobs use separate venvs in `%TEMP%\kokoro-ci-<checkout-id>\` on Windows and `.build/local-ci/` on macOS. Use `--work-dir` to choose another writable location. Run jobs sequentially when they share a workspace. Dependency installation may need internet access. Local CI uses the same entry points as GitHub Actions.
 
-### Chạy riêng từng nhóm test
+### Run individual test groups
 
-Trong venv Python 3.11, cài `python -m pip install -e ".[dev]"` rồi chạy các lệnh tương ứng với phần vừa sửa.
+Install `python -m pip install -e ".[dev]"` in a Python 3.11 venv and run the tests relevant to the change.
 
-| Lệnh | Phạm vi và điều kiện |
+| Command | Scope and prerequisites |
 | --- | --- |
-| `python scripts/check.py` | Ruff lint, định dạng, test offline và cấu trúc checkpoint. |
-| `python -m pytest -q -m gui` | Cài thêm `python -m pip install -e ".[desktop,dev]"`. Kiểm tra Qt offscreen và FFmpeg thật với đường dẫn Unicode. |
-| `python -m pytest -q -m legacy` | Cài thêm `python -m pip install -e ".[legacy,dev]"`. Test lượt thoại, tải và sự kiện Gradio. |
-| `python -m pytest -q -m integration` | Cài `speech` và `requirements-model-en.txt`. Dùng eSpeak/Kokoro thật, tải model/voice ở lần đầu. |
-| `python -m pytest -q -m "gui or legacy"` | Chạy cả hai nhóm giao diện trong môi trường đã cài các extra tương ứng. |
+| `python scripts/check.py` | Ruff lint and formatting, offline tests, and checkpoint validation. |
+| `python -m pytest -q -m gui` | Install `python -m pip install -e ".[desktop,dev]"`. Tests Qt offscreen and real FFmpeg with Unicode paths. |
+| `python -m pytest -q -m legacy` | Install `python -m pip install -e ".[legacy,dev]"`. Tests dialogue turns, downloads, and Gradio events. |
+| `python -m pytest -q -m integration` | Install the `speech` extra and `requirements-model-en.txt`. Uses real eSpeak and Kokoro and downloads the model and voices on first use. |
+| `python -m pytest -q -m "gui or legacy"` | Runs both interface groups in an environment with the corresponding extras. |
 
-Để nghiệm thu bằng cache riêng, đặt `HF_HUB_CACHE` và `KOKORO_ESPEAK_DATA_DIR` vào các thư mục thử trước khi chạy Python. Chạy test tích hợp với `HF_HUB_OFFLINE=1` sau khi nạp model và các giọng Heart, George. Bài hồi quy cache chặn các lời gọi tải của Kokoro để kiểm tra đường đọc cache ngay từ lần tạo đầu của tiến trình. Khi sửa, thêm test tái hiện lỗi cụ thể nếu bộ hiện tại bỏ sót. Với giao diện hoặc installer, kiểm tra hành trình người dùng trong [hướng dẫn build](../BUILD_DESKTOP.md).
+Set `HF_HUB_CACHE` and `KOKORO_ESPEAK_DATA_DIR` to test directories before running acceptance tests with isolated caches. After caching the model and the Heart and George voices, run the integration tests with `HF_HUB_OFFLINE=1`. The cache regression test blocks Kokoro's download calls to exercise a cache-only first generation in a fresh process. Add a focused test when an existing test misses a specific regression. For interface or installer changes, exercise the user flows in the [Windows guide](../BUILD_DESKTOP.md).
 
-Workflow `Repository checks` chạy kiểm tra offline trên Windows x64 và macOS arm64. Job Windows kiểm tra thêm Qt/FFmpeg và Gradio. Ruff tự gắn annotation theo file và dòng trên GitHub, script ghi pass/fail vào Actions Summary, pytest giao diện xuất JUnit XML. Các báo cáo dùng quyền đọc của workflow. Khi có lỗi, mở annotation hoặc log rồi chạy lại bài tương ứng. [GitHub Actions workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
+The `Repository checks` workflow runs offline checks on Windows x64 and macOS arm64. Windows also tests Qt/FFmpeg and Gradio. Ruff annotates files and lines on GitHub, the check script writes a pass/fail summary, and the interface tests emit JUnit XML. These reports use read-only workflow permissions. Inspect the annotation or log and rerun the corresponding test after a failure. [GitHub Actions workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
 
-## Comment và review
+## Comments and review
 
-- Viết comment ngắn cạnh đoạn liên quan. Ưu tiên giải thích điều kiện khó thấy trong code, ví dụ Misaki gán đường dẫn eSpeak khi import, rồi bộ phiên âm cần chuyển sang cache đã xác minh. Với quy tắc lâu dài, dùng docstring hoặc tài liệu kiến trúc.
-- Chọn tên dễ đọc. Xóa code bị comment vì Ruff kiểm tra trường hợp nhận diện được qua `ERA001`. `TODO` nên trỏ đến issue hoặc mốc cụ thể và ghi điều kiện hoàn thành. Nếu phải tắt một kiểm tra cục bộ, ghi lý do và mã kiểm tra cạnh đoạn liên quan.
-- Khi review, chỉ ra file, dòng, điều kiện tái hiện và hậu quả. Đề xuất sửa hoặc bài test. Ruff kiểm tra cú pháp, import, định dạng và code bị comment. Người review kiểm tra ý nghĩa và độ chính xác của comment.
-- `python -m ruff check --fix src tests scripts desktop.py app.py` sửa các lỗi Ruff hỗ trợ tự sửa. `python -m ruff format src tests scripts desktop.py app.py` định dạng lại. Xem diff, rồi chạy `python scripts/check.py`.
+- Write short comments next to the relevant code. Explain conditions that are easy to miss. For example, Misaki sets eSpeak paths at import time, so the phonemizer must be pointed to the verified cache afterward. Use docstrings or architecture documentation for long-lived rules.
+- Choose clear names. Remove commented-out code. Ruff flags recognizable cases with `ERA001`. A `TODO` should refer to an issue or milestone and describe when it can be removed. If a local rule suppression is necessary, record the reason and check code next to it.
+- In review, identify the file, line, conditions needed to reproduce the issue, and its impact. Suggest a fix or test. Ruff checks syntax, imports, formatting, and commented-out code. Reviewers check whether comments are accurate and helpful.
+- Run `python -m ruff check --fix src tests scripts desktop.py app.py` for supported autofixes and `python -m ruff format src tests scripts desktop.py app.py` to format files. Inspect the diff, then run `python scripts/check.py`.
 
-## macOS Apple Silicon
+## macOS Apple silicon
 
-Bắt đầu từ cùng package sau khi Windows đạt nghiệm thu. Trên máy Apple Silicon, dùng Python 3.11 native, xác nhận `python -c "import platform; print(platform.machine())"` trả `arm64`. Cài phụ thuộc trong môi trường macOS sạch rồi chạy offline, Qt và Kokoro thật. Dùng CPU làm mốc trước khi thử MPS. Kiểm tra multimedia Qt, xuất Unicode, dữ liệu eSpeak và FFmpeg đóng gói. [espeakng-loader hỗ trợ macOS arm64](https://github.com/thewh1teagle/espeakng-loader#platforms)
+Start from the same package after Windows acceptance. On an Apple silicon Mac, use native Python 3.11 and confirm that `python -c "import platform; print(platform.machine())"` returns `arm64`. Install dependencies in a clean macOS environment, then run offline, Qt, and real Kokoro tests. Establish a CPU baseline before testing MPS. Check Qt Multimedia, Unicode exports, eSpeak data, and bundled FFmpeg. [espeakng-loader macOS arm64 support](https://github.com/thewh1teagle/espeakng-loader#platforms)
 
-Recipe trong `packaging/macos/` và workflow thủ công dựng ứng viên arm64 từ cùng mã nguồn. Tệp phụ thuộc Mac giữ các phiên bản đã dùng ở Windows trong phạm vi đã đối chiếu wheel tương ứng. Cần nghiệm thu trên máy arm64 và chốt phiên bản macOS tối thiểu theo kết quả. Ký Developer ID, notarization và đóng gói DMG thuộc mốc phát hành. [Hướng dẫn build macOS](../BUILD_MACOS.md)
+The recipe under `packaging/macos/` and the manually triggered workflow build an arm64 candidate from the same source. The macOS lock file retains the Windows-tested versions where corresponding wheels have been reviewed. Validate on arm64 hardware and determine the minimum supported macOS version from the results. Developer ID signing, notarization, and DMG packaging are release milestones. [macOS build guide](../BUILD_MACOS.md)

@@ -1,15 +1,15 @@
 """English voices offered by both frontends."""
 
 VOICES = {
-    'Nữ Mỹ · Heart': 'af_heart',
-    'Nữ Mỹ · Bella': 'af_bella',
-    'Nữ Mỹ · Nicole': 'af_nicole',
-    'Nữ Mỹ · Sarah': 'af_sarah',
-    'Nữ Mỹ · Sky': 'af_sky',
-    'Nam Mỹ · Michael': 'am_michael',
-    'Nam Mỹ · Adam': 'am_adam',
-    'Nữ Anh · Emma': 'bf_emma',
-    'Nữ Anh · Isabella': 'bf_isabella',
-    'Nam Anh · George': 'bm_george',
-    'Nam Anh · Lewis': 'bm_lewis',
+    'US female · Heart': 'af_heart',
+    'US female · Bella': 'af_bella',
+    'US female · Nicole': 'af_nicole',
+    'US female · Sarah': 'af_sarah',
+    'US female · Sky': 'af_sky',
+    'US male · Michael': 'am_michael',
+    'US male · Adam': 'am_adam',
+    'UK female · Emma': 'bf_emma',
+    'UK female · Isabella': 'bf_isabella',
+    'UK male · George': 'bm_george',
+    'UK male · Lewis': 'bm_lewis',
 }

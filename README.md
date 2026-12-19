@@ -1,10 +1,10 @@
 # Dialogue Listening Studio
 
-Dialogue Listening Studio là dự án độc lập dùng mô hình Kokoro-82M để tạo bài nghe tiếng Anh trên máy của bạn. Nhập văn bản hoặc hội thoại tối đa bốn vai, chọn giọng Anh-Mỹ hoặc Anh-Anh, chỉnh tốc độ và khoảng nghỉ, nghe thử rồi lưu WAV hoặc MP3. Lộ trình ưu tiên Windows x64, sau đó phát triển macOS Apple Silicon từ cùng mã nguồn. [Nguồn mô hình](https://huggingface.co/hexgrad/Kokoro-82M)
+Dialogue Listening Studio is an independent project that uses Kokoro-82M to create English listening exercises on your computer. Enter prose or a dialogue with up to four speakers, choose US or UK English voices, adjust the speed and pauses, and preview or save WAV and MP3 audio. Development prioritizes Windows x64, followed by macOS on Apple silicon from the same source. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
 
-## Chạy Desktop từ mã nguồn trên Windows
+## Run the desktop app from source on Windows
 
-Cài Python 3.11 x64. Mở PowerShell tại thư mục chứa `pyproject.toml`. Đặt thư mục dự án ở đường dẫn ngắn nếu gặp lỗi đường dẫn khi cài hoặc chạy phụ thuộc.
+Install Python 3.11 x64 and open PowerShell in the directory containing `pyproject.toml`. If you hit Windows path limits during installation or startup, move the project to a shorter path.
 
 ```powershell
 py -3.11 -m venv .venv-dev
@@ -12,9 +12,9 @@ py -3.11 -m venv .venv-dev
 .\.venv-dev\Scripts\python.exe desktop.py
 ```
 
-Nếu Python 3.11 đã có trong PATH nhưng thiếu Python Launcher `py`, dùng `python -m venv .venv-dev` sau khi chạy `python --version`. Lần đầu tổng hợp cần Internet để tải mô hình Kokoro ONNX khoảng 326 MB và khoảng 0,5 MB cho mỗi giọng được chọn. Sau đó có thể tạo bài nghe offline bằng các giọng đã tải. WAV chạy ngay. Muốn lưu MP3 từ bản mã nguồn, đặt FFmpeg có `libmp3lame` trên PATH.
+If Python 3.11 is on PATH and the `py` launcher is unavailable, check `python --version` and run `python -m venv .venv-dev`. The first generation downloads the Kokoro ONNX model, about 326 MB, plus about 0.5 MB per selected voice. Use previously downloaded voices offline. WAV export is built in. To export MP3 from the source build, put FFmpeg with `libmp3lame` on PATH.
 
-## Nhập và xuất âm thanh
+## Enter dialogue and export audio
 
 ```text
 Rosy: Hello, Emily! How was your trip?
@@ -22,24 +22,24 @@ Emily: It was great. I bought a blue bag.
 Rosy: That sounds nice!
 ```
 
-Desktop chấp nhận đoạn văn không nhãn khi chỉ cấu hình một vai. Với hội thoại, tên vai phải khớp cả chữ hoa và chữ thường. Có thể dùng dạng Markdown `**Rosy:**`. Dòng nối tiếp không nhãn được ghép vào lượt trước. WAV nghe thử là mono 24 kHz trong thư mục phiên. Chọn **Lưu WAV** hoặc **Lưu MP3** để giữ bản kết quả. MP3 192 kbps chỉ được chuyển khi yêu cầu lưu.
+The desktop app accepts unlabeled prose with a single speaker. Dialogue speaker names are case-sensitive. Markdown labels such as `**Rosy:**` also work. An unlabeled continuation line is appended to the previous turn. The preview is a temporary 24 kHz mono WAV. Choose **Save WAV** or **Save MP3** to keep the result. The app encodes MP3 at 192 kbps when you request an export.
 
-Nếu đang offline và một giọng chưa nằm trong cache, chọn giọng đã tải rồi bấm **Tạo âm thanh** lại. Khi chưa có mô hình Kokoro hoặc muốn tải một giọng mới, kết nối Internet trước khi tạo.
+If a voice is missing from the cache while offline, select a downloaded voice and choose **Generate audio** again. Connect to the internet before generating with a missing model or voice.
 
-Trên Windows, eSpeak NG dùng cache ASCII có quyền ghi, theo thứ tự `LOCALAPPDATA`, `PROGRAMDATA` rồi thư mục tạm. Có thể đặt `KOKORO_ESPEAK_DATA_DIR` thành **thư mục gốc của cache**, ví dụ `C:\KokoroCache`. Ứng dụng tạo các thư mục dữ liệu con và kiểm tra manifest SHA-256. Log Desktop trên Windows nằm ở `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
+On Windows, eSpeak NG needs a writable cache with an ASCII path. It tries `LOCALAPPDATA`, `PROGRAMDATA`, then the temporary directory. To choose an explicit cache root, set `KOKORO_ESPEAK_DATA_DIR` to a directory such as `C:\KokoroCache`. The app creates subdirectories for the data and verifies a SHA-256 manifest. Desktop logs are stored in `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
-Giao diện Gradio cục bộ vẫn chạy bằng `python app.py` sau khi cài `requirements.txt`. Nó mở ở `127.0.0.1:7860`, yêu cầu nhãn nhân vật trong kịch bản và dùng FFmpeg cục bộ để lưu MP3.
+Install `requirements.txt` and run `python app.py` for the optional local Gradio interface. It runs at `127.0.0.1:7860`, requires speaker labels in the script, and uses local FFmpeg for MP3 export.
 
-## Quyền riêng tư, giấy phép và ký số
+## Privacy, licensing, and signing
 
-Văn bản, xử lý giọng và âm thanh nằm trên máy chạy ứng dụng. Xem [luồng dữ liệu và kết nối mạng](docs/PRIVACY.md). Mã của dự án dùng [MIT](LICENSE). Các mô hình và thư viện có [giấy phép và nguồn riêng](docs/PUBLIC_DEPENDENCIES.md). Xem trạng thái [ký số Windows](docs/SIGNING_WINDOWS.md) trước khi chạy một tệp tải xuống.
+Text, speech processing, and audio stay on the machine running the app. See [data flow and network activity](docs/PRIVACY.md). Project code is licensed under the [MIT License](LICENSE). Models and libraries have their own [licenses and source references](docs/PUBLIC_DEPENDENCIES.md). See the current [Windows signing status](docs/SIGNING_WINDOWS.md) before running a download.
 
-## Phát triển và phát hành
+## Development and releases
 
-- [Chạy CI local](docs/DEVELOPMENT.md#chạy-ci-trên-máy-của-bạn) bằng `python scripts/ci.py check`, `interfaces` hoặc `build` trên máy có Python 3.11.
-- [Phát triển và kiểm thử](docs/DEVELOPMENT.md) trình bày kiến trúc, lệnh kiểm tra và mốc macOS arm64.
-- [Build Windows](BUILD_DESKTOP.md) hướng dẫn tạo bản portable và bộ cài.
-- [Build thử macOS](BUILD_MACOS.md) hướng dẫn kiểm tra và đóng gói trên Apple Silicon.
-- [Audit kỹ thuật](docs/AUDIT.md) ghi phát hiện và các bước còn phải nghiệm thu.
-- [Checkpoint](CHECKPOINT.md) ghi trạng thái hiện tại. [AGENTS.md](AGENTS.md) hướng dẫn trợ lý AI và cộng tác trong repo.
-- [Lộ trình phát hành](docs/RELEASING.md) ghi các việc trước khi đưa dự án lên GitHub công khai.
+- [Run CI locally](docs/DEVELOPMENT.md#run-ci-locally) with `python scripts/ci.py check`, `interfaces`, or `build` on Python 3.11.
+- [Development and testing](docs/DEVELOPMENT.md) covers the architecture, test commands, and macOS arm64 milestone.
+- [Build on Windows](BUILD_DESKTOP.md) covers the portable package and installer.
+- [Build the macOS candidate](BUILD_MACOS.md) covers verification and packaging on Apple silicon.
+- The [technical audit](docs/AUDIT.md) records findings and outstanding acceptance work.
+- [CHECKPOINT.md](CHECKPOINT.md) records the current status. [AGENTS.md](AGENTS.md) guides contributors and AI assistants.
+- The [release guide](docs/RELEASING.md) describes preparing public releases.

@@ -39,7 +39,7 @@ def test_real_espeak_phonemization_and_kokoro_wav(tmp_path):
     assert np.max(np.abs(audio)) > 1e-3
     assert np.sqrt(np.mean(np.square(audio))) > 1e-4
 
-    unicode_audio_dir = tmp_path / 'âm thanh'
+    unicode_audio_dir = tmp_path / 'Audio – listening'
     wav_path = Path(export_audio(audio, unicode_audio_dir))
     decoded, sample_rate = sf.read(wav_path)
     assert sample_rate == SAMPLE_RATE == 24_000
@@ -84,7 +84,7 @@ def test_missing_model_is_reported_separately(monkeypatch):
         raise LocalEntryNotFoundError('Model is not cached')
 
     monkeypatch.setattr(runtime, '_get_model', missing_model)
-    with pytest.raises(RuntimeError, match='mô hình Kokoro.*Internet') as failure:
+    with pytest.raises(RuntimeError, match='Kokoro model.*internet') as failure:
         synthesize('Hello.', 'af_heart', 1)
     assert isinstance(failure.value.__cause__, LocalEntryNotFoundError)
 
@@ -108,7 +108,9 @@ def test_missing_voice_message_and_cached_voice_retry(monkeypatch):
     monkeypatch.setattr(runtime, '_get_vocab', lambda: {'a': 1})
     monkeypatch.setattr(runtime, '_get_phonemizer', lambda _: lambda _text: ('a', []))
     monkeypatch.setattr(runtime, '_get_voice', voice_profile)
-    with pytest.raises(RuntimeError, match='Sky.*chọn giọng đã tải') as failure:
+    with pytest.raises(
+        RuntimeError, match='Sky.*choose a voice you have already downloaded'
+    ) as failure:
         synthesize('Hello.', 'af_sky', 1)
     assert isinstance(failure.value.__cause__, LocalEntryNotFoundError)
     assert synthesize('Hello again.', 'af_heart', 1).size == 20
@@ -145,5 +147,5 @@ def test_missing_asset_uses_only_public_pinned_request(monkeypatch, tmp_path):
         }
     ]
     fixture.write_bytes(b'corrupted voice')
-    with pytest.raises(RuntimeError, match='sai SHA-256'):
+    with pytest.raises(RuntimeError, match='expected SHA-256'):
         runtime._asset_path('voices/af_heart.bin')

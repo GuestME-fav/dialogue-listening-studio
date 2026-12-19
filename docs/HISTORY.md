@@ -1,179 +1,184 @@
-# Lịch sử kỹ thuật
+# Technical history
 
-## 2026-12-20 · Công khai repo GitHub
+## 2026-12-20 · English interface and documentation
 
-- Chủ dự án chuyển `GuestME-fav/kokoro-listening-studio` sang Public. Đã kiểm tra bằng API GitHub không đăng nhập rằng repo và commit trên `main` truy cập được. Chuẩn bị preview Windows x64 với bản portable đã nghiệm thu, mã nguồn, danh sách thành phần và SHA-256.
-- Đăng `v0.1.6-preview` dạng pre-release. Tag trỏ tới commit `3fac8113d14a09de01c6af7a75d5ef9d67247135` và hai lượt gọi API từ GitHub xác nhận SHA-256 của cả bảy tệp đính kèm. [Bản phát hành](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview)
+- Translated Desktop and Web labels, examples, errors, voice display names, developer guidance and historical test records into English. Updated tests that check messages and kept Unicode path coverage. Voice IDs and model asset references stayed the same.
+- Ruff and all 37 tests passed on Windows, comprising 23 offline, four Qt, four Gradio and six Kokoro/eSpeak tests. The synthesis tests used the verified local model cache. Misaki emitted its existing resource API deprecation warnings.
 
-## 2026-12-19 · Nghiệm thu tải lần đầu trên bản portable 0.1.6
+## 2026-12-20 · Public GitHub repository
 
-- Dùng VM Windows 11 với cache mới và đúng SHA-256 của ZIP đầu vào ký. Xác minh chuyển hướng từ URL model đã ghim tới CDN chính thức. Lượt thử ghi nhận đúng bốn tệp, kiểm tra SHA-256 từng tệp và xuất WAV/MP3. Ngắt NAT, mở lại chương trình và đối chiếu WAV có cùng SHA-256. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập)
+- The owner made `GuestME-fav/kokoro-listening-studio` public. An unauthenticated GitHub API check confirmed access to the repository and the commit on `main`. The Windows x64 preview included the tested portable package, source, component inventory and SHA-256 checksums.
+- Published `v0.1.6-preview` as a pre-release. Its tag resolves to `3fac8113d14a09de01c6af7a75d5ef9d67247135`. Two GitHub API checks verified all seven attachment hashes. [Release](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview)
 
-## 2026-12-19 · Tái lập eSpeak và chuẩn bị đầu vào ký Windows
+## 2026-12-19 · First-download acceptance for the 0.1.6 portable build
 
-- Build hai lần cùng nguồn và toolchain phát hiện chín từ điển eSpeak có thứ tự byte khác nhau, trong khi DLL và từ điển tiếng Anh trùng SHA-256. Sửa bộ so sánh trong công cụ biên dịch để giữ thứ tự nguồn cho nhóm trùng tên. Hai build độc lập sau sửa trùng SHA-256 ở cả 365 tệp payload.
-- Thêm job `windows-signing-input` kiểm tra giấy phép và hồ sơ eSpeak khi đóng ZIP. Cấu hình SignPath qua kiểm tra lược đồ chính thức và trùng metadata EXE. Hồ sơ nghiệm thu kiểm tra cả ZIP chứa các tệp eSpeak đã tái lập. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập)
+- A Windows 11 VM with a fresh cache verified the signing-input ZIP hash and checked redirects from the pinned model URL to the official CDN. The four downloads matched their hashes and the app exported WAV and MP3. Restarting after disconnecting NAT produced a WAV with the same SHA-256. [0.1.6 acceptance](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-a-reproducible-espeak-build)
 
-## 2026-12-19 · Kiểm kê gói Windows 0.1.6 trước khi công khai
+## 2026-12-19 · Reproducible eSpeak and Windows signing input
 
-- Build lại Windows với giấy phép MIT cạnh EXE và tệp giấy phép PyInstaller, num2words. Đối chiếu 85 tệp Python có thể thay thế của num2words và phonemizer-fork với gói nguồn đúng phiên bản. Loại HF Xet khỏi bản đóng gói Windows.
-- Tạo gói gồm 13 kho lưu trữ nguồn đã đối chiếu SHA-256 cho hai thư viện Python, PyInstaller, Qt, PySide, eSpeak NG và các thư viện toolchain liên kết tĩnh. VM ngắt mạng thử hội thoại có số, xuất WAV/MP3, kiểm tra 4.086 tệp sau khi cài và đối chiếu tệp xuất sau khi gỡ. [Nghiệm thu Windows](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-giấy-phép-và-nguồn-thư-viện-đi-kèm)
+- Two eSpeak builds with the same source and toolchain produced byte-order differences in nine dictionaries. The DLL and English dictionaries matched. The compiler comparison now preserves source order for equally named rules. Two independent builds after the change matched across all 365 payload files.
+- Added the `windows-signing-input` job to check licenses and eSpeak provenance before packaging. The SignPath configuration passed the official schema check and matched EXE metadata. The ZIP test verified the reproduced eSpeak files in the exact payload. [0.1.6 acceptance](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-a-reproducible-espeak-build)
 
-## 2026-12-19 · Dialogue Listening Studio và Kokoro ONNX
+## 2026-12-19 · Windows 0.1.6 inventory for public release
 
-- Đổi tên hiển thị trên web, Desktop và bộ cài thành Dialogue Listening Studio. Tạo logo chữ lồng DLS, dùng favicon trên Gradio và tài nguyên icon bản native. Giữ định danh ứng dụng, thư mục cài mặc định và thư mục cache cũ để nhận diện bản đã cài.
-- Dùng ONNX Runtime CPU và ghim revision, SHA-256 của mô hình, bảng phiên âm và 11 voice profile. Dùng Misaki cùng eSpeak để phiên âm. CI local kiểm tra giấy phép, nguồn của ba tệp native Windows và loại các thư viện từ PyTorch cùng oneMKL.
-- Từ ZIP nguồn, tạo bản portable 0.1.6 và bộ cài thử nghiệm. VM ngắt mạng chạy đúng ZIP, kiểm tra mô-đun ONNX Runtime thực sự nạp, phát và xuất WAV/MP3, bảo toàn cache từ bản trước. Kiểm tra tên, logo trên trình cài và 4.028 tệp sau khi cài. Gỡ app và đối chiếu hai tệp xuất vẫn nguyên vẹn. [Nghiệm thu DLS 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-kokoro-onnx)
-- Đưa 162 tệp theo danh sách của ZIP nguồn lên repo GitHub đã xác nhận. GitHub trả đúng checksum cây tệp trước khi cập nhật main theo kiểu fast-forward. Repo vẫn ở chế độ Private và không có lượt Actions tự chạy khi cập nhật main.
+- Built Windows with the project MIT license alongside the EXE, PyInstaller and num2words notices, 85 replaceable Python source files for num2words and phonemizer-fork verified against release archives, and HF Xet excluded from the Windows build.
+- Verified and collected 13 source archives for the Python libraries, PyInstaller, Qt, PySide, eSpeak NG and statically linked toolchain libraries. In a disconnected VM, the app synthesized speech with numbers and exported WAV/MP3. Setup installed 4,086 verified files and uninstall preserved both exports. [Windows acceptance](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-bundled-licenses-and-library-source)
 
-## 2026-12-19 · Build Qt 6.12.1 và thử Kokoro ONNX
+## 2026-12-19 · Dialogue Listening Studio and Kokoro ONNX
 
-- Áp dụng lock Qt 6.12.1, kiểm tra hash của 43 tệp native và đưa 46 mục ghi công vào notices. Thêm bước tạo wheel NumPy dùng CRT hệ thống, giữ nguyên mã thực thi và OpenBLAS. Từ ZIP nguồn, kiểm tra bằng chính các tệp giấy phép có trong ZIP. VM ngắt mạng nghiệm thu bản portable mới và xác nhận vẫn phát WAV khi báo lỗi nhập rỗng. [Nghiệm thu Qt 6.12.1](WINDOWS_ACCEPTANCE.md#bản-qa-016-với-qt-6121-và-crt-hệ-thống)
-- Cấu hình build của PyTorch Windows xác nhận có Intel oneMKL. Chạy thử Kokoro ONNX với CPU, Misaki và eSpeak trong venv đã bỏ PyTorch và plugin spaCy phụ thuộc PyTorch. Đủ 11 giọng ra âm thanh, mẫu hội thoại hai giọng xuất WAV/MP3 và tốc độ 0.7 dài hơn 1.2 với cùng đầu vào. [Hồ sơ bộ suy luận](WINDOWS_NOTICES.md#numpy-và-bộ-suy-luận-windows)
+- Adopted the Dialogue Listening Studio display name on Web, Desktop and the installer. Created the DLS monogram, Gradio favicon and native icons. Retained the application identifier, default install directory and cache paths for existing installations.
+- Adopted CPU ONNX Runtime with a pinned revision and hashes for the model, phoneme table and 11 voices. Phonemization uses Misaki and eSpeak. Local CI verifies licensing and source records for three native Windows files and checks for exclusion of PyTorch and oneMKL.
+- Built the 0.1.6 portable and QA installer from the source ZIP. A disconnected VM checked the ZIP, loaded ONNX modules, playback, WAV/MP3 export and cache preservation. Setup displayed the DLS name and logo, installed 4,028 verified files and preserved exports on removal. [DLS 0.1.6 acceptance](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-kokoro-onnx)
+- Uploaded the source ZIP's 162 files to the confirmed GitHub repository. GitHub returned the expected tree hash before fast-forwarding `main`. The repository was private at the time and no Actions runs were triggered by that update.
 
-## 2026-12-19 · Build eSpeak từ nguồn cho portable 0.1.6
+## 2026-12-19 · Qt 6.12.1 build and Kokoro ONNX trial
 
-- CI local nhận payload eSpeak tự build, đối chiếu toàn bộ tệp trước và sau đóng gói, và dùng cache mới theo hồ sơ build. Trong VM ngắt card mạng, Desktop nạp đúng SHA-256 của DLL, tạo hội thoại rồi phát và xuất WAV/MP3. Thu giấy phép cho các thư viện MinGW liên kết tĩnh và thêm công cụ kiểm kê ZIP. [Nghiệm thu eSpeak](WINDOWS_ACCEPTANCE.md#ứng-viên-portable-016-với-espeak-build-từ-nguồn)
-- Với Qt 6.12.0, 43 tệp native khớp wheel và 34 tệp khớp thêm SDK. Kiểm tra ba wheel Qt 6.12.1 có SBOM và chạy bốn bài GUI với Qt mới trong môi trường tách biệt. Thay đồng thời 43 tệp trên bản sao portable bằng wheel 6.12.1, kiểm tra DLL thực sự nạp và phát/xuất âm thanh trong VM ngắt mạng.
-- Smoke test từ ZIP phát hiện Gradio gọi `ffprobe` khi máy chỉ có `ffmpeg`, dù WAV đã đúng chuẩn PCM. Giao diện chuyển tệp WAV đã tạo thẳng tới trình phát. Desktop dùng hai gói Qt cần thiết để cài từ nguồn, giảm phụ thuộc từ gói PySide6 tổng hợp.
+- Locked Qt 6.12.1, verified hashes for 43 native files and added 46 attribution records. Added the system-CRT NumPy wheel build, preserving executable code and OpenBLAS. Tested with the source ZIP's actual license files. The disconnected VM tested the new portable and confirmed WAV playback after an empty-input error. [Qt 6.12.1 acceptance](WINDOWS_ACCEPTANCE.md#016-qa-build-with-qt-6121-and-system-crt)
+- The Windows PyTorch build configuration reported Intel oneMKL. Tested CPU Kokoro ONNX with Misaki and eSpeak after removing PyTorch and its dependent spaCy plugin from an isolated venv. All 11 voices synthesized, two voices exported WAV/MP3 and rate 0.7 produced longer audio than 1.2 for the same input. [Inference records](WINDOWS_NOTICES.md#numpy-and-windows-inference)
 
-## 2026-12-19 · Chuẩn bị mã nguồn MIT 0.1.6 và ứng viên ký Windows
+## 2026-12-19 · Source-built eSpeak for 0.1.6 portable
 
-- Ghim revision Kokoro và chỉ tải tài nguyên công khai qua HTTPS. Tắt telemetry, chia sẻ Gradio và phông mạng. Dùng `wave` để ghi PCM. Bản portable Windows dùng Media Foundation và chuyển MP3 bằng FFmpeg cài riêng. Build kiểm tra loại libsndfile, Mesa và hai thành phần FFmpeg từng đóng gói theo Windows.
-- Đối chiếu mã Python của loader eSpeak với commit upstream có MIT. Tạo ZIP nguồn và danh sách SHA-256. Kiểm tra từ cache trống với đúng bốn tài nguyên Hugging Face, lượt tạo qua loopback bằng mã giải nén từ ZIP và bản portable trong VM ngắt mạng. Chuẩn bị chính sách Authenticode miễn phí. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#ứng-viên-portable-016-cho-đợt-chuẩn-bị-công-khai)
+- Local CI accepted the custom eSpeak payload, checked all files before and after bundling and derived the cache location from the build record. In a disconnected VM, Desktop loaded the DLL with the expected hash, synthesized, played and exported WAV/MP3. Collected MinGW static-library licenses and added ZIP inventory tooling. [eSpeak acceptance](WINDOWS_ACCEPTANCE.md#016-portable-candidate-with-source-built-espeak)
+- All 43 Qt 6.12.0 native files matched wheels and 34 also matched the SDK. Three Qt 6.12.1 wheels provided SBOMs. An isolated environment passed four GUI tests with Qt 6.12.1. Replacing all 43 files in a portable copy allowed verifying loaded DLLs, playback and export in a disconnected VM.
+- A source ZIP smoke test found Gradio calling `ffprobe` on PCM WAV when only `ffmpeg` was installed. The UI now sends the WAV file directly to the player. Desktop source installation uses the two required Qt packages in place of the full PySide6 metapackage.
 
-## 2026-12-19 · Khép nghiệm thu nội bộ ứng viên Windows
+## 2026-12-19 · MIT source and Windows signing candidate
 
-- Dùng đúng ứng viên đã nghiệm thu cài mới để nâng cấp tại chỗ từ bộ 0.1.5 đã bàn giao trong VM ngắt mạng. Setup dọn 12 DLL CRT cũ và 477 tệp sau cài khớp bản portable. Desktop vượt qua hủy lưu, từ chối và đồng ý ghi đè cho WAV/MP3, cùng lỗi văn bản rỗng. Sau khi trình gỡ hoàn tất dọn thư mục cài, 7 hash dữ liệu ban đầu và 2 hash bản xuất mới vẫn khớp. Đối chiếu 418 tệp native và 18 gói nguồn đã lưu. [Nghiệm thu nâng cấp](WINDOWS_ACCEPTANCE.md#nâng-cấp-tại-chỗ-và-xử-lý-lỗi-desktop)
+- Pinned Kokoro assets and limited runtime downloads to public HTTPS model files. Disabled telemetry, Gradio sharing and external fonts. PCM writing uses `wave`. The portable build uses Media Foundation and separate local FFmpeg for MP3. The Windows build excludes libsndfile, Mesa and both previously bundled FFmpeg forms.
+- Matched the eSpeak loader Python source to a licensed upstream MIT commit. Built a source ZIP and hash list. Verified the four required assets from an empty cache, Gradio on loopback from extracted source and portable synthesis in a disconnected VM. Documented no-fee Authenticode options. [0.1.6 acceptance](WINDOWS_ACCEPTANCE.md#016-portable-candidate-for-public-release-preparation)
 
-## 2026-12-19 · Nghiệm thu bộ cài thử sau sửa luồng âm thanh Windows
+## 2026-12-19 · Internal Windows upgrade acceptance
 
-- Build qua CI local trong thư mục QA riêng với phụ thuộc đã xác minh. Trên VC Runtime 14.52 trong bản sao Windows sạch, cài theo người dùng, tải model từ cache trống, tạo lại và xác nhận dọn hai tệp tạm của bài trước. Ngắt cáp NAT, mở lại và xuất WAV/MP3 Unicode khi offline. Đối chiếu bảy hash dữ liệu qua lượt offline và gỡ. Lưu kết quả khắc phục NAT và hộp thoại OneDrive trong hồ sơ QA. Bản sao đã tắt và danh sách snapshot gốc khớp. [Báo cáo nghiệm thu](WINDOWS_ACCEPTANCE.md#ứng-viên-ổn-định-tạo-và-xuất-âm-thanh-ngày-2026-12-19)
+- Upgraded the handed-off 0.1.5 installation to the clean-install candidate in a disconnected VM. Setup removed 12 old CRT DLLs and 477 installed files matched the portable. WAV/MP3 cancellation, overwrite rejection and confirmation, and empty-text handling passed. After delayed uninstall cleanup, seven original and two new export hashes still matched. Reviewed 418 native files and 18 archived source packages. [Upgrade acceptance](WINDOWS_ACCEPTANCE.md#in-place-upgrade-and-desktop-error-handling)
 
-## 2026-12-17 · Ổn định tạo và xuất âm thanh từ mã nguồn Windows
+## 2026-12-19 · QA installer acceptance after audio workflow fixes
 
-- Tái hiện hai lỗi. Kokoro gọi hàm tải dù model và voice đã có trong cache. Desktop giữ WAV/MP3 tạm của bài đã thay thế đến khi đóng. Runtime ưu tiên cấu hình và trọng số cùng snapshot và đọc voice từ cache. Desktop chuyển nguồn phát trước khi dọn tệp cũ. Nếu lần tạo mới lỗi, bản xem trước trước đó vẫn dùng được.
-- Chạy `python scripts/ci.py check` và `python scripts/ci.py interfaces` với venv sẵn có và thư mục tạm riêng. Đạt 22 bài offline và 7 bài Qt/FFmpeg/Gradio. Đạt 5 bài tích hợp Kokoro/eSpeak với cache riêng và Hub offline. Kiểm tra hồi quy chặn lời gọi tải model/voice từ lần tạo đầu tiên của tiến trình. Cảnh báo của PyTorch/Misaki vẫn xuất hiện trong bài tích hợp.
-- Thử Desktop Qt offscreen với Kokoro Heart và George. Hai bản WAV/MP3 tên Unicode giải mã được 124.200 mẫu ở 24 kHz. SHA-256 không đổi sau khi tạo bài khác và thoát. Lượt này nghiệm thu từ mã nguồn và cache đã nạp trên Windows. Lần tải đầu qua mạng, nghe trên thiết bị thật, EXE mới và macOS nằm ngoài lượt thử. SHA-256 của bộ cài đã chốt và gói bàn giao khớp hồ sơ. [Hướng dẫn nghiệm thu](../BUILD_DESKTOP.md)
+- Local CI built in an isolated directory with verified dependencies. A clean Windows clone with VC Runtime 14.52 passed per-user install, first download from empty cache, generation and regeneration cleanup of two prior temporary files. The disconnected guest reopened and exported WAV and MP3 to Unicode paths. Seven data hashes matched after offline use and uninstall. QA records cover the NAT and OneDrive dialog issues. The clone was stopped and original snapshots were verified. [Acceptance report](WINDOWS_ACCEPTANCE.md#audio-generation-and-export-candidate-from-2026-12-19)
 
-## 2026-12-17 · Rà nguồn native của ứng viên Windows NumPy MSVC
+## 2026-12-17 · Windows source synthesis and export fixes
 
-- Đối chiếu 418 tệp với wheel, truy ngược 40 nhị phân Qt về SDK Windows x64 6.12.0 và xác định Mesa 11.2.2 cùng LLVM 3.6.2 trong trình dựng Qt. Bổ sung giấy phép, ghi công theo SBOM và tham chiếu nguồn vào quy trình staging. Bản portable riêng có 74 tệp thông báo, giữ SHA-256 của 9.107 tệp ứng dụng. Các khoảng trống giấy phép wrapper và nguồn build được ghi trong hồ sơ phát hành. [Đối chiếu nguồn native](WINDOWS_NOTICES.md#rà-nguồn-native-của-ứng-viên-numpy-msvc)
+- Reproduced unnecessary Kokoro download calls on cache hits and Desktop retaining replaced temporary WAV/MP3 until exit. Runtime favored matched configuration and weights from one snapshot and loaded cached voices. Desktop switches playback sources before cleaning old files and preserves the previous preview after failed generation.
+- Ran `python scripts/ci.py check` and `python scripts/ci.py interfaces` with an existing venv and a separate temp directory. Passed 22 offline, seven Qt/FFmpeg/Gradio and five Kokoro/eSpeak tests with a separate cache in Hub offline mode. The regression test rejected download calls on the process's first generation with cached assets. PyTorch and Misaki warnings remained.
+- Qt offscreen synthesis with Heart and George produced two Unicode-named files decoding to 124,200 samples at 24 kHz. Their hashes matched after generating again and exiting. Scope covered Windows source with a populated cache. First online use, listening on hardware, a new EXE and macOS were separate tests. The existing installer and handoff hashes matched. [Build acceptance guide](../BUILD_DESKTOP.md)
 
-## 2026-12-17 · Xác minh ngưỡng CRT và lần dùng đầu của ứng viên NumPy MSVC
+## 2026-12-17 · Native source review of the MSVC NumPy candidate
 
-- Đối chiếu PE của 10 gói Redistributable ký bởi Microsoft. VM với 14.36 thiếu `VCRUNTIME140_THREADS.dll` và Setup từ chối. VM với 14.38.33135 tải model và hai voice từ cache trống, xuất WAV/MP3 rồi tổng hợp lại khi ngắt mạng. Dòng 14.52 trở lên vẫn là ngưỡng hướng dẫn phát hành vì ứng viên có mô-đun link bằng 14.52. Lỗi DNS ở lượt đầu được khoanh vùng vào NAT của bản sao thử. [Hồ sơ ngưỡng CRT](WINDOWS_ACCEPTANCE.md#ngưỡng-visual-c-runtime-và-lần-tải-model-đầu-tiên)
+- Matched 418 files to wheels, traced 40 Qt binaries to the Windows x64 6.12.0 SDK and identified Mesa 11.2.2 with LLVM 3.6.2. Staged licenses, SBOM-derived attributions and sources. The portable copy contained 74 notices and retained hashes for 9,107 app files. Recorded gaps in wrapper licensing and build provenance. [Native source review](WINDOWS_NOTICES.md#native-source-review-of-the-msvc-numpy-candidate)
 
-## 2026-12-17 · Nghiệm thu bộ cài thử dùng NumPy MSVC và CRT hệ thống
+## 2026-12-17 · Runtime floor and first use of the MSVC NumPy candidate
 
-- Build tách riêng dùng wheel `1klssystemcrt` đã ghim hash. PyInstaller giữ hai mô-đun native và OpenBLAS khớp wheel, Setup mang 37 tệp thông báo. Trên bản sao Windows sạch, xác nhận luồng thiếu CRT, nạp CRT từ `System32`, Kokoro offline, xuất WAV/MP3, nâng cấp dọn 13 DLL cũ và gỡ mà vẫn giữ dữ liệu. Build mặc định vẫn dùng wheel PyPI. [Hồ sơ nghiệm thu](WINDOWS_ACCEPTANCE.md#bộ-cài-thử-dùng-numpy-msvc-và-crt-hệ-thống)
+- Inspected PE files from ten Microsoft-signed Redistributables. Setup rejected a 14.36 VM that lacked `VCRUNTIME140_THREADS.dll`. The 14.38.33135 VM downloaded the model and two voices from an empty cache, exported WAV/MP3 and synthesized after network disconnection. The release guidance kept 14.52 or later because of linker versions. Initial DNS failure was traced to the test clone's NAT. [Runtime floor evidence](WINDOWS_ACCEPTANCE.md#visual-c-runtime-floor-and-first-model-download)
 
-## 2026-12-17 · Thử wheel NumPy MSVC dùng CRT hệ thống
+## 2026-12-17 · QA installer with MSVC NumPy and system CRT
 
-- Dùng delvewheel đổi hai bảng import của wheel NumPy PyPI sang `msvcp140.dll`, giữ hash section thực thi, OpenBLAS và giấy phép. Venv Windows x64 nạp đúng DLL hệ thống và đạt 642 bài FFT/đại số tuyến tính cùng các bài kiểm thử Kokoro. Lưu wheel với build tag riêng để thử gói PyInstaller ở mốc sau. [Hồ sơ wheel thử](WINDOWS_NOTICES.md#thử-wheel-numpy-msvc-dùng-crt-hệ-thống)
+- An isolated build used the hash-pinned `1klssystemcrt` wheel. PyInstaller preserved two native modules and OpenBLAS from the wheel. Setup included 37 notices. Clean Windows tests verified the missing-runtime flow, CRT loaded from `System32`, offline Kokoro, WAV/MP3 export, upgrade cleanup of 13 legacy DLLs and uninstall preserving data. The default build still used the PyPI wheel. [Installer evidence](WINDOWS_ACCEPTANCE.md#qa-installer-using-msvc-numpy-and-the-system-crt)
 
-## 2026-12-17 · Thử wheel NumPy từ nguồn trên Windows x64
+## 2026-12-17 · MSVC NumPy wheel using system CRT
 
-- MinGW-w64 tạo được wheel NumPy 2.4.6 không có DLL Visual C++ đổi tên, dùng OpenBLAS ILP64 trùng wheel PyPI. Các phép đo số và bài thử Kokoro offline đạt. Bộ test FFT và đại số tuyến tính upstream gặp lỗi truy cập bộ nhớ với wheel thử, nên giữ wheel này trong hồ sơ nội bộ và giữ cấu hình đóng gói hiện tại. [Kết quả và giấy phép wheel thử](WINDOWS_NOTICES.md#thử-wheel-numpy-246-với-mingw-w64)
+- Used delvewheel to redirect two PyPI wheel imports to `msvcp140.dll` while preserving executable section hashes, OpenBLAS and licenses. The x64 venv loaded the intended system DLL and passed 642 FFT and linear algebra tests plus Kokoro tests. Saved the tagged wheel for a later PyInstaller build. [Wheel evidence](WINDOWS_NOTICES.md#testing-an-msvc-numpy-wheel-with-system-crt)
 
-## 2026-12-17 · Chuyển Visual C++ CRT có tên chuẩn sang runtime hệ thống
+## 2026-12-17 · NumPy source build on Windows x64
 
-- Dùng chung danh sách DLL cho PyInstaller và bước kiểm tra trước cài. Windows sạch thiếu runtime dừng với mã 1. Bản sao có runtime 14.52.37025.0 cài theo người dùng và nạp cả bảy DLL chuẩn từ `System32` khi tổng hợp offline. DLL mang tên riêng của NumPy khớp wheel gốc và được giữ lại. Nâng cấp từ gói bàn giao đã dọn 12 bản sao CRT khớp hash. [Nghiệm thu ứng viên](WINDOWS_ACCEPTANCE.md#bộ-cài-thử-dùng-crt-hệ-thống)
+- MinGW-w64 built NumPy 2.4.6 with OpenBLAS ILP64 matching the PyPI wheel and without the renamed Visual C++ DLL. Numerical comparisons and offline Kokoro passed. Upstream FFT and linear algebra tests hit access violations, so the wheel remained experimental and the standard build used the existing wheel. [Wheel results and licenses](WINDOWS_NOTICES.md#testing-a-numpy-246-wheel-built-with-mingw-w64)
 
-## 2026-12-16 · Kèm notices vào bản đóng gói Windows x64
+## 2026-12-17 · Standard Visual C++ CRT moved to system runtime
 
-- Thêm bước chép văn bản giấy phép đã xác minh cạnh EXE trong cả bản portable và bộ cài. Đối chiếu đủ 19 tệp qua SHA-256 sau khi cài bằng tài khoản thường, mở Desktop và xác nhận tất cả tệp thông báo được xóa khi gỡ. Ghi lại DLL Visual C++ mang tên riêng mà NumPy yêu cầu để kiểm tra phương án CRT hệ thống. [Nghiệm thu ứng viên](WINDOWS_ACCEPTANCE.md#bộ-cài-thử-kèm-thông-báo-giấy-phép)
+- Shared a DLL list between PyInstaller and Setup prerequisites. Clean Windows exited with code 1 when the runtime was missing. A clone with 14.52.37025.0 installed per user and loaded all seven standard DLLs from `System32` during offline synthesis. The renamed NumPy DLL matched the original wheel. Upgrade removed 12 matching old CRT copies. [Candidate acceptance](WINDOWS_ACCEPTANCE.md#qa-installer-using-the-system-crt)
 
-## 2026-12-16 · Rà soát notices của ứng viên Windows x64
+## 2026-12-16 · Windows x64 bundled notices
 
-- Đối chiếu nhị phân với wheel công bố, thư mục đóng gói và log cài Windows, lưu ZIP 208 mục. Gắn DLL libsndfile với submodule đã ghim, lưu giấy phép nguồn PySide/Shiboken và ghi các tệp thông báo còn thiếu trong ứng viên. Kiểm kê 13 DLL CRT vẫn còn trong gói. Bộ cài thử, gói bàn giao và workflow giữ nguyên. [Hồ sơ notices](WINDOWS_NOTICES.md#đối-chiếu-ứng-viên-windows-x64-có-kiểm-tra-runtime)
+- Staged verified licenses beside the EXE in the portable build and installer. Checked all 19 notice hashes after regular-user install, opened Desktop and verified notice removal on uninstall. Recorded NumPy's renamed Visual C++ DLL for the system CRT trial. [Candidate acceptance](WINDOWS_ACCEPTANCE.md#qa-installer-with-license-notices)
 
-## 2026-12-16 · Kiểm tra Visual C++ Runtime trước khi cài
+## 2026-12-16 · Windows x64 candidate notice review
 
-- Thêm kiểm tra DLL hệ thống x64 vào bước khởi tạo Setup. Bản sao Windows sạch xác nhận mã thoát 1 và link Microsoft khi thiếu runtime, rồi cài theo người dùng với mã thoát 0 sau khi có runtime. Tạo, phát, xuất âm thanh offline từ cache và gỡ đều đạt. Gói bàn giao 0.1.5, workflow và snapshot gốc được giữ nguyên. [Nghiệm thu bộ cài thử](WINDOWS_ACCEPTANCE.md#bộ-cài-thử-có-kiểm-tra-runtime-x64)
+- Compared binaries against publisher wheels, the package directory and install log and saved a 208-entry ZIP. Matched libsndfile to the pinned submodule, saved PySide/Shiboken licenses and listed missing notices. The candidate had 13 CRT DLLs. The test installer, handoff and workflows stayed at their existing revisions. [Notice records](WINDOWS_NOTICES.md#windows-x64-candidate-with-a-runtime-check)
 
-## 2026-12-16 · Nghiệm thu 0.1.5 trên Windows sạch
+## 2026-12-16 · Visual C++ Runtime prerequisite
 
-- Tái hiện `WinError 126` khi tạo âm thanh. Theo import PE từ `shm.dll` qua `torch_cpu.dll` đến `VCRUNTIME140_THREADS.dll` còn thiếu. Sau khi cài Microsoft Visual C++ v14 x64 trong VM, chạy đạt tải model/giọng, WAV/MP3 qua giao diện, phát và tua, tổng hợp khi ngắt card mạng, rồi gỡ và đối chiếu bảy hash. Lưu snapshot Windows sạch với ổ quang trống để tránh VM khởi động lại vào ảnh cài. [Báo cáo Windows sạch](WINDOWS_ACCEPTANCE.md#trên-máy-ảo-windows-sạch)
+- Added a system x64 DLL check at Setup startup. Clean Windows confirmed exit code 1 with a Microsoft link when runtime was missing and per-user install code 0 once present. Cached offline synthesis, playback, export and uninstall passed. The 0.1.5 handoff, workflows and base snapshot were preserved. [QA installer acceptance](WINDOWS_ACCEPTANCE.md#qa-installer-with-the-x64-runtime-check)
 
-## 2026-12-16 · Máy ảo Windows sạch sẵn sàng
+## 2026-12-16 · 0.1.5 acceptance on clean Windows
 
-- Cài VirtualBox Base Package 7.2.24 sau xác nhận UAC và xác minh driver `VBoxSup`. Cài Windows 11 Enterprise Evaluation x64 build 26300.9457 trong VM, khởi động lại máy khách để Guest Additions hoạt động và đối chiếu SHA-256 bộ cài 0.1.5 từ thư mục chỉ đọc. Lưu snapshot `clean-windows-before-kokoro` khi máy khách đã tắt và Kokoro chưa được cài. [Cấu hình và bằng chứng VM](WINDOWS_ACCEPTANCE.md#nghiệm-thu-trước-phát-hành)
+- Reproduced `WinError 126` during synthesis and traced `shm.dll` through `torch_cpu.dll` to missing `VCRUNTIME140_THREADS.dll` via PE imports. Adding Microsoft's x64 v14 runtime inside the VM enabled model and voice download, WAV/MP3 export, playback and seek, synthesis with a disconnected NIC, and uninstall with all seven hashes preserved. Saved an ISO-free snapshot to boot from disk. [Clean Windows report](WINDOWS_ACCEPTANCE.md#on-a-clean-windows-vm)
 
-## 2026-12-16 · Công thức FFmpeg của Qt trên Windows
+## 2026-12-16 · Clean Windows VM ready
 
-- Ghép tag Qt 6.12.0 với script build FFmpeg 9.0.1, xác minh checksum gói mã nguồn FFmpeg và đối chiếu đủ 17 cờ với DLL đã ghi hash trong hồ sơ 0.1.5. Ghi phần còn thiếu để tái lập bản nhị phân. [Bằng chứng cấu hình FFmpeg](WINDOWS_NOTICES.md#cấu-hình-ffmpeg-của-qt-trên-windows-x64)
+- Installed VirtualBox Base Package 7.2.24 after UAC approval and verified the `VBoxSup` driver. The VM booted Windows 11 Enterprise Evaluation x64 build 26300.9457. After a guest restart, Guest Additions worked and the 0.1.5 installer hash was verified through the read-only share. Saved `clean-windows-before-kokoro` with the VM off and Kokoro absent. [VM configuration and evidence](WINDOWS_ACCEPTANCE.md#pre-release-acceptance)
 
-## 2026-12-16 · Chuẩn bị bằng chứng Windows sạch
+## 2026-12-16 · Qt FFmpeg Windows build recipe
 
-- Thêm script PowerShell xác minh bộ cài 0.1.5 và đối chiếu bảy hash cache, tham chiếu revision và tệp xuất qua các mốc online, offline và sau gỡ. Đã thử với bản sao dữ liệu thật và tái hiện lỗi khi thiếu hoặc sửa tệp. Tải và xác minh chữ ký bộ cài VirtualBox cơ sở. Phiên hiện tại cần quyền quản trị Windows để cài driver. [Quy trình thu bằng chứng](../BUILD_DESKTOP.md#thu-bằng-chứng-cho-bộ-cài-015-trên-windows-sạch)
+- Matched the Qt 6.12.0 tag to the FFmpeg 9.0.1 build script, verified the source archive and matched all 17 flags with the DLL in the 0.1.5 evidence. Recorded remaining inputs for reproducibility. [FFmpeg configuration evidence](WINDOWS_NOTICES.md#qt-ffmpeg-configuration-on-windows-x64)
 
-## 2026-12-16 · Dung lượng nhập Git và tệp tải 0.1.5
+## 2026-12-16 · Clean Windows evidence preparation
 
-- Liệt kê bằng Git trong thư mục tạm và xác nhận 52 tệp nguồn, khoảng 210 KB. Bổ sung quy tắc bỏ qua bản nén, trình cài và cache. Ghi cách đưa một ZIP 249,6 MiB vào GitHub Releases khi được phép, dùng đúng SHA-256 đã bàn giao. Tải cấu hình và hai voice Kokoro không dùng token, các hash khớp cache nghiệm thu. [Lộ trình phát hành](RELEASING.md#dung-lượng-repo-và-tệp-phát-hành)
+- Added a PowerShell script to verify the 0.1.5 installer and seven cache, revision and export hashes through online, offline and post-uninstall stages. Tested it on copies of actual data and reproduced errors from missing or modified files. Downloaded and verified the core VirtualBox installer's signature. Driver installation required Windows administrator approval in that session. [Evidence collection procedure](../BUILD_DESKTOP.md#collect-evidence-for-the-015-installer-on-clean-windows)
 
-## 2026-12-16 · Tham chiếu nguồn cho Windows 0.1.5
+## 2026-12-16 · 0.1.5 Git import and file size review
 
-- Xác minh SHA-256 gói mã nguồn Qt Multimedia 6.12.0 và mục ghi công FFmpeg 9.0.1. Đối chiếu DLL eSpeak và toàn bộ 364 tệp dữ liệu giữa tài sản GitHub của nhà phát hành và wheel Windows x64 0.2.4. Ghi lại các bước còn thiếu để xác nhận nguồn tương ứng của bản nhị phân. SHA-256 của bộ cài và ZIP bàn giao khớp bản đã chốt. [Bằng chứng đối chiếu](WINDOWS_NOTICES.md#tham-chiếu-mã-nguồn-theo-phiên-bản)
+- A temporary Git inventory counted 52 source files totaling about 210 KB. Added ignore rules for archives, installers and caches. Documented uploading a verified 249.6 MiB ZIP to GitHub Releases once authorized. The configuration and two Kokoro voices downloaded without tokens and matched the tested cache hashes. [Release file sizes](RELEASING.md#repository-and-release-file-sizes)
 
-## 2026-12-16 · Lần dùng đầu Windows 0.1.5
+## 2026-12-16 · Windows 0.1.5 source references
 
-- Dùng lại đúng bộ cài bàn giao và một cache thử trống. Tải model Kokoro cùng Heart và Bella qua giao diện, lưu WAV/MP3 vào đường dẫn Unicode rồi mở lại với `HF_HUB_OFFLINE=1`. Các tệp cache và tệp xuất khớp SHA-256 sau khi gỡ bản thử. [Nghiệm thu lần dùng đầu](WINDOWS_ACCEPTANCE.md#lần-sử-dụng-đầu-với-cache-trống)
+- Verified Qt Multimedia 6.12.0 source SHA-256 and FFmpeg 9.0.1 attribution. Matched the eSpeak DLL and all 364 data files in the publisher's GitHub assets and Windows x64 wheel 0.2.4. Recorded outstanding steps to establish binary source correspondence. The installer and handoff ZIP hashes matched their records. [Verification evidence](WINDOWS_NOTICES.md#version-specific-source-references)
 
-## 2026-12-16 · Nâng cấp tại chỗ và gói bàn giao 0.1.5
+## 2026-12-16 · Windows 0.1.5 first use
 
-- Tái hiện 366 tệp của 0.1.3 còn lại sau khi cài đè 0.1.4. Dùng danh sách tên tệp và SHA-256 của bản đã cài để Setup 0.1.5 chỉ dọn các tệp cũ còn khớp. Đã thử đường dẫn liên kết, tệp bị sửa và tệp không có trong danh sách với bộ cài giả lập. [Kết quả Windows](WINDOWS_ACCEPTANCE.md#bộ-cài-015)
-- Nghiệm thu cả cài mới lẫn nâng cấp, xác minh SHA-256 của WAV, MP3 và cache sau khi gỡ. Đối chiếu năm DLL FFmpeg Qt, DLL eSpeak NG và 364 tệp dữ liệu ngữ âm với các wheel trên PyPI. [Notices](WINDOWS_NOTICES.md)
+- Used the exact handoff installer with a fresh test cache. Downloaded Kokoro, Heart and Bella from the UI, saved WAV/MP3 to Unicode paths, then ran with `HF_HUB_OFFLINE=1`. The cache and exports retained their hashes after uninstall. [First-use acceptance](WINDOWS_ACCEPTANCE.md#first-use-with-an-empty-cache)
 
-## 2026-12-16 · Thu gọn bộ cài Windows 0.1.4
+## 2026-12-16 · 0.1.5 in-place upgrade and handoff
 
-- Loại Qt PDF, Qt Virtual Keyboard và nhóm mô-đun kiểm thử đã xác định khỏi bản Windows. Bộ cài giảm khoảng 3,78 MB, còn 9.118 tệp khớp bản portable. Trên bản cài thử, đã kiểm tra nhập tên nhân vật Unicode, Kokoro offline, phát và tua, lưu WAV/MP3, giải mã MP3, thoát và gỡ bản thử. [Nghiệm thu](WINDOWS_ACCEPTANCE.md#bộ-cài-014)
-- Đối chiếu FFmpeg CLI với EXE trong ZIP của Gyan theo SHA-256. Gom thông báo và tệp giấy phép vào gói dự thảo 0.1.4 và tạo gói nguồn cùng phiên bản để mang sang macOS. [Notices dự thảo](WINDOWS_NOTICES.md)
+- Reproduced 366 obsolete 0.1.3 files after installing 0.1.4 over it. The 0.1.5 installer matched legacy paths and hashes before removing files. Simulated installer tests covered junctions and modified and unlisted files. [Windows results](WINDOWS_ACCEPTANCE.md#015-installer)
+- Passed fresh install and upgrade tests and verified WAV, MP3 and cache hashes after uninstall. Five Qt FFmpeg DLLs, the eSpeak NG DLL and 364 phoneme data files matched PyPI wheels. [Notices](WINDOWS_NOTICES.md)
 
-## 2026-12-16 · Kiểm kê thành phần Windows 0.1.3
+## 2026-12-16 · Smaller Windows 0.1.4 installer
 
-- Đối chiếu SHA-256 của 9.484 tệp bên trong bản cài với bản portable. Lưu báo cáo JSON theo đúng hash của bộ cài, kèm metadata và phiên bản nhị phân kiểm chứng được.
-- Xác nhận FFmpeg dùng khi xuất MP3 báo GPL v3 hoặc mới hơn, còn các DLL của Qt báo LGPL 2.1 hoặc mới hơn. Ghi các plugin Qt PDF, Qt Virtual Keyboard và mô-đun kiểm thử cần xem lại khi thu gọn gói. [Báo cáo thành phần](WINDOWS_COMPONENTS.md)
+- Removed Qt PDF, Qt Virtual Keyboard and identified test modules. The installer shrank by about 3.78 MB. All 9,118 installed files matched the portable build. Unicode speaker names, offline Kokoro, playback and seek, WAV/MP3 export, MP3 decoding, exit and uninstall passed on the installed app. [Acceptance](WINDOWS_ACCEPTANCE.md#014-installer)
+- Matched FFmpeg CLI to Gyan's ZIP by SHA-256. Collected draft notices and a matching source package for macOS work. [Draft notices](WINDOWS_NOTICES.md)
 
-## 2026-12-16 · Xác nhận ghi đè trên Windows 0.1.3
+## 2026-12-16 · Windows 0.1.3 component inventory
 
-- Tái hiện ghi đè WAV trên bản cài 0.1.2 trong lần kiểm tra hộp thoại native. Bản 0.1.3 yêu cầu xác nhận trong ứng dụng trước khi thay đường dẫn đã tồn tại trên Windows. Khi chưa được cho phép ghi đè, bước công bố bản xuất giữ tệp xuất hiện đồng thời tại đường dẫn đích.
-- Build cục bộ bằng Python và Inno Setup đã có. Qua 33 bài kiểm thử. Trên bộ cài đã đối chiếu SHA-256, thử **No** và **Yes** cho WAV và MP3, lưu tên mới, thoát và gỡ bản thử. [Báo cáo nghiệm thu](WINDOWS_ACCEPTANCE.md)
-- Chuẩn bị gói nguồn 0.1.3 đã có `scripts/ci.py`. Xác minh workflow và chạy kiểm tra nguồn sau khi giải nén. Ghi lệnh kiểm tra kiến trúc, RAM, ổ đĩa và công cụ trước khi cài phụ thuộc trên Mac. [Hướng dẫn build macOS](../BUILD_MACOS.md)
-- Nghiệm thu nâng cấp tại chỗ từ 0.1.2 lên 0.1.3 trên Windows. Cả hai bản dùng cùng cache để tạo âm thanh offline. Đối chiếu SHA-256 WAV, MP3 và cache qua nâng cấp và gỡ cài. [Kết quả nâng cấp](WINDOWS_ACCEPTANCE.md#nâng-cấp-tại-chỗ-từ-012)
+- Matched 9,484 installed files to the portable package by SHA-256. Saved the JSON report for the exact installer checksum with binary metadata and verifiable versions.
+- The MP3 encoder reported GPL v3 or later and the Qt FFmpeg DLLs reported LGPL 2.1 or later. Flagged Qt PDF, Qt Virtual Keyboard and test modules for package reduction. [Component inventory](WINDOWS_COMPONENTS.md)
 
-## 2026-12-16 · CI chạy trên máy cá nhân
+## 2026-12-16 · Windows 0.1.3 overwrite confirmation
 
-- Thêm `scripts/ci.py` với ba job `check`, `interfaces` và `build`. Các workflow gọi cùng điểm vào. Trên Windows, script dùng thư mục làm việc ngắn riêng theo checkout trong `%TEMP%` để tránh lỗi đường dẫn dài của phụ thuộc.
-- Windows qua Ruff, 21 test offline và 6 test Qt/FFmpeg/Gradio. Báo cáo JUnit nằm ở `.build/local-ci/interface-tests.xml`. Bộ cài 0.1.2 build thành công ở `release/windows-x64/` với SHA-256 `fc07132caac2d124721f841cb472841804c83f9c60d5760178decd93e58c8a3f`. Bản portable đã khởi tạo phiên âm thanh khi chạy offscreen.
-- Đã kiểm tra cấu hình workflow, chuyển tiếp đường dẫn vào recipe và cú pháp Bash cho macOS. Kết quả build `.app` vẫn cần máy Apple Silicon hoặc runner macOS arm64. [Chạy CI local](DEVELOPMENT.md#chạy-ci-trên-máy-của-bạn)
+- Reproduced 0.1.2 overwriting a WAV during a native dialog check. In 0.1.3 the app confirms replacement of existing Windows files. Export preserves a concurrently created target when replacement has not been authorized.
+- Built locally with existing Python and Inno Setup. All 33 tests passed. The hash-verified installer passed **No**, **Yes**, save-to-new-path, exit and uninstall tests for WAV and MP3. [Acceptance report](WINDOWS_ACCEPTANCE.md)
+- Prepared the 0.1.3 source ZIP including `scripts/ci.py`, checked workflows and ran checks after extraction. Added architecture, memory, storage and tool checks before macOS dependency setup. [macOS build guide](../BUILD_MACOS.md)
+- Verified in-place Windows upgrade from 0.1.2. Both builds synthesized offline with the same cache. WAV, MP3 and cache hashes matched after upgrade and uninstall. [Upgrade results](WINDOWS_ACCEPTANCE.md#in-place-upgrade-from-012)
 
-## 2026-12-16 · Ổn định tạo bài nghe trên Windows 0.1.2
+## 2026-12-16 · Local CI
 
-- Ghi WAV theo lượt thoại vào tệp tạm và chỉ công bố sau khi toàn bộ lời thoại đã tổng hợp thành công. Khi có lỗi ở lượt sau, dọn tệp tạm và giữ bản WAV đã tạo trước đó.
-- Phân biệt lỗi tải mô hình với lỗi tải một giọng. Thông báo tiếng Việt nhận diện giọng và hướng dẫn tạo lại bằng giọng đã có trong cache. Chi tiết gốc vẫn được ghi trong log.
-- Với bài đo giả lập 60 lượt và khoảng 20 phút âm thanh, đỉnh cấp phát Python đo bằng `tracemalloc` giảm từ 221,1 MiB xuống 4,2 MiB. Hai WAV giả lập có SHA-256 giống nhau. Kokoro thật tạo được bài nghe khoảng 71 giây từ cùng kịch bản 213 từ.
-- Bộ cài 0.1.2 đã qua tình huống thiếu giọng Bella, bảo toàn WAV cũ, tạo lại offline, thay đúng nội dung ở tệp đích và gỡ bản cài thử trên máy thật. [Báo cáo nghiệm thu](WINDOWS_ACCEPTANCE.md)
-- Chuẩn bị gói nguồn 0.1.2 để nhập vào repo GitHub riêng tư và chạy workflow macOS arm64. Gói gồm mã nguồn, cấu hình, kiểm thử và tài liệu dự án. [Hướng dẫn build macOS](../BUILD_MACOS.md)
+- Added `scripts/ci.py` with `check`, `interfaces` and `build` jobs shared with GitHub workflows. On Windows it uses a short checkout-specific directory under `%TEMP%` to avoid dependency path-length issues.
+- Windows passed Ruff, 21 offline tests and six Qt/FFmpeg/Gradio tests. JUnit is at `.build/local-ci/interface-tests.xml`. The 0.1.2 installer built in `release/windows-x64/` with SHA-256 `fc07132caac2d124721f841cb472841804c83f9c60d5760178decd93e58c8a3f`. The portable build initialized an audio session offscreen.
+- Checked workflow configuration, build path handling and macOS Bash syntax. Building the `.app` still required an Apple Silicon Mac or macOS arm64 runner. [Run CI locally](DEVELOPMENT.md#run-ci-locally)
 
-## 2026-12-16 · Sửa thanh tua Windows 0.1.1 và chuẩn bị macOS
+## 2026-12-16 · Windows 0.1.2 synthesis reliability
 
-- Tái hiện phím End di chuyển thanh trượt mà trình phát giữ nguyên vị trí. Đồng bộ thanh trượt và vị trí phát theo hai hướng, chặn phản hồi tín hiệu từ các cập nhật do trình phát phát sinh. Thêm bài Qt dùng WAV thật để bắt lỗi hồi quy bàn phím.
-- Build ứng viên Windows x64 0.1.1. Trên bản đã cài, tạo offline với 1, 3 và 4 vai, xác nhận phát tiếp sau khi tua, tạm dừng và dừng về đầu. [Báo cáo nghiệm thu](WINDOWS_ACCEPTANCE.md)
-- Kiểm tra phần cứng máy Windows và thành phần chạy VM cài sẵn. Dùng máy thật cho đợt nghiệm thu này vì hiện thiếu hypervisor hoạt động.
-- Dùng cùng cấu hình PyInstaller để khai báo bundle macOS arm64. Thêm recipe, ràng buộc phụ thuộc và workflow thủ công. Đã kiểm tra cú pháp, nhánh cấu hình và metadata wheel. [Hướng dẫn build macOS](../BUILD_MACOS.md)
+- Wrote WAV incrementally by dialogue turn to a temporary file and published after all turns passed. Removed the partial file on later failure and preserved the previous WAV.
+- Distinguished model download failures from voice download failures. The Vietnamese message identified the missing voice and explained retrying with a cached voice. Original details remained in the log.
+- Peak Python allocations for a simulated 60-turn, roughly 20-minute dialogue fell from 221.1 MiB to 4.2 MiB under `tracemalloc` with identical WAV checksums. Kokoro synthesized about 71 seconds of audio from the same 213-word script.
+- The 0.1.2 installer handled missing Bella, preserved the prior WAV, allowed an offline retry, replaced the destination with the expected audio and uninstalled on the physical host. [Acceptance report](WINDOWS_ACCEPTANCE.md)
+- Prepared the 0.1.2 source, configuration, tests and project docs for private GitHub import and the macOS arm64 workflow. [macOS build guide](../BUILD_MACOS.md)
 
-## 2026-12-16 · Bộ cài Windows x64 0.1.0
+## 2026-12-16 · Windows 0.1.1 seeking fix and macOS preparation
 
-- Dùng Inno Setup 6.7.4 portable và venv Python mới để build bộ cài từ mã nguồn hiện tại. Tham số `-ReleaseRoot` ghi sản phẩm vào thư mục nghiệm thu riêng.
-- Xác nhận người dùng thường có thể cài và gỡ, tạo âm thanh từ cache trống và chạy lại offline, xuất WAV 24 kHz và MP3 qua hộp thoại Windows vào đường dẫn Unicode. Cài lại, chạy offline và dọn lần cuối đều đạt. [Báo cáo nghiệm thu](WINDOWS_ACCEPTANCE.md)
-- Mốc tiếp theo là lặp lại nghiệm thu trên Windows sạch trước khi chuyển sang Apple Silicon.
+- Reproduced End moving the slider without updating playback. Synchronized the slider and playhead in both directions while blocking signal feedback from player updates. Added a Qt keyboard regression with a real WAV.
+- Built Windows x64 0.1.1. The installed app synthesized one, three and four speakers offline and passed playback after seeking, pause and stop at the start. [Acceptance report](WINDOWS_ACCEPTANCE.md)
+- Reviewed Windows host resources and installed VM components. The host lacked a usable hypervisor at the time, so acceptance used physical Windows.
+- Used the shared PyInstaller configuration to define a macOS arm64 bundle and added the build recipe, dependency constraints and manual workflow. Checked shell syntax, configuration branches and wheel metadata. [macOS build guide](../BUILD_MACOS.md)
 
-## 2026-12-16 · Chuẩn hóa bản nguồn 0.1.0
+## 2026-12-16 · Windows x64 0.1.0 installer
 
-- Bản giải nén chứa hai giao diện, bộ cài Windows và sản phẩm build. Hash của bộ cài cũ khớp báo cáo đi kèm. Môi trường `.venv` đi kèm trỏ đến Python trên máy khác. Xem [audit](AUDIT.md) cho phát hiện ban đầu.
-- Tổ chức lại thành một package Python. Desktop là điểm vào chính, Gradio dùng cùng dịch vụ tạo audio. Phần nền tảng, model và tiến trình FFmpeg nằm ở lớp runtime.
-- Đổi luồng xuất Desktop sang ghi file tạm trước khi thay thế đích. Dọn phiên lỗi theo khả năng và ghi log khi có file đang bị giữ.
-- Bộ test gốc chạy được 14 bài offline. Sau khi chuyển package, cả 20 bài offline, 5 bài Qt/FFmpeg và Gradio, và 2 bài Kokoro/eSpeak thật qua trên Windows. Lặp lại hai bài Kokoro với `HF_HUB_OFFLINE=1` đạt. Đường dẫn môi trường lồng sâu gây lỗi mở file trong Transformers, giải quyết bằng venv tại đường dẫn ngắn.
-- Build được wheel và bản portable PyInstaller Windows x64. Qua UI Automation, bản portable tạo WAV khoảng 5 giây từ hội thoại mặc định với mạng Hugging Face bị tắt. Phải tải sẵn cả Heart và Bella vào cache. Máy kiểm thử thiếu Inno Setup. Mốc kế tiếp là tạo bộ cài và nghiệm thu trên Windows sạch.
-- Kiểm tra cú pháp PowerShell, YAML workflow, quyền chỉ đọc và liên kết tài liệu tại máy. Chạy mô phỏng Actions Summary thành công. Bản giải nén chưa có phiên GitHub Actions để chạy workflow trên runner.
+- Built the current source using portable Inno Setup 6.7.4 and a fresh Python venv. `-ReleaseRoot` routed builds to a separate acceptance directory.
+- Verified regular-user install and uninstall, first synthesis from empty cache, offline reuse and 24 kHz WAV/MP3 exports through Windows dialogs to Unicode paths. Reinstallation, offline synthesis and final removal also passed. [Acceptance report](WINDOWS_ACCEPTANCE.md)
+- The next milestone was a clean Windows test before Apple Silicon verification.
+
+## 2026-12-16 · 0.1.0 source structure
+
+- The extracted snapshot included two interfaces, a Windows installer and build output. The legacy installer hash matched its accompanying record. The bundled `.venv` referenced Python on a different machine. [Initial audit](AUDIT.md)
+- Organized the code into one Python package with Desktop as the main entry and Gradio using the shared synthesis service. Platform handling, model loading and FFmpeg processes live in runtime.
+- Desktop now stages exports before publishing to the destination. It attempts to clean failed sessions and logs cases where files are held open.
+- The original suite passed 14 offline tests. After restructuring, Windows passed 20 offline, five Qt/FFmpeg and Gradio, and two real Kokoro/eSpeak tests. The integrations passed again with `HF_HUB_OFFLINE=1`. A short-path venv resolved Transformers failures caused by long paths.
+- Built the wheel and a PyInstaller Windows x64 portable app. UI Automation verified a five-second WAV from the default dialogue in Hub offline mode with Heart and Bella preloaded. The test host lacked Inno Setup at this stage. The next milestone was a clean-Windows installer.
+- Checked PowerShell and workflow YAML syntax, read-only permissions and documentation links locally. A simulated Actions job summary passed. The extracted snapshot did not have a GitHub Actions session to run workflows on a runner.

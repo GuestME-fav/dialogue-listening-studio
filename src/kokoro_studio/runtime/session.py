@@ -114,7 +114,7 @@ class AudioSession:
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         manager_lock = _acquire_lock(self.root / _MANAGER_LOCK_NAME, blocking=True)
         if manager_lock is None:
-            raise RuntimeError('Không thể khóa thư mục quản lý âm thanh tạm.')
+            raise RuntimeError('Could not lock the temporary audio directory.')
         try:
             _cleanup_stale_locked(self.root)
             self.path = self.root / f'session-{os.getpid()}-{uuid.uuid4().hex}'
@@ -124,7 +124,7 @@ class AudioSession:
                 (self.path / _LOCK_NAME).unlink(missing_ok=True)
                 self.path.rmdir()
                 raise RuntimeError(
-                    'Không thể khóa thư mục âm thanh tạm của phiên ứng dụng.'
+                    'Could not lock the temporary audio directory for this session.'
                 )
         finally:
             _release_lock(manager_lock)
@@ -135,7 +135,7 @@ class AudioSession:
             return
         manager_lock = _acquire_lock(self.root / _MANAGER_LOCK_NAME, blocking=True)
         if manager_lock is None:
-            raise RuntimeError('Không thể khóa thư mục quản lý âm thanh tạm.')
+            raise RuntimeError('Could not lock the temporary audio directory.')
         try:
             if not self._closed:
                 self._closed = True

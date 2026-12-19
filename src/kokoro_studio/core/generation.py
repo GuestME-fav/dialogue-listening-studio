@@ -32,17 +32,17 @@ def generate_audio(
     allow_unlabeled: bool = True,
 ) -> GeneratedAudio:
     if not math.isfinite(speed) or not 0.7 <= speed <= 1.2:
-        raise ValueError('Tốc độ không hợp lệ.')
+        raise ValueError('Invalid speech speed.')
     if not math.isfinite(pause) or not 0 <= pause <= 3:
-        raise ValueError('Khoảng nghỉ không hợp lệ.')
+        raise ValueError('Invalid pause duration.')
     pairs = [(n.strip(), v) for n, v in assignments if n.strip()]
     if not 1 <= len(pairs) <= 4 or len(dict(pairs)) != len(pairs):
-        raise ValueError('Cần 1–4 tên nhân vật khác nhau.')
+        raise ValueError('Enter one to four distinct speaker names.')
     if any(voice not in VOICES for _, voice in pairs):
-        raise ValueError('Có giọng đọc không được hỗ trợ.')
+        raise ValueError('An unsupported voice was selected.')
     voices = {name: VOICES[voice] for name, voice in pairs}
     if not text.strip():
-        raise ValueError('Hãy nhập văn bản.')
+        raise ValueError('Enter some text.')
     if allow_unlabeled and len(pairs) == 1 and not has_speaker_label(text, pairs[0][0]):
         turns = [Turn(pairs[0][0], text.strip())]
     else:
@@ -57,7 +57,7 @@ def generate_audio(
                 engine(turn.text, voices[turn.speaker], speed), dtype=np.float32
             )
             if clip.ndim != 1 or not clip.size or not np.isfinite(clip).all():
-                raise RuntimeError(f'Âm thanh không hợp lệ ở lượt {index + 1}.')
+                raise RuntimeError(f'Turn {index + 1} produced invalid audio.')
             yield clip
 
     path, frames = export_turns(synthesize_turns(), pause, Path(output_dir))

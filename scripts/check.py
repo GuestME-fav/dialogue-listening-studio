@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE_PATHS = ('src', 'tests', 'scripts', 'desktop.py', 'app.py')
 CHECKPOINT_LABELS = (
     '# Checkpoint',
-    'Đã làm · ',
-    'Kết quả · ',
-    'Tiếp theo · ',
+    'Completed · ',
+    'Results · ',
+    'Next · ',
     'Goal · ',
-    'Lịch sử · ',
+    'History · ',
 )
 
 
@@ -31,7 +31,7 @@ def check_checkpoint() -> bool:
         ):
             return True
     print(
-        'CHECKPOINT.md phải có đủ sáu dòng đầu theo hướng dẫn trong AGENTS.md.',
+        'CHECKPOINT.md must start with the six lines defined in AGENTS.md.',
         flush=True,
     )
     return False

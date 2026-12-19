@@ -1,38 +1,38 @@
-# Lộ trình phát hành
+# Release guide
 
-Mỗi đợt bàn giao gom các thay đổi đã nghiệm thu vào một phiên bản. Các lần build thử trong cùng đợt dùng thư mục riêng và ghi SHA-256 để đối chiếu. Gói bàn giao chốt chứa bộ cài, mã nguồn cùng phiên bản, kết quả kiểm tra và notices tương ứng.
+Each handoff groups accepted changes into a version. Keep trial builds in separate directories with their SHA-256 records. A completed handoff contains the installer, its matching source, verification results, and applicable notices.
 
-## Windows trước
+## Windows first
 
-- Build lại từ nguồn sạch trên Windows x64. Lưu báo cáo kiểm thử, bản ghi phụ thuộc và SHA-256 cùng sản phẩm.
-- Nghiệm thu bằng tài khoản Windows thường theo [BUILD_DESKTOP.md](../BUILD_DESKTOP.md), gồm tải mới, chạy offline, lưu WAV/MP3, ghi đè, thoát khi chạy tác vụ, gỡ và cài lại.
-- Chủ dự án quyết định cách phân phối và ký bộ cài Windows.
-- Xem [các ứng viên Windows và kết quả nghiệm thu cục bộ](WINDOWS_ACCEPTANCE.md).
+- Rebuild from a clean source tree on Windows x64. Keep test results, the dependency record, and SHA-256 alongside the build.
+- Follow [BUILD_DESKTOP.md](../BUILD_DESKTOP.md) under a standard Windows account. Test first-use downloads, offline use, WAV and MP3 export, overwrite behavior, closing during a task, uninstalling, and reinstalling.
+- The project owner decides how to distribute and sign the Windows installer.
+- See [Windows candidates and local acceptance results](WINDOWS_ACCEPTANCE.md).
 
-Gói bàn giao `release/handoff-0.1.5/KokoroListeningStudio-0.1.5-Windows-x64.zip` có SHA-256 `8dbdbbf9555c73616882b1a4a03f27f78e32cf03b794e45c43fd2f7d3ac535c3`. Hồ sơ nghiệm thu và tham chiếu nguồn bổ sung sau bàn giao được cập nhật trong repo. [Nghiệm thu lần dùng đầu](WINDOWS_ACCEPTANCE.md#lần-sử-dụng-đầu-với-cache-trống) · [Tham chiếu nguồn Qt Multimedia và eSpeak](WINDOWS_NOTICES.md#tham-chiếu-mã-nguồn-theo-phiên-bản)
+The handoff at `release/handoff-0.1.5/KokoroListeningStudio-0.1.5-Windows-x64.zip` has SHA-256 `8dbdbbf9555c73616882b1a4a03f27f78e32cf03b794e45c43fd2f7d3ac535c3`. The repository records additional acceptance evidence and source references collected after handoff. [First use with an empty cache](WINDOWS_ACCEPTANCE.md#first-use-with-an-empty-cache) · [Qt Multimedia and eSpeak source references](WINDOWS_NOTICES.md#version-specific-source-references)
 
-## Chuẩn bị GitHub mã nguồn mở
+## Open-source publication on GitHub
 
-Tên công khai của ứng dụng là Dialogue Listening Studio. Đích đã xác nhận là `GuestME-fav/kokoro-listening-studio`. README ghi công Kokoro-82M trong phần mô hình và dùng thương hiệu DLS cho phần mềm.
+The application is named Dialogue Listening Studio. The public repository is `GuestME-fav/kokoro-listening-studio`. The README credits Kokoro-82M as the model. [Windows portable preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview)
 
-- Mã của dự án dùng [MIT](../LICENSE). Công bố [chính sách dữ liệu](PRIVACY.md), [tham chiếu phụ thuộc](PUBLIC_DEPENDENCIES.md) và [chính sách ký số](SIGNING_WINDOWS.md) cạnh hướng dẫn sử dụng.
-- Dùng `python scripts/ci.py source-release --release-root release/source` để tạo ZIP mã nguồn với danh sách tệp được phép. Kiểm tra SHA-256 bên cạnh ZIP và bản kê `SOURCE-MANIFEST.sha256` bên trong. Lần công khai đầu tiên dùng cây mã nguồn đã kiểm tra, đưa thư mục `.tools`, `release`, caches, hiện vật test và dữ liệu người dùng ra ngoài repo công khai.
-- Dùng [kiểm kê Windows 0.1.3](WINDOWS_COMPONENTS.md) làm mốc và [hồ sơ notices của ứng viên Windows x64](WINDOWS_NOTICES.md) để hoàn thiện gói cuối. Kiểm tra `ThirdPartyNotices` cạnh EXE sau khi cài, đối chiếu SHA-256 và chốt các mục nguồn tương ứng còn mở. Giữ thông báo model và voice theo đúng cách phân phối.
-- Ứng viên phân phối Windows dùng [eSpeak build từ nguồn](../BUILD_DESKTOP.md#build-espeak-ng-từ-nguồn-cho-ứng-viên-phân-phối). Tạo kiểm kê JSON bằng `scripts/inventory_windows.py` cho đúng ZIP gửi ký và tạo lại trên ZIP đã ký. Công bố bản kê, SHA-256 và tham chiếu nguồn với bản phát hành sau nghiệm thu.
-- Tạo repo từ thư mục có `pyproject.toml`. Dùng bước kiểm tra dung lượng và danh sách tệp bên dưới trước khi nhập mã nguồn hoặc đính kèm bộ cài.
-- Ghi hướng dẫn báo lỗi, cách chạy test và cấu hình hỗ trợ. CI local là đường chạy chính. Workflow `Windows portable QA` chỉ tạo bản kiểm thử.
+- The project code uses the [MIT License](../LICENSE). Publish the [privacy policy](PRIVACY.md), [dependency references](PUBLIC_DEPENDENCIES.md), and [signing policy](SIGNING_WINDOWS.md) alongside the user guide.
+- Run `python scripts/ci.py source-release --release-root release/source` to build a source ZIP from the explicit allowlist. Verify the accompanying SHA-256 and the internal `SOURCE-MANIFEST.sha256`. Keep `.tools`, `release`, caches, QA artifacts, and user files outside the public repository.
+- Use the [Windows 0.1.3 inventory](WINDOWS_COMPONENTS.md) as a baseline and the [Windows x64 notices](WINDOWS_NOTICES.md) to check the current build. Inspect `ThirdPartyNotices` beside the installed EXE, verify SHA-256, and resolve outstanding corresponding-source items. Preserve model and voice notices for the chosen distribution method.
+- Distribution candidates use [source-built eSpeak](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution). Generate a JSON inventory with `scripts/inventory_windows.py` for the exact ZIP submitted for signing. Regenerate it from the signed ZIP. Publish the inventory, SHA-256, and source references with the accepted release.
+- Use the directory containing `pyproject.toml` as the repository root. Check the file list and sizes before importing source or attaching an installer.
+- Document how to report issues, run tests, and identify a supported configuration. Local CI is the main build path. The `Windows portable QA` workflow produces test artifacts.
 
-### Dung lượng repo và tệp phát hành
+### Repository and release file sizes
 
-- **Mã nguồn trong Git.** Dùng danh sách tệp của ZIP nguồn và đối chiếu bằng `git status --short --untracked-files=all` cùng `git diff --cached --stat`. Giữ bộ cài, bản nén, backup, môi trường ảo, cache, trọng số và dữ liệu người dùng ở ngoài Git. GitHub chặn tệp Git thông thường lớn hơn 100 MiB. Dung lượng mã nguồn hiện tại không cần Git LFS. [Giới hạn tệp GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
-- **Tệp tải cho người dùng.** Ứng viên QA 0.1.6 với eSpeak build tái lập có ZIP portable khoảng 139,5 MiB. Chuẩn bị gói nguồn upstream riêng cho người cần kiểm tra hoặc dựng lại thư viện. Đính kèm bản đã ký và đã kiểm thử vào GitHub Releases, ghi SHA-256 và dẫn tới tag mã nguồn cùng phiên bản. Giới hạn mỗi tệp Release là dưới 2 GiB. [Nghiệm thu DLS 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập) · [Giới hạn tệp GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas)
+- **Source in Git.** Review the source ZIP allowlist and inspect `git status --short --untracked-files=all` and `git diff --cached --stat`. Keep installers, archives, backups, virtual environments, caches, model weights, and user data outside Git. GitHub blocks ordinary Git files larger than 100 MiB. The source tree fits without Git LFS. [GitHub file size limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
+- **User downloads.** The 0.1.6 QA build with reproducible eSpeak has a portable ZIP of approximately 139.5 MiB. Package upstream sources separately for people who want to inspect or rebuild dependencies. Publish the tested, signed artifact on GitHub Releases with its SHA-256 and matching source tag. Each release asset must be under 2 GiB. [Windows 0.1.6 acceptance](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-a-reproducible-espeak-build) · [GitHub Releases limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas)
 
-### Công cụ và chi phí
+### Tools and costs
 
-Tổng hợp âm thanh bằng CPU cục bộ. Model và giọng Kokoro tải công khai, không cần tài khoản, token hay dịch vụ suy luận trả phí. Build và test chạy bằng `scripts/ci.py` trên máy hiện tại. [Model Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+Synthesis runs on the local CPU. The Kokoro model and voices are public downloads and require no account, token, or paid inference service. Run builds and tests locally with `scripts/ci.py`. [Kokoro-82M model](https://huggingface.co/hexgrad/Kokoro-82M)
 
-PyInstaller tạo bản portable Windows mặc định và là đường build được chuẩn bị cho [ký số miễn phí dành cho mã nguồn mở](SIGNING_WINDOWS.md). Công thức Inno Setup tùy chọn phục vụ kiểm thử bộ cài Windows. Đối chiếu điều kiện thương mại của phiên bản trình biên dịch trước khi chọn dùng để phân phối. Build thử macOS dùng chữ ký ad hoc. Developer ID và notarization thuộc quy trình phân phối riêng của Apple. [Điều kiện Inno Setup](https://jrsoftware.org/inno-setup/order) · [Apple Developer Program](https://developer.apple.com/programs/)
+PyInstaller builds the default Windows portable package, which is the target for [free open-source signing](SIGNING_WINDOWS.md). Inno Setup is optional for installer testing. Check the applicable compiler version's commercial terms before using it for distribution. macOS QA builds use ad hoc signing. Apple handles Developer ID signing and notarization through its distribution program. [Inno Setup terms](https://jrsoftware.org/inno-setup/order) · [Apple Developer Program](https://developer.apple.com/programs/)
 
-## macOS sau
+## macOS later
 
-Tạo ứng viên arm64 trên máy Apple Silicon hoặc runner macOS theo [hướng dẫn build macOS](../BUILD_MACOS.md). Nghiệm thu ở mức CPU trước. Chốt macOS tối thiểu, ký và notarization sau khi kiểm thử nền tảng.
+Build an arm64 candidate on Apple silicon or a macOS runner using the [macOS build instructions](../BUILD_MACOS.md). Verify CPU inference first. Establish the minimum macOS version, signing, and notarization after platform testing.

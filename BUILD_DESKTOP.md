@@ -1,46 +1,46 @@
-# Build và nghiệm thu Windows x64
+# Build and verify Windows x64
 
-Từ checkout hoặc bản giải nén có `pyproject.toml`, dùng Windows x64 và Python 3.11 x64. Cần Internet để tải phụ thuộc và đủ dung lượng cho môi trường cùng bản portable. Dùng đường dẫn checkout ngắn nếu thư viện native vượt giới hạn đường dẫn Windows.
+Start from a checkout or extracted source archive containing `pyproject.toml`. Use Windows x64 and Python 3.11 x64. You need internet access to install dependencies and disk space for the build environment and portable package. Use a short checkout path if native libraries exceed Windows path limits.
 
 ```powershell
 py -3.11 scripts/ci.py build
 ```
 
-Dùng `python` thay `py -3.11` nếu Python 3.11 x64 đã có trong PATH. Lệnh này cũng là điểm vào của workflow **Windows portable QA**. Nó gọi [recipe PowerShell](packaging/build_windows.ps1), cài ONNX Runtime CPU và các gói theo `requirements-lock-windows.txt`, chạy kiểm tra offline và Qt/FFmpeg rồi tạo bản portable bằng PyInstaller. `validated-environment.txt` ghi các gói thực tế đã dùng.
+Use `python` in place of `py -3.11` if Python 3.11 x64 is already on PATH. This is also the entry point for the **Windows portable QA** workflow. It calls the [PowerShell recipe](packaging/build_windows.ps1), installs ONNX Runtime CPU and the dependencies constrained by `requirements-lock-windows.txt`, runs offline and Qt/FFmpeg tests, and creates the portable package with PyInstaller. `validated-environment.txt` records the installed dependencies.
 
-CI local đặt venv và tệp trung gian trong `%TEMP%\kokoro-ci-<mã-checkout>\windows\` để giữ đường dẫn ngắn. Dùng `--build-root` để chọn thư mục khác có quyền ghi. `--portable-only` ghi rõ chế độ mặc định. Để tái hiện bộ cài nội bộ cũ bằng công cụ đã được cấp quyền, truyền `--inno-setup-compiler "C:\path\ISCC.exe"` và dùng `--release-root release\windows-x64-qa` để tách đầu ra.
+Local CI puts the venv and temporary build files under `%TEMP%\kokoro-ci-<checkout-id>\windows\` to keep paths short. Use `--build-root` to select another writable directory. `--portable-only` makes the default mode explicit. To reproduce the historical QA installer with an authorized compiler, pass `--inno-setup-compiler "C:\path\ISCC.exe"` and put the result in a separate directory with `--release-root release\windows-x64-qa`.
 
-Nếu đã có wheel mô hình spaCy tiếng Anh trên máy, truyền `--model-wheel <đường-dẫn-wheel>`. CI đối chiếu tên tệp và SHA-256 trong `requirements-model-en.txt` trước khi cài. Có thể dùng `PIP_NO_INDEX=1` và `PIP_FIND_LINKS` với thư mục đã chứa đủ wheel cho phần phụ thuộc còn lại.
+If you have the English spaCy model wheel locally, pass `--model-wheel <wheel-path>`. CI verifies the filename and SHA-256 from `requirements-model-en.txt` before installation. Use `PIP_NO_INDEX=1` and `PIP_FIND_LINKS` with a directory that contains wheels for the remaining dependencies.
 
-| Đầu ra mặc định | Mục đích |
+| Default output | Purpose |
 | --- | --- |
-| `dist\KokoroListeningStudio\` trong thư mục build | Bản portable gồm EXE và thư mục thư viện. Copy cả thư mục để thử trên máy khác. |
-| `dist\KokoroListeningStudio\ThirdPartyNotices\` | Giấy phép và ghi công đã đối chiếu. Bộ cài chép thư mục này cạnh EXE trong thư mục ứng dụng. |
-| `release\windows-x64\KokoroListeningStudio-Setup.exe` | Bộ cài tạo bằng Inno Setup. Build bộ cài thành công sẽ thay sản phẩm cùng tên. |
-| `release\windows-x64\SHA256.txt` và `release\windows-x64\validated-environment.txt` | Hash và bản ghi phụ thuộc của bộ cài mới. |
+| `dist\KokoroListeningStudio\` under the build root | Portable app with the EXE and libraries. Copy the entire folder to test it on another machine. |
+| `dist\KokoroListeningStudio\ThirdPartyNotices\` | Reviewed licenses and attributions. The installer copies this folder beside the EXE. |
+| `release\windows-x64\KokoroListeningStudio-Setup.exe` | Inno Setup installer. A successful installer build replaces the file with the same name. |
+| `release\windows-x64\SHA256.txt` and `release\windows-x64\validated-environment.txt` | Checksum and dependency record for the new installer. |
 
-Khi gọi trực tiếp `packaging/build_windows.ps1`, chế độ tạo bộ cài nội bộ dùng thư mục `release\` nếu bạn cung cấp trình biên dịch mà bỏ qua thư mục đầu ra. Workflow **Windows portable QA** chạy thủ công và tạo hiện vật kiểm thử. Xem thêm [CI chạy local](docs/DEVELOPMENT.md#chạy-ci-trên-máy-của-bạn).
+When invoking `packaging/build_windows.ps1` directly with a compiler, the internal installer build defaults to `release\` if no output directory is specified. The manually triggered **Windows portable QA** workflow produces a test artifact. [Run CI locally](docs/DEVELOPMENT.md#run-ci-locally)
 
-Xem [báo cáo nghiệm thu Windows x64](docs/WINDOWS_ACCEPTANCE.md) để biết bộ cài nào đã được kiểm thử và các bước còn lại trên máy sạch.
+See [Windows x64 acceptance](docs/WINDOWS_ACCEPTANCE.md) for the exact installers tested and outstanding clean-machine checks.
 
-## Thông báo giấy phép đi kèm
+## Bundled license notices
 
-Build chép giấy phép và hồ sơ đã đối chiếu vào `ThirdPartyNotices`. Với Qt 6.12.1, build kiểm tra SHA-256 của đúng tập DLL và binding đã rà trong `Qt/PROVENANCE.json`. Bản portable dùng Qt Media Foundation để nghe WAV. MP3 cần FFmpeg có `libmp3lame` trên PATH. Recipe kiểm tra backend Windows và loại các bản sao thư viện media đã bỏ. Khi đổi phiên bản wheel Windows, đối chiếu lại nhị phân, mã nguồn và thông báo đi kèm. [Hồ sơ notices Windows](docs/WINDOWS_NOTICES.md)
+The build copies reviewed licenses and records to `ThirdPartyNotices`. For Qt 6.12.1 it checks SHA-256 for the exact DLL and binding set listed in `Qt/PROVENANCE.json`. The portable app uses Qt's Windows Media Foundation backend for WAV playback. MP3 export needs FFmpeg with `libmp3lame` on PATH. The recipe checks that the Windows backend is present and excludes the unused media libraries. When updating Windows wheels, verify their binaries, sources, and notices again. [Windows notices](docs/WINDOWS_NOTICES.md)
 
-Recipe dùng wheel NumPy 2.4.6 Windows x64 có SHA-256 ghim. Nó đổi tên thư viện Visual C++ được tham chiếu trong hai tệp NumPy sang tên hệ thống, loại bản sao DLL trong wheel và giữ nguyên OpenBLAS cùng giấy phép. `ThirdPartyNotices/NumPy/BUILD-INFO.json` ghi lại các tệp đã xác minh. [Hồ sơ NumPy](packaging/windows-notices/NumPy/SOURCES.md)
+The recipe uses a NumPy 2.4.6 Windows x64 wheel with a pinned SHA-256. It changes the Visual C++ library references in two NumPy files to the system DLL name and removes the private DLL. OpenBLAS and the licenses are preserved. `ThirdPartyNotices/NumPy/BUILD-INFO.json` records the verified files. [NumPy provenance](packaging/windows-notices/NumPy/SOURCES.md)
 
-### Build eSpeak NG từ nguồn cho ứng viên phân phối
+### Build eSpeak NG from source for distribution
 
-Chuẩn bị gói nguồn eSpeak NG 1.52.0 và bộ công cụ đã kiểm tra. Lần nghiệm thu dùng CMake 3.31.8, Ninja 1.13.2 và MSYS2 UCRT64 GCC/G++ 16.2.0-7. Thay các đường dẫn mẫu bằng vị trí bộ công cụ và chọn một thư mục đầu ra mới. Script xác minh gói nguồn tar.gz và build offline. [Gói tar.gz eSpeak NG 1.52.0](https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/refs/tags/1.52.0) · [Hồ sơ thư viện liên kết tĩnh](packaging/windows-notices/eSpeak-NG/MinGW/SOURCES.md)
+Obtain the eSpeak NG 1.52.0 source archive and reviewed toolchain. The accepted build used CMake 3.31.8, Ninja 1.13.2, and MSYS2 UCRT64 GCC/G++ 16.2.0-7. Replace the sample paths with the tool locations on your machine and use a fresh output directory. The script verifies the source tarball and builds offline. [eSpeak NG 1.52.0 archive](https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/refs/tags/1.52.0) · [Statically linked library sources](packaging/windows-notices/eSpeak-NG/MinGW/SOURCES.md)
 
 ```powershell
 py -3.11 scripts/build_espeak_windows.py .\espeak-ng-1.52.0.tar.gz .\.build\espeak-qa --cmake C:\tools\cmake\bin\cmake.exe --ninja C:\tools\ninja.exe --gcc C:\msys64\ucrt64\bin\gcc.exe --gxx C:\msys64\ucrt64\bin\g++.exe
 py -3.11 scripts/ci.py build --portable-only --espeak-payload .\.build\espeak-qa\payload
 ```
 
-PyInstaller dùng DLL và dữ liệu ngữ âm từ payload sau khi đối chiếu SHA-256. Recipe giữ thứ tự nhóm quy tắc trong nguồn khi tên nhóm trùng nhau, để kết quả build từ điển không phụ thuộc địa chỉ bộ nhớ. Bản portable chép hồ sơ sang `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json`. Giữ log build và các đầu vào mã nguồn cùng hồ sơ phân phối.
+PyInstaller takes the DLL and phoneme data from the payload after verifying SHA-256. The build preserves source order for rule groups with the same name so dictionary output does not depend on memory addresses. The portable package includes provenance at `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json`. Keep the build log and source inputs with the distribution records.
 
-Với `--build-root .\.build\windows-signing`, đóng gói thư mục portable đã build bằng lệnh sau. Kết quả gồm ZIP để gửi ký, kiểm kê và SHA-256. Kiểm kê lại đúng ZIP trả về từ SignPath vì SHA-256 của EXE thay đổi sau ký. [Cấu hình ký số](docs/SIGNING_WINDOWS.md)
+If the build used `--build-root .\.build\windows-signing`, run the following command to produce the signing ZIP, inventory, and SHA-256. Regenerate the inventory from the exact ZIP that SignPath returns because signing changes the EXE's SHA-256. [Signing configuration](docs/SIGNING_WINDOWS.md)
 
 ```powershell
 py -3.11 scripts/ci.py windows-signing-input .\.build\windows-signing\dist\KokoroListeningStudio --release-root .\release\signing-input
@@ -51,33 +51,33 @@ $sha = (Get-FileHash .\KokoroListeningStudio-portable.zip -Algorithm SHA256).Has
 py -3.11 scripts/inventory_windows.py .\KokoroListeningStudio-portable.zip $sha .\KokoroListeningStudio-inventory.json
 ```
 
-## Visual C++ Runtime trên máy đích
+## Visual C++ Runtime on the target machine
 
-Các thư viện native cần Microsoft Visual C++ v14 Redistributable x64. Recipe Windows lấy danh sách DLL dùng chung từ `packaging/windows-system-crt.txt`. PyInstaller bỏ các tên này khỏi bản portable và Setup kiểm tra từng tệp trong thư mục hệ thống 64 bit. Khi thiếu, bộ cài dừng và hỏi có mở bản tải chính thức của Microsoft không. Windows có thể yêu cầu quyền quản trị khi cài runtime dùng chung. Dialogue Listening Studio cài theo tài khoản người dùng. [Microsoft Visual C++ v14 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
+Native libraries require the Microsoft Visual C++ v14 Redistributable x64. The Windows recipe reads the shared DLL list from `packaging/windows-system-crt.txt`. PyInstaller excludes those DLLs from the portable package, and Setup checks for each file in the 64-bit system directory. If the runtime is missing, Setup stops and offers to open Microsoft's download page. Windows may require administrator approval to install the shared runtime. Dialogue Listening Studio installs for the current user. [Microsoft Visual C++ v14 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
 
-Với cài đặt tự động, dùng `/VERYSILENT /SP- /NORESTART /LOG="C:\path\kokoro-install.log"`. Nếu thiếu runtime, Setup thoát mã 1 và ghi từng tên DLL còn thiếu cùng link Microsoft vào log. Chuẩn bị runtime x64 trước khi chạy lại bộ cài. [Tham số Inno Setup](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm)
+For unattended installation, use `/VERYSILENT /SP- /NORESTART /LOG="C:\path\kokoro-install.log"`. If the runtime is missing, Setup exits with code 1 and logs each missing DLL name and Microsoft's download link. Install the x64 runtime before retrying. [Inno Setup command-line parameters](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm)
 
-## Nghiệm thu bản đóng gói
+## Packaged build acceptance
 
-- Cài bằng tài khoản Windows thông thường trên máy sạch. Mở từ Start menu và xác nhận giao diện Desktop hiện trực tiếp.
-- Đối chiếu từng tệp `ThirdPartyNotices` sau khi cài với bản portable cùng lượt build. Sau khi gỡ, thư mục này biến mất cùng thư mục ứng dụng.
-- Tạo một đoạn không nhãn với một vai và hội thoại 2, 3, 4 vai. Nghe giọng US/UK, thứ tự, khoảng nghỉ và các từ ít gặp. So sánh lần đầu có mạng với lần chạy offline sau khi cache đầy đủ.
-- Phát, tạm dừng, dừng, tua và tạo lại. Thử nhập sai, lỗi tải giọng và đóng khi đang chạy tác vụ. Xác nhận có thông báo và giao diện phục hồi.
-- Lưu WAV và MP3 vào thư mục có tên tiếng Việt. Với tệp đã có, từ chối xác nhận ghi đè một lần và kiểm tra hash của tệp cũ. Sau đó đồng ý và đối chiếu nội dung tệp mới. Thử hủy hộp thoại lưu, mở kết quả bằng trình phát ngoài và kiểm tra tệp sau khi thoát.
-- Sau khi lưu, tạo một bài mới rồi thử tạo với văn bản rỗng. Kiểm tra bản xem trước chuyển sang bài mới sau lần tạo thành công và vẫn mở được sau lần báo lỗi. Đối chiếu SHA-256 của hai tệp đã lưu sau khi đóng ứng dụng.
-- Để thử nâng cấp tại chỗ, cài bản trước bằng tài khoản thử, tạo WAV và MP3 rồi ghi SHA-256. Đóng ứng dụng và chạy bộ cài bản mới dưới cùng tài khoản, vào cùng thư mục cài. Kiểm tra phiên bản trong danh sách ứng dụng cài đặt, mở từ Start menu, tạo lại bài nghe offline bằng cache cũ và đối chiếu SHA-256 của các tệp đã xuất.
-- Từ 0.1.5, quy tắc dọn tệp nâng cấp dựa trên danh sách đường dẫn và SHA-256. Danh sách hiện gồm tệp còn sót từ 0.1.3 và các bản sao CRT có tên chuẩn từ 0.1.5. Build loại khỏi danh sách dọn mọi tệp có trong gói mới. Khi nâng cấp vào đúng thư mục đã đăng ký, Setup xử lý từng tệp khớp sau khi cài xong. Tệp đã sửa và đường dẫn liên kết được giữ lại.
-- Thoát bình thường, kiểm tra dọn phiên âm thanh. Gỡ cài đặt rồi cài lại. Nếu có lỗi, ghi phiên bản Windows và phần log liên quan trong `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
+- Install under a standard Windows account on a clean machine. Open the app from the Start menu and check that the desktop interface opens.
+- Verify each installed file in `ThirdPartyNotices` against the portable package from the same build. After uninstalling, confirm that the notices and application folders have been removed.
+- Generate an unlabeled passage with one speaker and dialogues with two, three, and four speakers. Listen for US and UK pronunciation, turn order, pauses, and uncommon words. Compare first use online with a later offline run using a populated cache.
+- Play, pause, stop, seek, and regenerate. Try invalid input, a failed voice download, and closing during an active task. Verify the message and that the interface recovers.
+- Save WAV and MP3 to a Unicode path. When a file exists, decline the overwrite once and verify its hash. Then confirm replacement and check the new contents. Cancel a save dialog, play the result in an external player, and check the exported files after exit.
+- After saving, generate a new exercise and then try empty input. Verify that the latest successful preview plays and survives the input error. Verify both exported file checksums after exit.
+- To test an in-place upgrade, install the previous version with a test account and export WAV and MP3. Record their SHA-256 hashes. Close the app and run the new installer under the same account, using the same installation directory. Check the installed app version, launch from Start, generate offline using the existing cache, and verify the exported file hashes.
+- Since 0.1.5, upgrade cleanup uses a list of file paths and SHA-256 hashes. The list includes leftovers from 0.1.3 and 0.1.5 copies of canonical CRT DLLs. The build excludes files reinstated in the new package from cleanup. When upgrading the registered installation path, Setup handles matching files after installing. Modified files and links are preserved.
+- Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
-Bản đóng gói chứa runtime Python, thư viện native và mô hình spaCy tiếng Anh. Kokoro tải trọng số và voice vào cache người dùng ở lần dùng đầu. Xem [lộ trình phát hành](docs/RELEASING.md) và [chính sách ký số](docs/SIGNING_WINDOWS.md) trước khi công khai một bản nhị phân.
+The bundle includes the Python runtime, native libraries, and English spaCy model. Kokoro downloads model weights and voices to the user cache on first use. Review the [release guide](docs/RELEASING.md) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
 
-### Thu bằng chứng cho bộ cài 0.1.5 trên Windows sạch
+### Collect evidence for the 0.1.5 installer on clean Windows
 
-Dùng nguyên trạng bộ cài 0.1.5 để ghi kết quả lần đầu. Trên VM Windows sạch đã thử, PyTorch cần `VCRUNTIME140_THREADS.dll` từ Visual C++ v14 Redistributable x64. Ghi bản Windows và phiên bản Redistributable khi thử lại sau khi cài runtime. [Kết quả trên Windows sạch](docs/WINDOWS_ACCEPTANCE.md#trên-máy-ảo-windows-sạch)
+Use the original 0.1.5 installer to record first-use behavior. In the clean Windows VM that was tested, PyTorch required `VCRUNTIME140_THREADS.dll` from the Visual C++ v14 Redistributable x64. Record the Windows and redistributable versions when retrying after installing the runtime. [Clean Windows VM results](docs/WINDOWS_ACCEPTANCE.md#on-a-clean-windows-vm)
 
-Dùng tài khoản Windows thường trong máy thử. Chép bộ cài 0.1.5 và [script thu bằng chứng](scripts/windows_acceptance.ps1) vào cùng thư mục. Chạy các lệnh trong một phiên Windows PowerShell. Nếu chính sách mặc định chặn script, mở phiên riêng bằng `powershell.exe -NoProfile -ExecutionPolicy Bypass` sau khi xác minh nội dung script. Tuỳ chọn này chỉ áp dụng cho phiên đó.
+Use a standard Windows account on the test system. Copy the 0.1.5 installer and [evidence script](scripts/windows_acceptance.ps1) to the same folder. Run the commands in one Windows PowerShell session. If the default policy blocks the script, review it and start a separate session with `powershell.exe -NoProfile -ExecutionPolicy Bypass`. The option applies to that session only.
 
-1. Kiểm tra SHA-256 và tạo cache thử trống trước khi cài. Dùng một thư mục bằng chứng mới cho mỗi lượt.
+1. Verify SHA-256 and create an empty test cache before installing. Use a fresh evidence directory for each run.
 
    ```powershell
    $evidence = Join-Path $env:TEMP ('KLS-QA-015-' + [guid]::NewGuid().ToString('N'))
@@ -87,20 +87,20 @@ Dùng tài khoản Windows thường trong máy thử. Chép bộ cài 0.1.5 và
    Remove-Item Env:\HF_HUB_OFFLINE -ErrorAction SilentlyContinue
    ```
 
-2. Cài theo người dùng và kiểm tra shortcut Start menu. Mở EXE đã cài từ cùng phiên PowerShell để ứng dụng nhận cache thử. Với thư mục cài mặc định, chạy `& "$env:LOCALAPPDATA\Programs\KokoroListeningStudio\KokoroListeningStudio.exe"`. Tạo hội thoại bằng Heart và Bella. Lưu hai tệp dưới thư mục có tên tiếng Việt ở ngoài thư mục cài. Đóng ứng dụng rồi ghi mốc online.
+2. Install for the current user and verify the Start menu shortcut. Launch the installed EXE from the same PowerShell session so it uses the test cache. For the default installation, run `& "$env:LOCALAPPDATA\Programs\KokoroListeningStudio\KokoroListeningStudio.exe"`. Generate a dialogue with Heart and Bella. Save both exports in a Unicode directory outside the installation. Close the app and record the online checkpoint.
 
    ```powershell
-   .\windows_acceptance.ps1 -EvidenceDirectory $evidence -WavPath 'C:\Bài nghe QA\Mẫu.wav' -Mp3Path 'C:\Bài nghe QA\Mẫu.mp3'
+   .\windows_acceptance.ps1 -EvidenceDirectory $evidence -WavPath 'C:\Listening – QA\Sample.wav' -Mp3Path 'C:\Listening – QA\Sample.mp3'
    ```
 
-   Thay hai đường dẫn ví dụ bằng các tệp đã lưu. Mốc online ghi hash của tham chiếu revision, cấu hình, model, hai giọng và hai tệp xuất.
+   Replace the sample paths with the files you saved. The online checkpoint records hashes for the revision reference, configuration, model, two voices, and both exports.
 
-3. Ngắt card mạng của VM. Mở lại cùng EXE từ phiên PowerShell đó và thử tạo âm thanh với cả hai giọng. Giữ hai bản xuất online để đối chiếu. Sau khi đóng ứng dụng, chạy lệnh đối chiếu offline. Gỡ cài đặt theo người dùng rồi chạy lệnh đối chiếu sau gỡ.
+3. Disconnect the VM's network adapter. Launch the same EXE from that PowerShell session and generate audio with both voices. Keep both online exports for comparison. Close the app and run the offline comparison. Uninstall the app for the current user and run the final comparison.
 
    ```powershell
    .\windows_acceptance.ps1 -EvidenceDirectory $evidence -After Offline
-   # Gỡ cài đặt trước khi chạy lệnh tiếp theo.
+   # Uninstall the application before running the next command.
    .\windows_acceptance.ps1 -EvidenceDirectory $evidence -After Uninstalled
    ```
 
-Giữ `preflight.json`, `online.json`, `offline.json` và `uninstalled.json` trong thư mục bằng chứng. Script báo lỗi nếu thiếu tệp hoặc hash thay đổi. Ghi riêng kết quả nghe thử, thời điểm ngắt mạng và trạng thái shortcut, thư mục cài và mục gỡ cài đặt. Các báo cáo JSON chứa đường dẫn cục bộ, nên rà trước khi chia sẻ.
+Keep `preflight.json`, `online.json`, `offline.json`, and `uninstalled.json` in the evidence directory. The script fails if a file is missing or a hash changes. Record playback results, the network disconnection time, and the state of the shortcut, installation folder, and uninstall entry separately. Review the JSON reports before sharing because they contain local paths.
