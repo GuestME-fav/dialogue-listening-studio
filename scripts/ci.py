@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -9,6 +10,10 @@ import tempfile
 import tomllib
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from build_espeak_windows import BUILD_INFO, verify_payload
+from inventory_windows import ROOT as WINDOWS_ZIP_PREFIX
+from inventory_windows import digest, inventory
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_CI_DIR = ROOT / '.build' / 'local-ci'
@@ -28,6 +33,7 @@ SOURCE_FILES = (
     'docs/*.md',
     'packaging/build_windows.ps1',
     'packaging/installer.iss',
+    'packaging/signpath-portable.xml',
     'packaging/studio.spec',
     'packaging/windows-*.txt',
     'packaging/macos/build.sh',
@@ -122,6 +128,47 @@ def source_release(output: Path) -> None:
     print(f'{target}\nSHA-256 {digest}')
 
 
+def windows_signing_input(bundle: Path, output: Path) -> None:
+    espeak_path = bundle / '_internal/espeakng_loader'
+    verify_payload(espeak_path)
+    if digest(espeak_path / BUILD_INFO) != digest(
+        bundle / 'ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json'
+    ):
+        raise ValueError('The eSpeak build record differs from the bundled notice.')
+    if (bundle / 'LICENSE.txt').read_bytes() != (ROOT / 'LICENSE').read_bytes():
+        raise ValueError('The portable bundle is missing the project license.')
+
+    project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
+    version = project['project']['version']
+    name = f'DialogueListeningStudio-{version}-Windows-x64-signing-input.zip'
+    if output.exists():
+        raise ValueError(f'Choose a new directory for the signing input: {output}')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
+        stage = Path(temporary) / 'artifact'
+        stage.mkdir()
+        archive = stage / name
+        with ZipFile(archive, 'w', compression=ZIP_DEFLATED) as package:
+            for file in sorted(bundle.rglob('*')):
+                if file.resolve() != file:
+                    raise ValueError(f'Unexpected link in the Windows bundle: {file}')
+                if file.is_file():
+                    member = WINDOWS_ZIP_PREFIX + file.relative_to(bundle).as_posix()
+                    package.write(file, arcname=member)
+        sha = digest(archive)
+        report = inventory(archive, sha)
+        (stage / 'windows-inventory.json').write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
+        (stage / 'SHA256.txt').write_text(
+            f'{sha}  {name}\n', encoding='ascii', newline='\n'
+        )
+        stage.rename(output)
+    print(f'{output / name}\nSHA-256 {sha}')
+
+
 def test_job(args: argparse.Namespace) -> None:
     venv = (args.work_dir or default_work_dir()).resolve() / args.job
     venv_executable = 'Scripts/python.exe' if sys.platform == 'win32' else 'bin/python'
@@ -207,6 +254,12 @@ def main() -> int:
     sources = jobs.add_parser('source-release', help='Make the reviewed source ZIP.')
     sources.add_argument('--release-root', type=Path, default=ROOT / 'release/source')
 
+    signing = jobs.add_parser(
+        'windows-signing-input', help='Archive a source-built Windows portable app.'
+    )
+    signing.add_argument('bundle', type=Path)
+    signing.add_argument('--release-root', type=Path, required=True)
+
     build = jobs.add_parser('build', help='Build the package for the current OS.')
     build.add_argument('--build-root', type=Path, help='Override the build workspace.')
     build.add_argument('--release-root', type=Path, help='Override the output folder.')
@@ -235,6 +288,8 @@ def main() -> int:
             build_job(args, build)
         elif args.job == 'source-release':
             source_release(args.release_root.resolve())
+        elif args.job == 'windows-signing-input':
+            windows_signing_input(args.bundle.resolve(), args.release_root.resolve())
         else:
             test_job(args)
     except subprocess.CalledProcessError as error:

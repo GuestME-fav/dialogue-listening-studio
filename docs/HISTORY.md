@@ -1,5 +1,10 @@
 # Lịch sử kỹ thuật
 
+## 2026-12-19 · Tái lập eSpeak và chuẩn bị đầu vào ký Windows
+
+- Build hai lần cùng nguồn và toolchain phát hiện chín từ điển eSpeak có thứ tự byte khác nhau, trong khi DLL và từ điển tiếng Anh trùng SHA-256. Sửa bộ so sánh trong công cụ biên dịch để giữ thứ tự nguồn cho nhóm trùng tên. Hai build độc lập sau sửa trùng SHA-256 ở cả 365 tệp payload.
+- Thêm job `windows-signing-input` kiểm tra giấy phép và hồ sơ eSpeak khi đóng ZIP. Cấu hình SignPath qua kiểm tra lược đồ chính thức và trùng metadata EXE. Hồ sơ nghiệm thu kiểm tra cả ZIP chứa các tệp eSpeak đã tái lập. [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-espeak-build-tái-lập)
+
 ## 2026-12-19 · Kiểm kê gói Windows 0.1.6 trước khi công khai
 
 - Build lại Windows với giấy phép MIT cạnh EXE và tệp giấy phép PyInstaller, num2words. Đối chiếu 85 tệp Python có thể thay thế của num2words và phonemizer-fork với gói nguồn đúng phiên bản. Loại HF Xet khỏi bản đóng gói Windows.

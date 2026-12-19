@@ -2,6 +2,8 @@
 
 Ứng viên Dialogue Listening Studio 0.1.6 kèm giấy phép MIT cạnh EXE, giấy phép PyInstaller và ngoại lệ bootloader, cùng giấy phép của num2words và phonemizer-fork. Mã hai thư viện Python nằm trong thư mục `_internal` để có thể thay bằng mã nguồn tương thích. Bản kê Windows đi với đúng ZIP và hồ sơ nguồn upstream được chuẩn bị riêng ngoài Git. [Notices trong gói](../packaging/windows-notices/README.md) · [Nghiệm thu 0.1.6](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-với-giấy-phép-và-nguồn-thư-viện-đi-kèm)
 
+Recipe Windows sửa thứ tự các nhóm quy tắc trùng tên trong công cụ tạo từ điển eSpeak NG 1.52.0. Hai build offline từ nguồn đã ghim, ở hai đường dẫn riêng với cùng toolchain, tạo DLL và 364 tệp dữ liệu có SHA-256 giống nhau. SHA-256 của DLL là `bf707d9bb486b93c7e1a5b06e12d0a57bce5fae8284ec4805751365d523d3fbc`. Hồ sơ tại `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json` có SHA-256 `a2c4a9ecfa7ddd32fe56bb6006ce21386b6d201bc181e306d13fe1dd3eb36797`. [Recipe eSpeak Windows](../scripts/build_espeak_windows.py)
+
 ## Notices dự thảo cho Windows 0.1.5
 
 `release/windows-x64-0.1.5/third-party-notices-draft.zip` tập hợp 186 tệp giấy phép, thông báo và bằng chứng nguồn gốc. `index.json` liên kết các tệp này với SHA-256 của bộ cài 0.1.5 và ghi SHA-256 từng tệp. SHA-256 của ZIP là `ed05f57c20f6ee207c863f52e8d1979646e37c133fddb6c4f2046a98e9941591`.

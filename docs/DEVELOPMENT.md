@@ -47,6 +47,7 @@ python scripts/ci.py build
 | `interfaces` | Tạo venv giao diện, kiểm tra Qt, FFmpeg, Gradio và ghi `.build/local-ci/interface-tests.xml`. Dùng `--report` để chọn tệp khác. |
 | `build` | Chạy recipe đóng gói tương ứng với hệ điều hành. Xem [Windows x64](../BUILD_DESKTOP.md) và [macOS arm64](../BUILD_MACOS.md). |
 | `source-release` | Tạo ZIP mã nguồn với danh sách tệp cho phép, bảng SHA-256 trong ZIP và SHA-256 của cả ZIP. Dùng `--release-root` để chọn thư mục khác. |
+| `windows-signing-input` | Kiểm tra payload eSpeak build từ nguồn và tạo ZIP portable, bản kê, SHA-256 trong thư mục đầu ra mới. [Cách dùng](../BUILD_DESKTOP.md#build-espeak-ng-từ-nguồn-cho-ứng-viên-phân-phối) |
 
 Trên Windows có thể dùng `py -3.11` thay cho `python`. Hai job test dùng venv riêng trong `%TEMP%\kokoro-ci-<mã-checkout>\` trên Windows và `.build/local-ci/` trên macOS. Dùng `--work-dir` để chọn thư mục khác có quyền ghi. Chạy từng job theo thứ tự khi dùng chung thư mục làm việc. Bước cài phụ thuộc có thể cần Internet. Các lệnh chạy ngay trên máy hiện tại và dùng cùng điểm vào với workflow GitHub Actions.
 

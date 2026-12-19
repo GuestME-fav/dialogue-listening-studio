@@ -38,7 +38,13 @@ py -3.11 scripts/build_espeak_windows.py .\espeak-ng-1.52.0.tar.gz .\.build\espe
 py -3.11 scripts/ci.py build --portable-only --espeak-payload .\.build\espeak-qa\payload
 ```
 
-PyInstaller dùng DLL và dữ liệu ngữ âm từ payload sau khi đối chiếu SHA-256. Bản portable chép hồ sơ sang `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json`. Giữ log build và các đầu vào mã nguồn cùng hồ sơ phân phối. Tạo kiểm kê tệp cho đúng ZIP tại thời điểm nghiệm thu và chạy lại sau khi ký vì SHA-256 của EXE sẽ đổi.
+PyInstaller dùng DLL và dữ liệu ngữ âm từ payload sau khi đối chiếu SHA-256. Recipe giữ thứ tự nhóm quy tắc trong nguồn khi tên nhóm trùng nhau, để kết quả build từ điển không phụ thuộc địa chỉ bộ nhớ. Bản portable chép hồ sơ sang `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json`. Giữ log build và các đầu vào mã nguồn cùng hồ sơ phân phối.
+
+Với `--build-root .\.build\windows-signing`, đóng gói thư mục portable đã build bằng lệnh sau. Kết quả gồm ZIP để gửi ký, kiểm kê và SHA-256. Kiểm kê lại đúng ZIP trả về từ SignPath vì SHA-256 của EXE thay đổi sau ký. [Cấu hình ký số](docs/SIGNING_WINDOWS.md)
+
+```powershell
+py -3.11 scripts/ci.py windows-signing-input .\.build\windows-signing\dist\KokoroListeningStudio --release-root .\release\signing-input
+```
 
 ```powershell
 $sha = (Get-FileHash .\KokoroListeningStudio-portable.zip -Algorithm SHA256).Hash

@@ -1,5 +1,20 @@
 # Nghiệm thu Windows x64
 
+## Dialogue Listening Studio 0.1.6 với eSpeak build tái lập
+
+Build từ ZIP nguồn có SHA-256 `2c3488978e5e3f15103104a0b3351519dedc3a5f20d764ceb97f28301f4bac0d`. CI local tạo ZIP portable đầu vào ký số. Bản kê ghi 4.086 tệp, trong đó có 157 tệp native.
+
+| Hiện vật | Dung lượng | SHA-256 |
+| --- | ---: | --- |
+| ZIP portable đầu vào ký số | 146.284.027 byte | `b792de083f72ccacf2f0787b705fcbc6e86b3c9c39dde17fe88abea2d9fff292` |
+| EXE trong ZIP | 19.633.176 byte | `ba47908891dc431c7d3b7dc00d8610b320fc261ab2bd86e9acbfbf2e6abc745b` |
+| Bộ cài thử nghiệm | 101.002.130 byte | `99af89452a643a5342dd16ec37f3cb88a3bbabf62e47ec6c60da2288fcdd5e62` |
+
+- Hai build eSpeak từ nguồn đã ghim cho 365 tệp trùng SHA-256, gồm DLL và 364 tệp dữ liệu. Cả 365 tệp trong ZIP khớp với hồ sơ hai build. Kết quả IPA của năm câu thử khớp với bản trước cho từng giọng eSpeak Anh-Mỹ và Anh-Anh.
+- Cấu hình XML qua lược đồ chính thức của SignPath. Đường dẫn EXE trong cấu hình khớp đường dẫn trong ZIP. Tên sản phẩm và phiên bản lấy từ metadata của EXE là Dialogue Listening Studio 0.1.6. [Cấu hình ký số](SIGNING_WINDOWS.md)
+- Portable trong VM Windows 11 ngắt mạng nạp đúng DLL eSpeak mới, đọc hội thoại hai giọng có số, phát và xuất WAV/MP3. Cả hai tệp xuất có SHA-256 trùng ứng viên trước với cùng đầu vào và giải mã được bằng trình FFmpeg độc lập.
+- Bộ cài QA cài đúng 4.086 tệp theo bản kê, tạo shortcut và mở bản đã cài. Gỡ cài đặt giữ nguyên WAV và MP3 đã xuất. EXE portable và bộ cài QA đều đang ở trạng thái chưa ký Authenticode.
+
 ## Dialogue Listening Studio 0.1.6 với giấy phép và nguồn thư viện đi kèm
 
 CI local build từ ZIP nguồn có SHA-256 `dc1669c98e2213a7971a5ac974880d73543822cb6a3785b0172847d109c16b8e`. Bản portable có 4.086 tệp, gồm 157 tệp native và 101 tệp thông báo trong `ThirdPartyNotices`. Đã đối chiếu từng byte của 62 tệp Python num2words và 23 tệp Python phonemizer với gói nguồn upstream. Hai thư viện nằm ở dạng mã Python trong `_internal`. Gói Windows bỏ Xet, dùng đường tải HTTPS đã cấu hình.

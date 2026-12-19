@@ -65,6 +65,29 @@ def extract_source(archive: Path, target: Path) -> Path:
         encoding='utf-8',
         newline='\n',
     )
+
+    compiledict = source / 'src/libespeak-ng/compiledict.c'
+    text = compiledict.read_text(encoding='utf-8')
+    # Equal names keep source order, independent of addresses assigned by malloc.
+    for anchor, replacement in (
+        (
+            '\tint group3_ix;\n} RGROUP;',
+            '\tint group3_ix;\n\tint source_order;\n} RGROUP;',
+        ),
+        (
+            '\t\t\t\trgroup[n_rgroups].group3_ix = ctx->group3_ix;',
+            '\t\t\t\trgroup[n_rgroups].group3_ix = ctx->group3_ix;\n'
+            '\t\t\t\trgroup[n_rgroups].source_order = n_rgroups;',
+        ),
+        (
+            '\treturn (uintptr_t)a->start - (uintptr_t)b->start;',
+            '\treturn a->source_order - b->source_order;',
+        ),
+    ):
+        if text.count(anchor) != 1:
+            raise ValueError('The pinned eSpeak dictionary rule code changed.')
+        text = text.replace(anchor, replacement)
+    compiledict.write_text(text, encoding='utf-8', newline='\n')
     return source
 
 
@@ -158,6 +181,7 @@ def build(args: argparse.Namespace) -> None:
         'changes': [
             'Materialize the existing compatibility-header symlink.',
             'Skip fetching Sonic when USE_LIBSONIC is explicitly disabled.',
+            'Sort equal dictionary rule groups by their source order.',
         ],
         'generator': 'Ninja',
         'cmake_flags': flags,
