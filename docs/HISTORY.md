@@ -3,6 +3,7 @@
 ## 2026-12-20 · Công khai repo GitHub
 
 - Chủ dự án chuyển `GuestME-fav/kokoro-listening-studio` sang Public. Đã kiểm tra bằng API GitHub không đăng nhập rằng repo và commit trên `main` truy cập được. Chuẩn bị preview Windows x64 với bản portable đã nghiệm thu, mã nguồn, danh sách thành phần và SHA-256.
+- Đăng `v0.1.6-preview` dạng pre-release. Tag trỏ tới commit `3fac8113d14a09de01c6af7a75d5ef9d67247135` và hai lượt gọi API từ GitHub xác nhận SHA-256 của cả bảy tệp đính kèm. [Bản phát hành](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview)
 
 ## 2026-12-19 · Nghiệm thu tải lần đầu trên bản portable 0.1.6
 
