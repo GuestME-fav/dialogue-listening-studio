@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · macOS 0.2.4 exact-bundle acceptance
+
+- The extracted release ZIP generated a US and UK dialogue with cached assets, advanced and sought the native player, exported WAV and MP3 to Unicode paths, and reopened the same WAV from a saved local project. An external FFmpeg decoded the MP3. The verifier wrote the evidence alongside the exact bundle SHA-256. [Apple silicon run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50814269915)
+- Matched the arm64 code sections of 37 packaged Qt frameworks and plugins to the official Qt 6.12.0 macOS SDK. The SDK SPDX traversal mapped every matched file and resolved all references. It produced 45 third-party attribution records with source and license texts, kept in the companion notices. [macOS component notices](MACOS_NOTICES.md)
+
 ## 2026-12-21 · macOS 0.2.3 native dependency review
 
 - Switched the arm64 bundle to AVFoundation for WAV preview and a separate FFmpeg installation for MP3 export. Removed the bundled FFmpeg components, Qt Virtual Keyboard, and the optional Hugging Face Xet extension. Included Qt license texts and the eSpeak source recipe and license record.

@@ -13,4 +13,6 @@ Dialogue Listening Studio is released under the MIT license. The arm64 candidate
 
 The build excludes Qt Virtual Keyboard and the optional Hugging Face Xet extension. Kokoro audio assets are downloaded on demand as specified in the privacy policy.
 
-Before promoting an arm64 candidate, match the shipped Qt frameworks, plugins and bindings to the corresponding SDK and wheels and resolve their module-specific attributions. Keep the matching source archives available with the release.
+The 0.2.4 handoff includes `DialogueListeningStudio-0.2.4-macOS-Qt-Notices.zip` for the exact app ZIP. All 37 shipped Qt frameworks and plugins matched the arm64 code sections in the official macOS Qt 6.12.0 SDK. The five SDK SPDX documents identify 45 reachable third-party attribution records. The companion archive includes those records, the vendor license texts, and the module source archive hashes. A separate comparison matched 63 Qt, PySide, Shiboken, NumPy and ONNX Runtime code sections to the published wheels. These are code-section comparisons and preserve the distinction between identified machine code and bundle signatures. [macOS Qt SDK repository](https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6120/qt6_6120/) · [Qt SPDX documentation](https://doc.qt.io/qt-6/sbom.html)
+
+Keep the companion notices, matching source archives and checksum manifest available with the distribution.

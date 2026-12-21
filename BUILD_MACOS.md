@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.3 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.3 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50812338264)
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50814269915)
 
 ## Check the host before installing dependencies
 
@@ -21,7 +21,7 @@ Confirm that the operating system and Python both report `arm64`. Check free spa
 
 ## Build on macOS
 
-When transferring from Windows, use the source ZIP for the same version. Run `shasum -a 256 -c kokoro-listening-studio-0.2.3-source.zip.sha256` next to the archive, or use the checksum filename supplied with the handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
+When transferring from Windows, use the source ZIP for the same version. Run `shasum -a 256 -c kokoro-listening-studio-0.2.4-source.zip.sha256` next to the archive, or use the checksum filename supplied with the handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
 
 ```bash
 python3.11 scripts/ci.py build
@@ -35,6 +35,8 @@ PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64
 
 ## Acceptance on a Mac
 
+The build extracts the finished ZIP, verifies its ad hoc signature, and runs the extracted `.app` with `--verify-bundle` and a new temporary test directory. The fixed US and UK dialogue uses the preloaded Kokoro cache in offline mode. The check verifies playback progress and seeking, Unicode WAV and MP3 exports, and the WAV from a reopened project. It checks audio session cleanup and decodes the MP3 with the external encoder. `macos-bundle-acceptance.json` records the results and the exact ZIP's SHA-256.
+
 Open the app from Finder. Generate a dialogue with US and UK voices and four different speaker pitch values. Save and reopen the project, then confirm the values are restored. Listen, seek with the mouse and keyboard, and save WAV and MP3 to Unicode paths. Disconnect the network and repeat with downloaded voices. Check the eSpeak cache, logs in `~/Library/Logs/KokoroListeningStudio/`, and temporary audio cleanup after exit. Establish the minimum macOS version from tested systems.
 
 The ZIP is an acceptance candidate. Gatekeeper checks Developer ID and notarization by default for apps downloaded outside the App Store. Apple Developer Program enrollment is a separate distribution decision. Building from source and running the hosted QA job use the free toolchain. [Gatekeeper](https://support.apple.com/en-us/102445) · [Apple Developer Program membership](https://developer.apple.com/programs/whats-included/)
@@ -43,7 +45,7 @@ The ZIP is an acceptance candidate. Gatekeeper checks Developer ID and notarizat
 
 The 0.2.1 acceptance ZIP contains the `imageio-ffmpeg` command-line encoder, the Qt FFmpeg media plugin and its media libraries, and the eSpeak NG libraries from the loader wheel. Keep this archive identified as QA. Prepare platform-specific notices and corresponding source records before creating a macOS release asset. The reviewed Windows notices cover a different set of native files. [FFmpeg source and license checklist](https://ffmpeg.org/legal.html) · [Qt platform media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
 
-The current recipe uses AVFoundation and a separately installed FFmpeg and builds eSpeak from pinned source. Before general binary distribution, verify the packaged playback and export flows on Apple silicon and finish the Qt framework and plugin review for the exact bundle. [macOS component notices](docs/MACOS_NOTICES.md)
+The current recipe uses AVFoundation and a separately installed FFmpeg and builds eSpeak from pinned source. The 0.2.4 handoff records exact-bundle playback and exports, and includes a companion archive for the Qt module and plugin attributions. Carry the companion archive, source references, and checksums with the release. Confirm the public signature status before promotion. [macOS component notices](docs/MACOS_NOTICES.md)
 
 ## Use a macOS runner from Windows
 
