@@ -8,6 +8,30 @@ import pytest
 pytestmark = pytest.mark.gui
 
 
+@pytest.fixture(scope='module')
+def app():
+    from PySide6.QtWidgets import QApplication
+
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
+        existing = QApplication.instance()
+        if existing is not None:
+            yield existing
+        else:
+            application = QApplication([])
+            yield application
+            # Release Qt before Python finalizes the native multimedia modules.
+            application.shutdown()
+
+
+def close_window(window, app):
+    from PySide6.QtCore import QEvent
+
+    window.close()
+    window.deleteLater()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 @pytest.fixture(autouse=True)
 def isolate_workspace(tmp_path, monkeypatch):
     from PySide6.QtCore import QSettings
@@ -24,17 +48,14 @@ def isolate_workspace(tmp_path, monkeypatch):
     )
 
 
-def test_window_generation_and_error(tmp_path, monkeypatch):
-    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
-    from PySide6.QtWidgets import QApplication
-
+def test_window_generation_and_error(app, tmp_path, monkeypatch):
     from kokoro_studio.runtime.session import AudioSession
     from kokoro_studio.ui import desktop
 
-    app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(desktop, 'AudioSession', lambda: AudioSession(tmp_path))
     monkeypatch.setattr(desktop, 'synthesize', lambda *_: np.full(6000, 0.1))
     window = desktop.Window()
+    session_path = window.session.path
     window.show()
 
     def wait_for_job():
@@ -88,18 +109,14 @@ def test_window_generation_and_error(tmp_path, monkeypatch):
         assert window.wav == wav
     finally:
         monkeypatch.setattr(window, 'can_replace_draft', lambda: True)
-        window.close()
-        app.processEvents()
-    assert not window.session.path.exists()
+        close_window(window, app)
+    assert not session_path.exists()
 
 
-def test_local_project_navigation_and_language(tmp_path, monkeypatch):
-    from PySide6.QtWidgets import QApplication
-
+def test_local_project_navigation_and_language(app, tmp_path, monkeypatch):
     from kokoro_studio.runtime.session import AudioSession
     from kokoro_studio.ui import desktop
 
-    app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(
         desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
     )
@@ -151,8 +168,7 @@ def test_local_project_navigation_and_language(tmp_path, monkeypatch):
         assert window.project is None
         assert window.wav is None
     finally:
-        window.close()
-        app.processEvents()
+        close_window(window, app)
 
 
 def test_native_ffmpeg_roundtrip_with_unicode_path(tmp_path):
@@ -168,14 +184,12 @@ def test_native_ffmpeg_roundtrip_with_unicode_path(tmp_path):
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='Windows owns the overwrite confirmation')
-def test_windows_save_requires_approval_to_replace(tmp_path, monkeypatch):
-    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
-    from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+def test_windows_save_requires_approval_to_replace(app, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
 
     from kokoro_studio.runtime.session import AudioSession
     from kokoro_studio.ui import desktop
 
-    app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(
         desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
     )
@@ -209,21 +223,17 @@ def test_windows_save_requires_approval_to_replace(tmp_path, monkeypatch):
         window.save(mp3=False)
         assert target.read_bytes() == b'new audio'
     finally:
-        window.close()
-        app.processEvents()
+        close_window(window, app)
 
 
-def test_keyboard_seeks_loaded_audio(tmp_path, monkeypatch):
-    monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
+def test_keyboard_seeks_loaded_audio(app, tmp_path, monkeypatch):
     from PySide6.QtCore import Qt, QUrl
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication
 
     from kokoro_studio.core.audio import SAMPLE_RATE, export_audio
     from kokoro_studio.runtime.session import AudioSession
     from kokoro_studio.ui import desktop
 
-    app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(desktop, 'AudioSession', lambda: AudioSession(tmp_path))
     window = desktop.Window()
     try:
@@ -251,5 +261,4 @@ def test_keyboard_seeks_loaded_audio(tmp_path, monkeypatch):
             QTest.qWait(50)
         assert window.seek.value() == window.player.position() == 0
     finally:
-        window.close()
-        app.processEvents()
+        close_window(window, app)
