@@ -33,6 +33,7 @@ SOURCE_FILES = (
     'docs/*.md',
     'packaging/build_windows.ps1',
     'packaging/installer.iss',
+    'packaging/windows-installer.nsi',
     'packaging/signpath-portable.xml',
     'packaging/studio.spec',
     'packaging/windows-*.txt',

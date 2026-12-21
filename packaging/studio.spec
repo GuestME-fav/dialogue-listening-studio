@@ -14,6 +14,14 @@ branding = run_path(str(root / 'src/kokoro_studio/branding.py'))
 logo = branding['LOGO_PATH']
 espeak_override = os.environ.get('KLS_WINDOWS_ESPEAK_PAYLOAD') if is_windows else None
 binaries, datas, hiddenimports = [], [(str(logo), 'kokoro_studio/assets')], []
+for name in (
+    'LICENSE',
+    'docs/USER_GUIDE.md',
+    'docs/PUBLIC_DEPENDENCIES.md',
+    'docs/PRIVACY.md',
+    'docs/SIGNING_WINDOWS.md',
+):
+    datas.append((str(root / name), str(Path('kokoro_studio/assets/help') / Path(name).parent)))
 excluded_modules = [
     'gradio', 'IPython', 'notebook', 'pytest', 'torch', 'kokoro',
     'spacy_curated_transformers',

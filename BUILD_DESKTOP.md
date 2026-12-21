@@ -23,6 +23,16 @@ When invoking `packaging/build_windows.ps1` directly with a compiler, the intern
 
 See [Windows x64 acceptance](docs/WINDOWS_ACCEPTANCE.md) for the exact installers tested and outstanding clean-machine checks.
 
+## Build the per-user Windows setup
+
+Download the NSIS 3.13 portable compiler and verify SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8` before extracting it. Build the portable directory first. Pass the compiler, the directory containing the portable EXE, and a fresh output directory to the setup script. It emits `DialogueListeningStudio-Windows-x64-Setup.exe` and its SHA-256. [NSIS 3.13 portable compiler](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download) · [NSIS and zlib license terms](https://nsis.sourceforge.io/License)
+
+```powershell
+py -3.11 scripts/build_windows_setup.py $makensis $portableDirectory release/windows-setup
+```
+
+Setup installs for the current Windows user, creates a Start Menu shortcut and checks the system Visual C++ runtime. Each preview version has a separate app directory. Uninstall removes the packaged files and shortcut. Saved projects, exported audio, and model caches are stored separately. Windows recognizes `/S` for unattended testing.
+
 ## Bundled license notices
 
 The build copies reviewed licenses and records to `ThirdPartyNotices`. For Qt 6.12.1 it checks SHA-256 for the exact DLL and binding set listed in `Qt/PROVENANCE.json`. The portable app uses Qt's Windows Media Foundation backend for WAV playback. MP3 export needs FFmpeg with `libmp3lame` on PATH. The recipe checks that the Windows backend is present and excludes the unused media libraries. When updating Windows wheels, verify their binaries, sources, and notices again. [Windows notices](docs/WINDOWS_NOTICES.md)

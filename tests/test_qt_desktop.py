@@ -8,6 +8,22 @@ import pytest
 pytestmark = pytest.mark.gui
 
 
+@pytest.fixture(autouse=True)
+def isolate_workspace(tmp_path, monkeypatch):
+    from PySide6.QtCore import QSettings
+
+    from kokoro_studio.ui import desktop
+
+    monkeypatch.setattr(desktop, 'desktop_log_dir', lambda: tmp_path / 'logs')
+    monkeypatch.setattr(
+        desktop,
+        'QSettings',
+        lambda *_: QSettings(
+            str(tmp_path / 'settings.ini'), QSettings.Format.IniFormat
+        ),
+    )
+
+
 def test_window_generation_and_error(tmp_path, monkeypatch):
     monkeypatch.setenv('QT_QPA_PLATFORM', os.getenv('QT_QPA_PLATFORM', 'offscreen'))
     from PySide6.QtWidgets import QApplication
@@ -71,9 +87,61 @@ def test_window_generation_and_error(tmp_path, monkeypatch):
         assert window.progress.maximum() == 100
         assert window.wav == wav
     finally:
+        monkeypatch.setattr(window, 'can_replace_draft', lambda: True)
         window.close()
         app.processEvents()
     assert not window.session.path.exists()
+
+
+def test_local_project_navigation_and_language(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from kokoro_studio.runtime.session import AudioSession
+    from kokoro_studio.ui import desktop
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(
+        desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
+    )
+    monkeypatch.setattr(desktop, 'synthesize', lambda *_: np.full(6000, 0.1))
+    window = desktop.Window()
+    monkeypatch.setattr(window, 'confirm', lambda *_: True)
+
+    def finish():
+        for _ in range(100):
+            app.processEvents()
+            if window.thread is None:
+                return
+            sleep(0.02)
+        pytest.fail('Qt worker did not finish')
+
+    try:
+        window.project_name.setText('English lesson – sample')
+        window.pitch.setValue(3)
+        window.generate.click()
+        finish()
+        assert window.project and window.project.title == 'English lesson – sample'
+        window.nav_buttons['Projects'].click()
+        assert window.pages.currentWidget() == window.projects_page
+        window.project_list.setCurrentItem(window.project_list.topLevelItem(0))
+        window.open_button.click()
+        finish()
+        assert window.pitch.value() == 3
+        assert window.wav and Path(window.wav).is_file()
+        window.nav_buttons['Settings'].click()
+        window.language_choice.setCurrentIndex(1)
+        assert window.generate.text() == 'Tạo âm thanh'
+        assert window.settings.value('language') == 'vi'
+        window.nav_buttons['Projects'].click()
+        window.project_list.setCurrentItem(window.project_list.topLevelItem(0))
+        window.delete_button.click()
+        finish()
+        assert not window.store.list()
+        assert window.project is None
+        assert window.wav is None
+    finally:
+        window.close()
+        app.processEvents()
 
 
 def test_native_ffmpeg_roundtrip_with_unicode_path(tmp_path):

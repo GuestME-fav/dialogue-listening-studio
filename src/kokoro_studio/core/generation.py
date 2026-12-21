@@ -9,6 +9,7 @@ import numpy as np
 
 from .audio import SAMPLE_RATE, export_turns
 from .dialogue import Turn, has_speaker_label, parse_dialogue, validate_speakers
+from .pitch import shift_pitch
 from .voices import VOICES
 
 
@@ -30,11 +31,14 @@ def generate_audio(
     engine: Callable[[str, str, float], np.ndarray],
     progress: Callable[[int, int], None] | None = None,
     allow_unlabeled: bool = True,
+    pitch: int = 0,
 ) -> GeneratedAudio:
     if not math.isfinite(speed) or not 0.7 <= speed <= 1.2:
         raise ValueError('Invalid speech speed.')
     if not math.isfinite(pause) or not 0 <= pause <= 3:
         raise ValueError('Invalid pause duration.')
+    if not -6 <= pitch <= 6:
+        raise ValueError('Pitch must be between -6 and 6 semitones.')
     pairs = [(n.strip(), v) for n, v in assignments if n.strip()]
     if not 1 <= len(pairs) <= 4 or len(dict(pairs)) != len(pairs):
         raise ValueError('Enter one to four distinct speaker names.')
@@ -58,7 +62,7 @@ def generate_audio(
             )
             if clip.ndim != 1 or not clip.size or not np.isfinite(clip).all():
                 raise RuntimeError(f'Turn {index + 1} produced invalid audio.')
-            yield clip
+            yield shift_pitch(clip, pitch)
 
     path, frames = export_turns(synthesize_turns(), pause, Path(output_dir))
     return GeneratedAudio(

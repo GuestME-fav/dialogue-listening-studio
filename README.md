@@ -1,6 +1,21 @@
-# Dialogue Listening Studio
+<p align="center">
+  <img src="src/kokoro_studio/assets/studio.png" width="82" height="82" alt="Dialogue Listening Studio logo">
+</p>
 
-Dialogue Listening Studio is an independent project that uses Kokoro-82M to create English listening exercises on your computer. Enter prose or a dialogue with up to four speakers, choose US or UK English voices, adjust the speed and pauses, and preview or save WAV and MP3 audio. Development prioritizes Windows x64, followed by macOS on Apple silicon from the same source. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
+<h1 align="center">Dialogue Listening Studio</h1>
+
+<p align="center">Create English listening exercises on your computer with Kokoro-82M.</p>
+
+[Windows downloads](https://github.com/GuestME-fav/kokoro-listening-studio/releases) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
+
+## Features
+
+- Turn English prose or a dialogue with up to four speakers into audio. Choose US and UK voices and adjust pitch, speed, and pauses.
+- Preview audio and export WAV or MP3. Save, reopen, and delete local projects from the Projects page.
+- Switch between English and Vietnamese in the desktop settings. Use the Help page to view the guide, license, and privacy policy.
+- Generate and store audio locally. The app downloads the Kokoro model and selected voices on first use. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
+
+Windows x64 is the primary tested platform. The same source includes an Apple silicon build recipe. [macOS build guide](BUILD_MACOS.md)
 
 ## Run or remove the Windows portable preview
 
