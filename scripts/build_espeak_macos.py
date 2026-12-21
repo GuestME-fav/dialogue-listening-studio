@@ -26,6 +26,8 @@ FLAGS = (
     '-DCMAKE_OSX_ARCHITECTURES=arm64',
     '-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0',
     '-DCMAKE_INSTALL_PREFIX=/opt/kokoro-espeak',
+    # Bundle resource paths can exceed eSpeak 1.52's 160-byte POSIX default.
+    '-DCMAKE_C_FLAGS=-DN_PATH_HOME=1024',
 )
 
 

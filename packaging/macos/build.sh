@@ -74,12 +74,13 @@ import sys
 from pathlib import Path
 
 contents = Path(sys.argv[1]) / 'Contents'
+data = contents / 'Resources/espeakng_loader/espeak-ng-data'
+if not (data / 'phontab').is_file():
+    raise SystemExit('The bundled eSpeak data directory is missing phontab.')
 lib = ctypes.CDLL(str(contents / 'Frameworks/espeakng_loader/libespeak-ng.dylib'))
 lib.espeak_Initialize.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_int)
 lib.espeak_SetVoiceByName.argtypes = (ctypes.c_char_p,)
-sample_rate = lib.espeak_Initialize(
-    2, 0, os.fsencode(contents / 'Resources/espeakng_loader/espeak-ng-data'), 0x8000,
-)
+sample_rate = lib.espeak_Initialize(2, 0, os.fsencode(data), 0x8000)
 if sample_rate <= 0 or any(lib.espeak_SetVoiceByName(voice) for voice in (b'en-us', b'en-gb')):
     raise SystemExit('The packaged eSpeak library could not load both English voices.')
 lib.espeak_Terminate()
