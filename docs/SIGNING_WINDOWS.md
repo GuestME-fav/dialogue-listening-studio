@@ -4,10 +4,22 @@ The project plans to use Authenticode through SignPath Foundation's free open-so
 
 - Publish the source, a tested Windows package, its signature status, corresponding source, and SHA-256. The [public Windows preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) includes the portable ZIP and the setup EXE. [SignPath Foundation application](https://signpath.org/apply)
 - The owner controls the repository, identifies the release team, and approves signing requests. Enable multi-factor authentication on the participating accounts. After acceptance, document the authors, reviewers, and signing approvers in the public repository using confirmed identities.
-- Use local CI to build and test Windows candidates. With SignPath's GitHub integration, the artifact submitted for signing must come from reviewed source, run on a GitHub-hosted runner, and be available as a workflow artifact. Standard runners are free for public repositories. Start the signing workflow after SignPath accepts the project. [GitHub origin verification](https://docs.signpath.io/trusted-build-systems/github) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- Use local CI to build and test Windows candidates. With SignPath's GitHub integration, the artifact submitted for signing must come from reviewed source, run on a GitHub-hosted runner, and be available as a workflow artifact. Standard runners are free for public repositories. Submit a signing request after SignPath accepts the project. [GitHub origin verification](https://docs.signpath.io/trusted-build-systems/github) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 - Associate the project executable with its source tag, CI recipe, `ProductName`, and `ProductVersion`. Preserve third-party signatures. For installers, submit the files and packaging layers approved by the program.
 - Build eSpeak from reviewed source with `scripts/build_espeak_windows.py`, then pass its payload to `scripts/ci.py build --portable-only --espeak-payload`. Package the result with `scripts/ci.py windows-signing-input`. Use `actions/upload-artifact@v7` with `archive: false` to upload the ZIP directly. The [portable signing configuration](../packaging/signpath-portable.xml) selects the project EXE and verifies the name and the version supplied as `version`. [Artifact configuration syntax](https://docs.signpath.io/artifact-configuration/syntax) · [GitHub integration](https://docs.signpath.io/trusted-build-systems/github)
 - Code signing applies to distributed software. The app processes text and audio locally. [Data handling for Desktop and Gradio](PRIVACY.md)
+
+## Build the unsigned signing input
+
+The [Windows unsigned signing input workflow](../.github/workflows/windows-signing-input.yml) uses a GitHub-hosted Windows x64 runner. It publishes the unsigned ZIP directly, alongside a separate workflow artifact with the SHA-256, file inventory, Python environment and eSpeak build record. Keep the run URL, source commit, unsigned ZIP and evidence together. GitHub workflow artifacts expire after 14 days.
+
+Use Python 3.11 x64 to run the same build locally. Start with fresh output directories. The eSpeak preparation script checks the SHA-256 of the source and toolchain archives before extraction and builds the payload offline. The toolchain stays outside the portable distribution. Use `--downloads` to reuse a directory of upstream archives. [Tool archive lock](../packaging/windows-espeak-toolchain.json) · [Redistributed runtime library sources](../packaging/windows-notices/eSpeak-NG/MinGW/SOURCES.md)
+
+```powershell
+py -3.11 scripts/prepare_windows_espeak.py .\.build\signing-espeak
+py -3.11 scripts/ci.py build --portable-only --espeak-payload .\.build\signing-espeak\espeak\payload --build-root .\.build\signing-windows
+py -3.11 scripts/ci.py windows-signing-input .\.build\signing-windows\dist\KokoroListeningStudio --release-root .\.build\signing-input
+```
 
 ## Verify the signed portable ZIP
 

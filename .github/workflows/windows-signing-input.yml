@@ -1,0 +1,55 @@
+name: Windows unsigned signing input
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/windows-signing-input]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Verify inputs and build eSpeak NG from source
+        run: python scripts/prepare_windows_espeak.py "$env:RUNNER_TEMP/dls-espeak"
+      - name: Test and build the Windows x64 portable app
+        run: >-
+          python scripts/ci.py build --portable-only
+          --espeak-payload "$env:RUNNER_TEMP/dls-espeak/espeak/payload"
+          --build-root "$env:RUNNER_TEMP/dls-win"
+      - name: Archive the unsigned signing input
+        id: archive
+        run: |
+          python scripts/ci.py windows-signing-input "$env:RUNNER_TEMP/dls-win/dist/KokoroListeningStudio" --release-root "$env:RUNNER_TEMP/dls-signing"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = @(Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dls-signing" -Filter '*-signing-input.zip' -File)
+          if ($zip.Count -ne 1) { throw 'Expected one unsigned signing input ZIP.' }
+          "path=$($zip[0].FullName)" >> $env:GITHUB_OUTPUT
+      - name: Upload the unsigned ZIP directly
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ steps.archive.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload verification records
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Windows-signing-input-evidence
+          path: |
+            ${{ runner.temp }}/dls-signing/SHA256.txt
+            ${{ runner.temp }}/dls-signing/windows-inventory.json
+            ${{ runner.temp }}/dls-win/validated-environment.txt
+            ${{ runner.temp }}/dls-espeak/espeak/payload/build-info.json
+          if-no-files-found: error
+          retention-days: 14
