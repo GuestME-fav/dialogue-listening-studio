@@ -82,14 +82,24 @@ class Worker(QObject):
 
 
 class Window(QWidget):
-    def __init__(self, store: ProjectStore | None = None):
+    def __init__(
+        self,
+        store: ProjectStore | None = None,
+        *,
+        session: AudioSession | None = None,
+        settings: QSettings | None = None,
+    ):
         super().__init__()
-        self.session = AudioSession()
+        self.session = AudioSession() if session is None else session
         self.store = store or ProjectStore(
             desktop_log_dir().parent / 'projects.sqlite3'
         )
         self.project: Project | None = None
-        self.settings = QSettings('Dialogue Listening Studio', 'KokoroListeningStudio')
+        self.settings = (
+            QSettings('Dialogue Listening Studio', 'KokoroListeningStudio')
+            if settings is None
+            else settings
+        )
         self.language = self.settings.value('language', 'en', type=str)
         self.labels: list[tuple[QLabel | QPushButton, str]] = []
         self.wav: str | None = None
@@ -710,6 +720,15 @@ class Window(QWidget):
             if answer != buttons.Yes:
                 return
             replace_existing = True
+
+        self.export_audio(target, mp3=mp3, replace_existing=replace_existing)
+
+    def export_audio(
+        self, target: Path, *, mp3: bool, replace_existing: bool = False
+    ) -> None:
+        wav = self.wav
+        if wav is None or self.thread is not None:
+            return
 
         def job(_progress):
             source = export_mp3(wav) if mp3 else wav

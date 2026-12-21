@@ -5,6 +5,7 @@ import multiprocessing
 import os
 import sys
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from kokoro_studio.runtime.paths import desktop_log_dir
 
@@ -44,8 +45,15 @@ def main() -> int:
         backend = {'win32': 'windows', 'darwin': 'darwin'}.get(sys.platform)
         if backend is not None:
             os.environ['QT_MEDIA_BACKEND'] = backend
-    configure_logging()
     try:
+        if sys.platform == 'darwin' and sys.argv[1:2] == ['--verify-bundle']:
+            if len(sys.argv) != 3:
+                raise ValueError('Use --verify-bundle with a new output directory.')
+            from .bundle_check import verify_bundle
+
+            verify_bundle(Path(sys.argv[2]))
+            return 0
+        configure_logging()
         from .desktop import run
 
         return run()

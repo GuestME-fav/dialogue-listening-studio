@@ -142,4 +142,46 @@ archive="KokoroListeningStudio-$version-macos-arm64.zip"
 "$build_python" -m pip list --format freeze --exclude kokoro-listening-studio > "$release_root/validated-environment.txt"
 "$build_python" scripts/inventory_macos.py "$release_root/$archive" "$app_name" \
     "$release_root/macos-inventory.json"
+
+"$build_python" - "$release_root/$archive" "$app_name" "$release_root" <<'PY'
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import imageio_ffmpeg
+
+archive, app_name, release = sys.argv[1:]
+with tempfile.TemporaryDirectory(prefix='dls-bundle-') as directory:
+    root = Path(directory)
+    subprocess.run(['/usr/bin/ditto', '-x', '-k', archive, root], check=True)
+    app = root / f'{app_name}.app'
+    binary = app / 'Contents/MacOS/KokoroListeningStudio'
+    subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', app], check=True)
+    tools = root / 'tools'
+    tools.mkdir()
+    encoder = tools / 'ffmpeg'
+    encoder.symlink_to(shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe())
+    env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'])
+    env.pop('PYTHONPATH', None)
+    output = root / 'results'
+    subprocess.run([binary, '--verify-bundle', output], env=env, check=True, timeout=180)
+    subprocess.run(
+        [encoder, '-nostdin', '-v', 'error', '-i', output / 'Luyện nghe.mp3', '-f', 'null', '-'],
+        check=True,
+        timeout=30,
+    )
+    evidence = json.loads((output / 'bundle-acceptance.json').read_text(encoding='utf-8'))
+    with Path(archive).open('rb') as file:
+        evidence['archive_sha256'] = hashlib.file_digest(file, 'sha256').hexdigest()
+    evidence['mp3_decoded'] = True
+    (Path(release) / 'macos-bundle-acceptance.json').write_text(
+        json.dumps(evidence, indent=2) + '\n', encoding='utf-8',
+    )
+    print('The extracted app generated, played, reopened and exported audio offline.')
+PY
 echo "macOS candidate: $release_root/$archive"

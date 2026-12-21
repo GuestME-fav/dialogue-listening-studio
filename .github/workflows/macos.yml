@@ -40,4 +40,5 @@ jobs:
             release/macos-arm64/SHA256.txt
             release/macos-arm64/validated-environment.txt
             release/macos-arm64/macos-inventory.json
+            release/macos-arm64/macos-bundle-acceptance.json
           if-no-files-found: error

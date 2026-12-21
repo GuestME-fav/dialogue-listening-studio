@@ -39,6 +39,8 @@ if is_windows or is_macos:
         '_pytest', 'iniconfig', 'pluggy', 'py', 'spacy.tests', 'soundfile',
         '_soundfile', 'imageio_ffmpeg', 'hf_xet',
     ))
+if is_windows:
+    excluded_modules.append('kokoro_studio.ui.bundle_check')
 
 # Collect data and modules resolved by native libraries and dynamic imports.
 modules = (
