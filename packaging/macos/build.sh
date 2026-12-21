@@ -28,7 +28,8 @@ build_python="$build_root/venv/bin/python"
     '.[desktop,speech,dev,build]' -r requirements-model-en.txt
 "$build_python" -m pip check
 "$build_python" scripts/check.py
-"$build_python" -m pytest -q -m gui
+QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-cocoa}" PYTHONFAULTHANDLER=1 \
+    "$build_python" -m pytest -q -m gui
 "$build_python" -m pytest -q -m integration
 HF_HUB_OFFLINE=1 "$build_python" -m pytest -q -m integration
 
@@ -60,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix='kokoro-mac-smoke-') as directory:
         os.environ,
         HOME=directory,
         TMPDIR=str(temporary),
-        QT_QPA_PLATFORM='offscreen',
+        QT_QPA_PLATFORM=os.environ.get('QT_QPA_PLATFORM', 'cocoa'),
         HF_HUB_OFFLINE='1',
     )
     process = subprocess.Popen([sys.argv[1]], env=env)
