@@ -1,4 +1,4 @@
-# Windows signing policy
+# Code signing policy
 
 The project plans to use Authenticode through SignPath Foundation's free open-source program. The source archive has a published SHA-256, and the Windows portable preview is unsigned. SignPath requires an existing release in the format to be signed, an open-source license, verifiable builds, and approval for each signing request. [SignPath Foundation](https://signpath.org/) · [Program terms](https://signpath.org/terms)
 
@@ -9,3 +9,14 @@ The project plans to use Authenticode through SignPath Foundation's free open-so
 - Build eSpeak from reviewed source with `scripts/build_espeak_windows.py`, then pass its payload to `scripts/ci.py build --portable-only --espeak-payload`. Package the result with `scripts/ci.py windows-signing-input`. Use `actions/upload-artifact@v7` with `archive: false` to upload the ZIP directly. The [portable signing configuration](../packaging/signpath-portable.xml) selects the project EXE and verifies the name and the version supplied as `version`. [Artifact configuration syntax](https://docs.signpath.io/artifact-configuration/syntax) · [GitHub integration](https://docs.signpath.io/trusted-build-systems/github)
 - Verify the received Authenticode signature with `Get-AuthenticodeSignature` or `signtool verify /pa /v /tw`. Check validity, publisher, and timestamp. Calculate the SHA-256 of the signed build and test that exact file before publication. The separate source ZIP checksum verifies the source archive. [SignTool verification](https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-verify-a-file-signature)
 - Code signing applies to distributed software. The app processes text and audio locally. [Data handling for Desktop and Gradio](PRIVACY.md)
+
+## SignPath Foundation application
+
+The repository owner can submit the application with the links below. Provide the release team and approval contacts using the accounts that will hold those roles. Identify the portable ZIP as the release format and the project EXE inside it as the signing target. The build includes third-party libraries with their own licenses and signatures. [Application](https://signpath.org/apply) · [Project requirements](https://signpath.org/terms)
+
+| Application information | Project reference |
+| --- | --- |
+| Public source and license | [Dialogue Listening Studio source](https://github.com/GuestME-fav/kokoro-listening-studio) · [MIT License](../LICENSE) |
+| Existing Windows release | [0.1.6 portable preview, inventory, and matching source](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview) |
+| Build recipe and signing target | [Windows build guide](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution) · [Artifact configuration](../packaging/signpath-portable.xml) |
+| Data handling | [Privacy and local processing](PRIVACY.md) |

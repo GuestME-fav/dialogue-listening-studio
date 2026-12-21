@@ -2,6 +2,12 @@
 
 Dialogue Listening Studio is an independent project that uses Kokoro-82M to create English listening exercises on your computer. Enter prose or a dialogue with up to four speakers, choose US or UK English voices, adjust the speed and pauses, and preview or save WAV and MP3 audio. Development prioritizes Windows x64, followed by macOS on Apple silicon from the same source. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
 
+## Run or remove the Windows portable preview
+
+Download the Windows x64 portable ZIP and its checksum from the preview page. Verify the ZIP with `Get-FileHash -Algorithm SHA256`, extract it, and open `KokoroListeningStudio.exe` inside the extracted folder. The preview is unsigned and uses the Microsoft Visual C++ v14 Redistributable x64. It uses local FFmpeg on PATH for MP3 export. [Windows portable preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview) · [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine)
+
+To remove the portable app, close it and delete its extracted folder. Audio saved to other locations and the shared model cache are stored separately. [Data locations and network activity](docs/PRIVACY.md)
+
 ## Run the desktop app from source on Windows
 
 Install Python 3.11 x64 and open PowerShell in the directory containing `pyproject.toml`. If you hit Windows path limits during installation or startup, move the project to a shorter path.
@@ -30,9 +36,9 @@ On Windows, eSpeak NG needs a writable cache with an ASCII path. It tries `LOCAL
 
 Install `requirements.txt` and run `python app.py` for the optional local Gradio interface. It runs at `127.0.0.1:7860`, requires speaker labels in the script, and uses local FFmpeg for MP3 export.
 
-## Privacy, licensing, and signing
+## Privacy, licensing, and code signing
 
-Text, speech processing, and audio stay on the machine running the app. See [data flow and network activity](docs/PRIVACY.md). Project code is licensed under the [MIT License](LICENSE). Models and libraries have their own [licenses and source references](docs/PUBLIC_DEPENDENCIES.md). See the current [Windows signing status](docs/SIGNING_WINDOWS.md) before running a download.
+Text, speech processing, and audio stay on the machine running the app. See [data flow and network activity](docs/PRIVACY.md). Project code is licensed under the [MIT License](LICENSE). Models and libraries have their own [licenses and source references](docs/PUBLIC_DEPENDENCIES.md). See the [Code signing policy](docs/SIGNING_WINDOWS.md) for the current Windows preview status.
 
 ## Development and releases
 

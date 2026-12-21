@@ -1,5 +1,19 @@
 # Windows x64 acceptance testing
 
+## English Windows 0.1.6 portable candidate
+
+On 2026-12-21, local CI built the unsigned candidate from the source archive with SHA-256 `85084b61338b21dcfa0b44cd3c7b47f4905a12396d9d400c75c0eca3d38e40c8`. The ZIP contains 4,086 files, including 157 native binaries and 101 license and notice files. The inventory matched all third-party native binaries and the complete eSpeak payload of the public preview.
+
+| Artifact | Size in bytes | SHA-256 |
+| --- | ---: | --- |
+| English portable ZIP | 146,281,910 | `22c39555290015b741bba9608485117b94c330fcee99482e892917f6cdabbdbe` |
+| EXE inside the ZIP | 19,632,556 | `7e02cb2b3ec3e5b817ba2d3e1bdf9606f086daad5948e113022f4815633d9b0c` |
+
+- Ruff, 23 offline tests, eight Qt and Gradio tests, and six Kokoro/eSpeak integration tests passed. The new provenance check accepted both reproducible eSpeak build outputs and rejected the earlier source recipe.
+- A disconnected Windows 11 Enterprise Evaluation VM verified the ZIP and EXE. Desktop loaded the reviewed eSpeak DLL, Qt 6.12.1, system Visual C++ runtime and CPU ONNX Runtime. It generated a 7.8-second two-speaker dialogue with numbers from the verified model cache.
+- Playback, pause, seek, stop, and WAV/MP3 export to a Unicode path passed. Empty input displayed an English warning and preserved the preview. The test verified 91 source and license files and preserved five legacy cache files. Both exports decoded with independent FFmpeg after Desktop closed and matched the public preview's output for the same input by SHA-256.
+- The VM's network preflight timed out resolving Hugging Face. The prior preview's first-download test remains recorded below. This candidate still needs its own first-download check on a working connection and acceptance on the signed artifact. [Code signing policy](SIGNING_WINDOWS.md)
+
 ## Dialogue Listening Studio 0.1.6 with a reproducible eSpeak build
 
 Local CI built the signing-input portable ZIP from the source ZIP with SHA-256 `2c3488978e5e3f15103104a0b3351519dedc3a5f20d764ceb97f28301f4bac0d`. The inventory recorded 4,086 files, including 157 native binaries.

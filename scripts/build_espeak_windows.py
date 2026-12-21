@@ -14,6 +14,11 @@ SOURCE_URL = 'https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/refs/tags/1
 SOURCE_SHA256 = 'bb4338102ff3b49a81423da8a1a158b420124b055b60fa76cfb4b18677130a23'
 SOURCE_DIRECTORY = 'espeak-ng-1.52.0'
 BUILD_INFO = 'build-info.json'
+SOURCE_CHANGES = (
+    'Materialize the existing compatibility-header symlink.',
+    'Skip fetching Sonic when USE_LIBSONIC is explicitly disabled.',
+    'Sort equal dictionary rule groups by their source order.',
+)
 FALLBACK_FLAGS = (
     '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_C_STANDARD=17',
@@ -106,6 +111,8 @@ def payload_files(payload: Path) -> dict[str, str]:
 
 def verify_payload(payload: Path) -> None:
     info = json.loads((payload / BUILD_INFO).read_text(encoding='utf-8'))
+    if info.get('changes') != list(SOURCE_CHANGES):
+        raise ValueError('The eSpeak payload was built with a different source recipe.')
     files = payload_files(payload)
     if (
         info.get('archive_sha256') != SOURCE_SHA256
@@ -178,11 +185,7 @@ def build(args: argparse.Namespace) -> None:
     report = {
         'archive': SOURCE_URL,
         'archive_sha256': SOURCE_SHA256,
-        'changes': [
-            'Materialize the existing compatibility-header symlink.',
-            'Skip fetching Sonic when USE_LIBSONIC is explicitly disabled.',
-            'Sort equal dictionary rule groups by their source order.',
-        ],
+        'changes': list(SOURCE_CHANGES),
         'generator': 'Ninja',
         'cmake_flags': flags,
         'tools': versions,

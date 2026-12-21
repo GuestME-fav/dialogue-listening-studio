@@ -1,5 +1,11 @@
 # Technical history
 
+## 2026-12-21 · English Windows portable acceptance and eSpeak provenance
+
+- An early English build picked up a payload from an older eSpeak source recipe because both recipes used the same upstream archive. Local CI now checks the source change record as well as the pinned archive and payload hashes. Both reproducible build outputs passed and the earlier payload was rejected.
+- Rebuilt the portable package from the verified English source archive and the reproducible eSpeak payload. All 37 tests passed. A disconnected Windows 11 VM verified the exact ZIP, generated two-voice speech, tested playback and an empty-input recovery, and saved WAV and MP3 under a Unicode path. Both exports matched the public preview's hashes for the same input. The new build's first download awaits working guest DNS. [Windows acceptance](WINDOWS_ACCEPTANCE.md#english-windows-016-portable-candidate)
+- Added portable setup and removal instructions and gathered the project links for the SignPath Foundation application. The application and signed-artifact verification are pending. [Code signing policy](SIGNING_WINDOWS.md#signpath-foundation-application)
+
 ## 2026-12-20 · English interface and documentation
 
 - Translated Desktop and Web labels, examples, errors, voice display names, developer guidance and historical test records into English. Updated tests that check messages and kept Unicode path coverage. Voice IDs and model asset references stayed the same.
