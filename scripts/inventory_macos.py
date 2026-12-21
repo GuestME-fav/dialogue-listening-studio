@@ -44,6 +44,8 @@ def inventory(archive: Path, app_name: str) -> dict:
                 'ffmpeg',
             }:
                 raise ValueError(f'Unexpected bundled FFmpeg component: {name}')
+            if 'qtvirtualkeyboard' in name.casefold() or 'hf_xet' in path.parts:
+                raise ValueError(f'Unexpected optional component: {name}')
             mode = item.external_attr >> 16
             with bundle.open(item) as payload:
                 files[name] = {
@@ -59,6 +61,7 @@ def inventory(archive: Path, app_name: str) -> dict:
             'Contents/Frameworks/espeakng_loader/libespeak-ng.dylib',
             'Contents/Resources/espeakng_loader/COPYING',
             'Contents/Resources/espeakng_loader/espeakng-loader-LICENSE',
+            'Contents/Resources/ThirdPartyNotices/Qt/LGPL-3.0-only.txt',
         ):
             if required not in files or files[required]['kind'] != 'file':
                 raise ValueError(f'Missing required bundle file: {required}')

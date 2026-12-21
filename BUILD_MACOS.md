@@ -12,6 +12,8 @@ sw_vers -productVersion
 sysctl hw.logicalcpu hw.memsize
 df -h . "${TMPDIR:-/tmp}"
 xcode-select -p
+cmake --version
+ninja --version
 python3.11 -c 'import platform, sys; print(platform.machine(), sys.version.split()[0])'
 ```
 
@@ -25,11 +27,11 @@ When transferring from Windows, use the source ZIP for the same version and its 
 python3.11 scripts/ci.py build
 ```
 
-GitHub uses the same command. It runs `packaging/macos/build.sh` with the active Python 3.11. The script creates a platform venv, applies `packaging/macos/requirements-arm64.txt`, and checks Ruff, Qt, FFmpeg, and real Kokoro/eSpeak synthesis before packaging. The first run downloads dependencies, the model, and voices, followed by offline integration tests. Use `--build-root` to change temporary build storage and `--release-root` to change the output directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
+GitHub uses the same command. It runs `packaging/macos/build.sh` with the active Python 3.11. The script creates a platform venv, applies `packaging/macos/requirements-arm64.txt`, builds eSpeak with CMake and Ninja from the pinned source, and checks Ruff, Qt, FFmpeg and Kokoro before packaging. The first run downloads dependencies, the model and voices, followed by offline integration tests. Set `KOKORO_ESPEAK_ARCHIVE` to use a previously downloaded source archive. Use `--build-root` to change temporary build storage and `--release-root` to change the output directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
 
-The spaCy model uses a separate wheel with a pinned SHA-256. Verify dependency resolution and runtime behavior on a Mac before setting the minimum supported macOS version. [eSpeak NG wheels](https://pypi.org/project/espeakng-loader/0.2.4/#files) · [FFmpeg wheels](https://pypi.org/project/imageio-ffmpeg/0.8.1/#files)
+The spaCy model uses a separate wheel with a pinned SHA-256. The packaged app previews WAV through AVFoundation. To export MP3, install FFmpeg with `libmp3lame` on PATH or in `/opt/homebrew/bin`. The source tests can use the encoder supplied by `imageio-ffmpeg`. [FFmpeg downloads](https://ffmpeg.org/download.html) · [Qt media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
 
-PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64 executable and ad hoc signature, verifies audio-session initialization, and creates a ZIP with `ditto` to preserve the bundle. The default output, `release/macos-arm64/`, contains the ZIP, SHA-256, and validated dependency versions. **macOS Apple Silicon candidate** uses the `macos-15` runner. The ONNX Runtime wheel for Python 3.11 arm64 requires macOS 14 or later. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.32.0/#files) · [PyInstaller on macOS](https://pyinstaller.org/en/stable/feature-notes.html#macos-multi-arch-support)
+PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64 executable and ad hoc signature, loads the packaged eSpeak library with US and UK voice data, verifies audio-session initialization, and creates a ZIP with `ditto` to preserve the bundle. The default output, `release/macos-arm64/`, contains the ZIP, SHA-256, file inventory and validated dependency versions. **macOS Apple Silicon candidate** uses the `macos-15` runner. The ONNX Runtime wheel for Python 3.11 arm64 requires macOS 14 or later. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.32.0/#files) · [PyInstaller on macOS](https://pyinstaller.org/en/stable/feature-notes.html#macos-multi-arch-support)
 
 ## Acceptance on a Mac
 
@@ -41,7 +43,7 @@ The ZIP is an acceptance candidate. Gatekeeper checks Developer ID and notarizat
 
 The 0.2.1 acceptance ZIP contains the `imageio-ffmpeg` command-line encoder, the Qt FFmpeg media plugin and its media libraries, and the eSpeak NG libraries from the loader wheel. Keep this archive identified as QA. Prepare platform-specific notices and corresponding source records before creating a macOS release asset. The reviewed Windows notices cover a different set of native files. [FFmpeg source and license checklist](https://ffmpeg.org/legal.html) · [Qt platform media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
 
-Evaluate AVFoundation for WAV playback and a separately installed FFmpeg for MP3 export. Verify the packaged launch, seek, and export flows with the selected dependencies. For bundled eSpeak, record the precise source and configuration or build a replacement from the pinned source. Record Qt for Python and the other native modules from the actual arm64 bundle before public distribution.
+The current recipe uses AVFoundation and a separately installed FFmpeg and builds eSpeak from pinned source. Before general binary distribution, verify the packaged playback and export flows on Apple silicon and finish the Qt framework and plugin review for the exact bundle. [macOS component notices](docs/MACOS_NOTICES.md)
 
 ## Use a macOS runner from Windows
 

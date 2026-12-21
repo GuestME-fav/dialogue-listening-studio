@@ -55,7 +55,17 @@ if [[ "$(/usr/bin/lipo -archs "$app_binary")" != arm64 ]]; then
     echo 'Expected an arm64 macOS executable.' >&2
     exit 1
 fi
-/usr/bin/codesign --verify --deep --strict "$app"
+"$build_python" - "$app" <<'PY'
+import sys
+from pathlib import Path
+
+app = Path(sys.argv[1])
+dangling = [str(path.relative_to(app)) for path in app.rglob('*')
+            if path.is_symlink() and not path.exists()]
+if dangling:
+    raise SystemExit('Broken bundle links:\n' + '\n'.join(dangling))
+PY
+/usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
 
 "$build_python" - "$app" <<'PY'
 import ctypes

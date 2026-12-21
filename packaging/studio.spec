@@ -26,6 +26,10 @@ for name in (
     'docs/SIGNING_WINDOWS.md',
 ):
     datas.append((str(root / name), str(Path('kokoro_studio/assets/help') / Path(name).parent)))
+if is_macos:
+    datas.append((str(root / 'docs/MACOS_NOTICES.md'), 'ThirdPartyNotices'))
+    for name in ('LGPL-3.0-only.txt', 'GPL-3.0-only.txt', 'GPL-2.0-only.txt'):
+        datas.append((str(root / 'packaging/windows-notices/Qt' / name), 'ThirdPartyNotices/Qt'))
 excluded_modules = [
     'gradio', 'IPython', 'notebook', 'pytest', 'torch', 'kokoro',
     'spacy_curated_transformers',
@@ -115,11 +119,23 @@ if is_macos:
     # AVFoundation previews WAV. MP3 export uses a separately installed encoder.
     media_names = ('libavcodec.', 'libavformat.', 'libavutil.', 'libavfilter.',
                    'libavdevice.', 'libswresample.', 'libswscale.', 'libpostproc.')
-    analysis.binaries = [
-        entry for entry in analysis.binaries
-        if Path(entry[0]).name != 'libffmpegmediaplugin.dylib'
-        and not Path(entry[0]).name.startswith(media_names)
-    ]
+
+    def excluded_macos_file(path):
+        name = Path(path).name.casefold()
+        return (
+            name == 'libffmpegmediaplugin.dylib' or name.startswith(media_names)
+            or 'qtvirtualkeyboard' in path.casefold()
+            or path.casefold().startswith('hf_xet-')
+        )
+
+    def keep_macos_entry(entry):
+        name, source, kind = entry
+        return not excluded_macos_file(name) and (
+            kind != 'SYMLINK' or not excluded_macos_file(source)
+        )
+
+    analysis.binaries = [entry for entry in analysis.binaries if keep_macos_entry(entry)]
+    analysis.datas = [entry for entry in analysis.datas if keep_macos_entry(entry)]
     if not any(Path(entry[0]).name == 'libdarwinmediaplugin.dylib' for entry in analysis.binaries):
         raise ValueError('The macOS bundle requires the AVFoundation media plugin.')
 if is_windows:
