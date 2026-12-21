@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-The macOS recipe and workflow were prepared on Windows. A Mac with Apple silicon or an arm64 macOS runner is required to verify the runtime and produce an `.app`. The workflow baseline is macOS 15 and Python 3.11 arm64. Local Mac builds require the Xcode Command Line Tools.
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.1 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools. [0.2.1 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50747866437)
 
 ## Check the host before installing dependencies
 

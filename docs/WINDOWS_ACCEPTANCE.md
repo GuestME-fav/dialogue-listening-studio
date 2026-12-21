@@ -5,7 +5,7 @@
 - Windows ran 31 offline tests, 5 Qt tests, 6 Kokoro and eSpeak integration tests, and 4 optional Gradio tests. Ruff lint and format checks passed. The exact source ZIP used for the build had SHA-256 `e32e5b601b7db250e2991ffe1ff6e40858930c79abab60083901c78871e09627`.
 - The NSIS setup SHA-256 was `528e2ca02c5fcc98a24ab07d240da2c4e1471a09ea06c14646f00f059b584558`. A disconnected Windows 11 x64 VM installed and verified all 4,091 inventoried files and the Start Menu shortcut. The VM used a verified Kokoro cache and a separate local FFmpeg encoder.
 - A project saved by 0.2.0 with shared pitch `2` opened with `2` on all four speaker rows. The UI saved and restored `-6, -2, 3, 6`. The first and third speakers used the same Kokoro voice. A second generation after closing and reopening the app produced the same 14.53-second WAV byte for byte.
-- WAV and MP3 exported to Vietnamese paths and decoded successfully. Playback advanced, paused, sought to two seconds, and stopped at the start. Uninstall preserved the project database and the exports.
+- WAV and MP3 exported to Vietnamese paths and decoded successfully. Playback advanced, paused, sought to two seconds, and stopped at the start. Uninstall preserved the project database and the exports. The exact setup also installed on the local Windows host, where all 4,091 files and the versioned Start Menu entry were verified.
 
 ## 0.2.0 Windows x64 preview setup
 

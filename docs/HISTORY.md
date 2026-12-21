@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · 0.2.1 per-speaker pitch and Apple silicon candidate
+
+- Moved pitch into each speaker row. Reopening a 0.2.0 project expands the saved shared value across its speaker rows. On the exact Windows setup, a disconnected VM loaded a 0.2.0 project, saved four different values, and regenerated the same WAV after reopening. The setup was also installed and verified on the local Windows host. [Windows acceptance](WINDOWS_ACCEPTANCE.md#021-windows-x64-qa-setup)
+- The native macOS runner reproduced a bus error after the Qt suite finished under both offscreen and Cocoa. The GUI tests now delete closed windows and shut down their shared QApplication before interpreter teardown. Cocoa tests then exited cleanly, Kokoro synthesis passed with network access enabled and again in Hugging Face offline mode, and the ad hoc signed arm64 bundle started on the runner. The downloaded ZIP matched SHA-256 `6c16c34708032a361c9f3ab9ffa56cca0bd8284c22197bd3b0c6d8798d541481`. [Successful macOS run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50747866437)
+
 ## 2026-12-21 · Published 0.2.0 installer first use and offline project lifecycle
 
 - The exact public setup fetched the pinned model, phoneme table, and Heart and Bella voices from an empty cache. Hugging Face logged token-free HTTPS downloads. With the VM disconnected, opening its saved project and regenerating both voices produced the same WAV SHA-256 as first use.
