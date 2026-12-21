@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · English Windows first download and offline reuse
+
+- Retested the exact English portable ZIP from an empty cache after isolating the earlier failure to guest DNS and starting the QA guest with approved host network access. The app downloaded and verified the model, phoneme table, Heart and Bella. Hugging Face logs recorded HTTPS HEAD and GET for the pinned assets and their CDN, without authentication.
+- Disconnected the VM network and restarted the app with the same cache. The online and offline WAV checksums matched. Both WAVs and the MP3 decoded with independent FFmpeg. The VM was shut down with its network disconnected, and the two original snapshot UUIDs matched. The signed-artifact acceptance remains pending. [Windows acceptance](WINDOWS_ACCEPTANCE.md#english-windows-016-portable-candidate)
+
 ## 2026-12-21 · Signed Windows ZIP verification
 
 - Added the Windows release verifier for the exact unsigned build input and signed output. It checks file lists and hashes and verifies embedded Authenticode status, the approved certificate thumbprint, timestamp certificate, product and version.
