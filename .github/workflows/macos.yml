@@ -1,0 +1,42 @@
+name: macOS Apple Silicon candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/macos-arm64]
+
+permissions:
+  contents: read
+
+jobs:
+  arm64:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Record runner resources
+        run: |
+          uname -m
+          sw_vers
+          sysctl hw.logicalcpu hw.memsize
+          df -h . "${TMPDIR:-/tmp}"
+          xcode-select -p
+      - name: Test and build the arm64 app
+        run: python scripts/ci.py build
+      - name: Upload test candidate
+        uses: actions/upload-artifact@v7
+        with:
+          name: Dialogue-Listening-Studio-macOS-arm64
+          compression-level: 0
+          retention-days: 14
+          path: |
+            release/macos-arm64/KokoroListeningStudio-*-macos-arm64.zip
+            release/macos-arm64/SHA256.txt
+            release/macos-arm64/validated-environment.txt
+          if-no-files-found: error

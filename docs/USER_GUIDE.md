@@ -4,7 +4,7 @@
 
 1. Select **New project**, give it a name, and enter English text. One speaker can read an unlabeled passage. For multiple speakers, start each turn with its case-sensitive name and a colon.
 2. Enter the same speaker names in Studio and choose a voice for each. For example, select Heart for Rosy and George for Theo.
-3. Set a speed between 0.7× and 1.2×, the pause between dialogue turns, and the pitch for the whole script. A pitch of zero preserves the voice's original pitch. Positive values raise it and negative values lower it by up to six semitones. Pitch preserves the timing of the generated audio.
+3. Set **Pitch** in each speaker's row. Zero preserves the voice's original pitch. Positive values raise it and negative values lower it by up to six semitones. Two speakers can use the same voice with different pitches. **Speech speed** and **Pause (seconds)** apply to the whole script. Pitch preserves the timing of the generated audio.
 4. Choose **Generate audio**. The first run needs internet access for the public Kokoro model and selected voices. Generate with cached voices to work offline afterward. Use the playback buttons or seek slider to review the result.
 5. Choose **Save project** to keep only the current text and settings. Successful generation also updates the project's latest WAV. **Save WAV** and **Save MP3** create separate exports at the location you choose. MP3 export uses a local FFmpeg with `libmp3lame` on PATH.
 

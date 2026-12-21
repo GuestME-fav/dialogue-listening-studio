@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -204,36 +205,48 @@ class Window(QWidget):
         layout.addLayout(name_row)
         self.script = QPlainTextEdit()
         layout.addWidget(self.script, 1)
-        form = QFormLayout()
-        layout.addLayout(form)
+        speakers = QGridLayout()
+        speakers.setColumnStretch(1, 1)
+        speakers.setColumnStretch(2, 1)
+        for column, key in enumerate(('Speaker', 'Name', 'Voice', 'Pitch')):
+            speakers.addWidget(self.label(key, heading=True), 0, column)
+        layout.addLayout(speakers)
         self.roles = []
         self.speaker_labels = []
         for index in range(4):
-            row = QHBoxLayout()
+            row = index + 1
             role = QLineEdit()
             voice = QComboBox()
             for display in VOICES:
                 voice.addItem(display, display)
             voice.setCurrentIndex(index)
-            row.addWidget(role)
-            row.addWidget(voice)
+            pitch = QSpinBox()
+            pitch.setRange(-6, 6)
             speaker_label = QLabel()
             speaker_label.setBuddy(role)
-            form.addRow(speaker_label, row)
+            for column, widget in enumerate((speaker_label, role, voice, pitch)):
+                speakers.addWidget(widget, row, column)
             self.speaker_labels.append(speaker_label)
-            self.roles.append((role, voice))
+            self.roles.append((role, voice, pitch))
 
+        timing = QHBoxLayout()
         self.speed = QDoubleSpinBox()
         self.speed.setRange(0.7, 1.2)
         self.speed.setSingleStep(0.05)
+        self.speed.setSuffix('×')
         self.pause = QDoubleSpinBox()
         self.pause.setRange(0, 3)
         self.pause.setSingleStep(0.1)
-        self.pitch = QSpinBox()
-        self.pitch.setRange(-6, 6)
-        form.addRow(self.label('Speech speed'), self.speed)
-        form.addRow(self.label('Pause (seconds)'), self.pause)
-        form.addRow(self.label('Voice pitch'), self.pitch)
+        for key, field in (
+            ('Speech speed', self.speed),
+            ('Pause (seconds)', self.pause),
+        ):
+            label = self.label(key)
+            label.setBuddy(field)
+            timing.addWidget(label)
+            timing.addWidget(field)
+        timing.addStretch()
+        layout.addLayout(timing)
 
         self.generate = self.button('Generate audio', self.start_generation)
         self.generate.setObjectName('generate')
@@ -338,12 +351,20 @@ class Window(QWidget):
             widget.setText(self.tr_text(key))
         for number, label in enumerate(self.speaker_labels, 1):
             label.setText(self.tr_text('Speaker {number}', number=number))
-        for _, voice in self.roles:
+        for number, (role, voice, pitch) in enumerate(self.roles, 1):
+            role.setAccessibleName(self.tr_text('Speaker {number}', number=number))
+            voice.setAccessibleName(
+                self.tr_text('Voice for speaker {number}', number=number)
+            )
+            pitch.setAccessibleName(
+                self.tr_text('Pitch for speaker {number}', number=number)
+            )
+            pitch.setSuffix(self.tr_text(' semitones'))
+            pitch.setToolTip(self.tr_text('Zero keeps the original pitch.'))
             for index in range(voice.count()):
                 display = voice.itemData(index)
                 category, separator, speaker = display.partition(' · ')
                 voice.setItemText(index, self.tr_text(category) + separator + speaker)
-        self.pitch.setSuffix(self.tr_text(' semitones'))
         self.project_list.setHeaderLabels(
             [self.tr_text(key) for key in ('Project name', 'Last saved', 'Local size')]
         )
@@ -368,22 +389,22 @@ class Window(QWidget):
         return Draft(
             self.project_name.text().strip(),
             self.script.toPlainText(),
-            [[role.text(), voice.currentData()] for role, voice in self.roles],
+            [[role.text(), voice.currentData()] for role, voice, _ in self.roles],
             self.speed.value(),
             self.pause.value(),
-            self.pitch.value(),
+            [pitch.value() for _, _, pitch in self.roles],
         )
 
     def reset_editor(self) -> None:
         self.project = None
         self.project_name.setText(self.tr_text('Untitled exercise'))
         self.script.setPlainText(EXAMPLE)
-        for i, (role, voice) in enumerate(self.roles):
+        for i, (role, voice, pitch) in enumerate(self.roles):
             role.setText(('Rosy', 'Emily', '', '')[i])
             voice.setCurrentIndex(i)
+            pitch.setValue(0)
         self.speed.setValue(0.9)
         self.pause.setValue(0.6)
-        self.pitch.setValue(0)
         self.set_preview(None)
         self.saved_draft = self.draft()
         self.status.setText(self.tr_text('Ready'))
@@ -440,12 +461,21 @@ class Window(QWidget):
         self.project, draft, wav = result
         self.project_name.setText(draft.title)
         self.script.setPlainText(draft.text)
-        for (role, voice), (name, voice_name) in zip(self.roles, draft.speakers):
-            role.setText(name)
-            voice.setCurrentIndex(max(0, voice.findData(voice_name)))
+        for index, (role, voice, pitch) in enumerate(self.roles):
+            if index < len(draft.speakers):
+                name, voice_name = draft.speakers[index]
+                role.setText(name)
+                voice.setCurrentIndex(max(0, voice.findData(voice_name)))
+            else:
+                role.clear()
+                voice.setCurrentIndex(index)
+            pitch.setValue(
+                draft.speaker_pitches[index]
+                if index < len(draft.speaker_pitches)
+                else 0
+            )
         self.speed.setValue(draft.speed)
         self.pause.setValue(draft.pause)
-        self.pitch.setValue(draft.pitch)
         self.set_preview(wav)
         self.saved_draft = self.draft()
         self.show_page('Studio')
@@ -585,7 +615,12 @@ class Window(QWidget):
                 output_dir,
                 engine=synthesize,
                 progress=progress,
-                pitch=draft.pitch,
+                speaker_pitches={
+                    name.strip(): pitch
+                    for (name, _), pitch in zip(
+                        draft.speakers, draft.speaker_pitches, strict=True
+                    )
+                },
             )
             path = Path(result.wav_path)
             try:

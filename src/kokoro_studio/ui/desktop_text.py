@@ -9,14 +9,20 @@ VI = {
     'Project name': 'Tên dự án',
     'Untitled exercise': 'Bài nghe chưa đặt tên',
     'Your listening script': 'Kịch bản bài nghe',
+    'Speaker': 'Người nói',
+    'Name': 'Tên',
+    'Voice': 'Giọng',
+    'Pitch': 'Cao độ',
     'Speaker {number}': 'Người nói {number}',
+    'Voice for speaker {number}': 'Giọng cho người nói {number}',
+    'Pitch for speaker {number}': 'Cao độ cho người nói {number}',
+    'Zero keeps the original pitch.': 'Mức 0 giữ nguyên cao độ.',
     'US female': 'Nữ Anh-Mỹ',
     'US male': 'Nam Anh-Mỹ',
     'UK female': 'Nữ Anh-Anh',
     'UK male': 'Nam Anh-Anh',
     'Speech speed': 'Tốc độ nói',
     'Pause (seconds)': 'Ngắt nghỉ (giây)',
-    'Voice pitch': 'Cao độ giọng',
     ' semitones': ' bán âm',
     'Generate audio': 'Tạo âm thanh',
     'Save project': 'Lưu dự án',
@@ -54,6 +60,7 @@ VI = {
     'Enter a project name.': 'Hãy nhập tên dự án.',
     'Enter one to four distinct speaker names.': 'Nhập từ một đến bốn tên người nói khác nhau.',
     'An unsupported voice was selected.': 'Giọng đã chọn chưa được hỗ trợ.',
+    'Pitch must be between -6 and 6 semitones.': 'Cao độ phải từ -6 đến 6 bán âm.',
     'The project changed. Open it again before saving.': 'Dự án đã thay đổi. Mở lại dự án trước khi lưu.',
     'The project changed. Refresh the project list.': 'Dự án đã thay đổi. Hãy làm mới danh sách.',
     'The project was deleted.': 'Dự án đã bị xóa.',
@@ -69,7 +76,8 @@ VI = {
     'guide': """<h2>Hướng dẫn sử dụng</h2>
 <ol><li>Chọn Tạo dự án, đặt tên và nhập đoạn văn hoặc hội thoại tiếng Anh.
 Dùng dạng <b>Tên: Nội dung</b> khi có nhiều người nói.</li>
-<li>Chọn giọng, tốc độ, khoảng ngắt và cao độ. Mức 0 giữ nguyên cao độ.
+<li>Chọn giọng và cao độ riêng cho từng người nói. Mức 0 giữ nguyên cao độ.
+Tốc độ và khoảng ngắt áp dụng cho cả kịch bản.
 Tạo âm thanh để nghe thử. Lần đầu cần tải mô hình và các giọng được chọn.</li>
 <li>Lưu dự án để giữ kịch bản và thiết lập. Lượt tạo thành công lưu bản WAV mới nhất.
 Chọn Lưu WAV hoặc Lưu MP3 để xuất tệp ra ngoài dự án. MP3 cần FFmpeg cục bộ
@@ -91,7 +99,8 @@ có giấy phép riêng. Xem toàn văn ở các liên kết bên dưới.</p>""
 GUIDE = """<h2>User guide</h2>
 <ol><li>Choose New project, name the project and enter English prose or dialogue.
 Use <b>Name: Text</b> for a dialogue with more than one speaker.</li>
-<li>Choose voices, speech speed, pauses and pitch. Zero keeps the original pitch.
+<li>Choose a voice and pitch for each speaker. Zero keeps the original pitch.
+Speech speed and pauses apply to the whole script.
 Generate audio to preview it. First use downloads the model and selected voices.</li>
 <li>Save the project to keep the script and settings. Each successful generation
 saves the latest WAV in the project. Use Save WAV or Save MP3 to export a separate

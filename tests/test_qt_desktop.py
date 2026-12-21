@@ -117,20 +117,31 @@ def test_local_project_navigation_and_language(tmp_path, monkeypatch):
 
     try:
         window.project_name.setText('English lesson – sample')
-        window.pitch.setValue(3)
+        values = [-6, 3, 0, 6]
+        for (role, _, pitch), name, value in zip(
+            window.roles, ('Rosy', 'Emily', 'A', 'B'), values, strict=True
+        ):
+            role.setText(name)
+            pitch.setValue(value)
+        window.script.appendPlainText('B: Yes.\nA: Hello.')
         window.generate.click()
         finish()
         assert window.project and window.project.title == 'English lesson – sample'
         window.nav_buttons['Projects'].click()
         assert window.pages.currentWidget() == window.projects_page
+        window.nav_buttons['New project'].click()
+        assert [pitch.value() for _, _, pitch in window.roles] == [0] * 4
+        window.nav_buttons['Projects'].click()
         window.project_list.setCurrentItem(window.project_list.topLevelItem(0))
         window.open_button.click()
         finish()
-        assert window.pitch.value() == 3
+        assert [pitch.value() for _, _, pitch in window.roles] == values
         assert window.wav and Path(window.wav).is_file()
         window.nav_buttons['Settings'].click()
         window.language_choice.setCurrentIndex(1)
         assert window.generate.text() == 'Tạo âm thanh'
+        assert 'bán âm' in window.roles[0][2].suffix()
+        assert window.roles[3][2].accessibleName() == 'Cao độ cho người nói 4'
         assert window.settings.value('language') == 'vi'
         window.nav_buttons['Projects'].click()
         window.project_list.setCurrentItem(window.project_list.topLevelItem(0))

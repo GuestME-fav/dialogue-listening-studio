@@ -21,7 +21,7 @@ class Draft:
     speakers: list[list[str]]
     speed: float
     pause: float
-    pitch: int
+    speaker_pitches: list[int]
 
 
 @dataclass(frozen=True)
@@ -121,7 +121,13 @@ class ProjectStore:
             if row is None:
                 raise ProjectConflict('The project was deleted.')
             revision, title, updated, data, size = row
-            draft = Draft(**json.loads(data))
+            settings = json.loads(data)
+            if 'pitch' in settings:
+                legacy_pitch = settings.pop('pitch')
+                settings.setdefault(
+                    'speaker_pitches', [legacy_pitch] * len(settings['speakers'])
+                )
+            draft = Draft(**settings)
             project = Project(
                 project_id,
                 revision,
