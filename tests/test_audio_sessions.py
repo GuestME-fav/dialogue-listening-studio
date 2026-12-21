@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -9,6 +10,17 @@ from kokoro_studio.core.audio import export_audio
 from kokoro_studio.runtime import export
 from kokoro_studio.runtime.export import export_mp3, save_export
 from kokoro_studio.runtime.session import AudioSession
+
+
+def test_frozen_macos_finds_native_homebrew_ffmpeg_when_path_omits_it(monkeypatch):
+    monkeypatch.setattr(export, 'sys', SimpleNamespace(platform='darwin', frozen=True))
+    paths = {'/opt/homebrew/bin/ffmpeg': '/opt/homebrew/bin/ffmpeg'}
+    monkeypatch.setattr(export.shutil, 'which', paths.get)
+    assert export._find_ffmpeg() == paths['/opt/homebrew/bin/ffmpeg']
+    paths['ffmpeg'] = '/usr/local/bin/ffmpeg'
+    assert export._find_ffmpeg() == paths['ffmpeg']
+    paths.clear()
+    assert export._find_ffmpeg() is None
 
 
 @pytest.mark.legacy

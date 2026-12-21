@@ -1,5 +1,11 @@
 # Windows component licenses and sources
 
+## 0.2.2 candidate provenance
+
+The 0.2.2 portable ZIP contains 4,090 inventoried files. The 156 third-party native files match the hashes in the 0.2.0 public inventory. The project EXE, compiled Python standard library archive, bundled help pages, and NumPy installation metadata account for the changes. PyInstaller excludes metadata that records local wheel paths, while the public spaCy model wheel URL is retained. The new dependency version reports use `pip list --format freeze` to omit build-host paths. [Public 0.2.0 inventory](https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.0-preview/windows-inventory.json)
+
+The [published upstream source archive](https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.1.6-preview/DialogueListeningStudio-0.1.6-Windows-Upstream-Sources.zip) applies to the unchanged components. Its SHA-256 is `da2f76ce658eff7e5cf270ab516cbf412e844d5307028d64b8769b17fa7904ca`.
+
 The Dialogue Listening Studio 0.1.6 candidate includes the MIT license alongside the EXE, the PyInstaller license and bootloader exception, and licenses for num2words and phonemizer-fork. Both Python libraries are in `_internal` and can be replaced with compatible source. The Windows inventory accompanies its specific ZIP. Upstream source archives are prepared outside Git. [Bundled notices](../packaging/windows-notices/README.md) · [0.1.6 acceptance testing](WINDOWS_ACCEPTANCE.md#dialogue-listening-studio-016-with-bundled-licenses-and-library-source)
 
 The Windows recipe orders same-name rules consistently in the eSpeak NG 1.52.0 dictionary compiler. Two offline builds from pinned source, in separate paths with the same toolchain, produced an identical DLL and 364 identical data files by SHA-256. DLL SHA-256 `bf707d9bb486b93c7e1a5b06e12d0a57bce5fae8284ec4805751365d523d3fbc`. The `ThirdPartyNotices/eSpeak-NG/BUILD-INFO.json` record has SHA-256 `a2c4a9ecfa7ddd32fe56bb6006ce21386b6d201bc181e306d13fe1dd3eb36797`. [Windows eSpeak recipe](../scripts/build_espeak_windows.py)

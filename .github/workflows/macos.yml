@@ -39,4 +39,5 @@ jobs:
             release/macos-arm64/KokoroListeningStudio-*-macos-arm64.zip
             release/macos-arm64/SHA256.txt
             release/macos-arm64/validated-environment.txt
+            release/macos-arm64/macos-inventory.json
           if-no-files-found: error

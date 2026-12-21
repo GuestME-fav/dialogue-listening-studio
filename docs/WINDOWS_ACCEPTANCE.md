@@ -1,5 +1,12 @@
 # Windows x64 acceptance testing
 
+## 0.2.2 Windows x64 release candidate
+
+- Source ZIP SHA-256 `525bf15efec9f7620c3860bb0e3f0a4beb89b24f1f3a005c4ea33e174e34ac76`. Its 172-file manifest validated. The Windows build passed Ruff, the offline suite, and Qt. The complete source verification passed 46 tests across offline, Qt, Kokoro integration, and optional Gradio groups.
+- Setup SHA-256 `8e57afb2eb352f4d2d3bbf1861d1d5ab1fdca853e38d0d36787e50844e7862f5`. The installer matched all 4,090 files in the portable inventory. The recipe removed the NumPy local origin record. All 156 third-party native files matched the 0.2.0 public preview. [Native provenance](WINDOWS_NOTICES.md#022-candidate-provenance)
+- The empty cache received the pinned vocabulary, model and two selected voices. Application logs showed unauthenticated HTTPS HEAD and GET requests for the assets and Hugging Face's CDN. After disconnecting the guest, reopening and regenerating the project produced the same WAV SHA-256 `82e641d4225954ddb815a595a644591cd364ac158fe317a4efbb1fa7e8c27117`.
+- The same VM installation verified playback, four decodable exports, project deletion, and uninstall with the network disconnected. Project storage fell from 389,120 to 16,384 bytes. The test reacquired the accessibility tree after deleting the project. Uninstall preserved the database and exports. Local evidence is in `release/windows-x64-0.2.2-qa/windows-cold-project-acceptance.json`.
+
 ## 0.2.1 Windows x64 QA setup
 
 - Windows ran 31 offline tests, 5 Qt tests, 6 Kokoro and eSpeak integration tests, and 4 optional Gradio tests. Ruff lint and format checks passed. The exact source ZIP used for the build had SHA-256 `e32e5b601b7db250e2991ffe1ff6e40858930c79abab60083901c78871e09627`.

@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -15,6 +16,9 @@ def _find_ffmpeg() -> str | None:
     system_ffmpeg = shutil.which('ffmpeg')
     if system_ffmpeg:
         return system_ffmpeg
+    if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
+        # Finder's application PATH can omit the native Homebrew prefix.
+        return shutil.which('/opt/homebrew/bin/ffmpeg')
     try:
         import imageio_ffmpeg
     except ImportError:

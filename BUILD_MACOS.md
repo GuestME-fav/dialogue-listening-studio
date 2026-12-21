@@ -35,7 +35,13 @@ PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64
 
 Open the app from Finder. Generate a dialogue with US and UK voices and four different speaker pitch values. Save and reopen the project, then confirm the values are restored. Listen, seek with the mouse and keyboard, and save WAV and MP3 to Unicode paths. Disconnect the network and repeat with downloaded voices. Check the eSpeak cache, logs in `~/Library/Logs/KokoroListeningStudio/`, and temporary audio cleanup after exit. Establish the minimum macOS version from tested systems.
 
-The ZIP is an acceptance candidate. Distribution outside the App Store requires a separate Developer ID, notarization, and clean-machine acceptance milestone. [Apple notarization documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
+The ZIP is an acceptance candidate. Gatekeeper checks Developer ID and notarization by default for apps downloaded outside the App Store. Apple Developer Program enrollment is a separate distribution decision. Building from source and running the hosted QA job use the free toolchain. [Gatekeeper](https://support.apple.com/en-us/102445) · [Apple Developer Program membership](https://developer.apple.com/programs/whats-included/)
+
+## Binary release review
+
+The 0.2.1 acceptance ZIP contains the `imageio-ffmpeg` command-line encoder, the Qt FFmpeg media plugin and its media libraries, and the eSpeak NG libraries from the loader wheel. Keep this archive identified as QA. Prepare platform-specific notices and corresponding source records before creating a macOS release asset. The reviewed Windows notices cover a different set of native files. [FFmpeg source and license checklist](https://ffmpeg.org/legal.html) · [Qt platform media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
+
+Evaluate AVFoundation for WAV playback and a separately installed FFmpeg for MP3 export. Verify the packaged launch, seek, and export flows with the selected dependencies. For bundled eSpeak, record the precise source and configuration or build a replacement from the pinned source. Record Qt for Python and the other native modules from the actual arm64 bundle before public distribution.
 
 ## Use a macOS runner from Windows
 

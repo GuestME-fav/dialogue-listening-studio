@@ -20,6 +20,7 @@ The application is named Dialogue Listening Studio. The public repository is `Gu
 - Use the [Windows 0.1.3 inventory](WINDOWS_COMPONENTS.md) as a baseline and the [Windows x64 notices](WINDOWS_NOTICES.md) to check the current build. Inspect `ThirdPartyNotices` beside the installed EXE, verify SHA-256, and resolve outstanding corresponding-source items. Preserve model and voice notices for the chosen distribution method.
 - Distribution candidates use [source-built eSpeak](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution). Keep the input inventory and build-time SHA-256. Run the [signed ZIP verifier](SIGNING_WINDOWS.md#verify-the-signed-portable-zip) before testing the exact signed release. Publish its inventory, SHA-256, and source references with the accepted release.
 - Use the directory containing `pyproject.toml` as the repository root. Check the file list and sizes before importing source or attaching an installer.
+- Check the portable inventory and version report for local filesystem URLs. PyInstaller excludes local `direct_url.json` entries. The version report lists package versions. Keep the pinned wheel hashes and source provenance separately.
 - Document how to report issues, run tests, and identify a supported configuration. Local CI is the main build path. The `Windows portable QA` workflow produces test artifacts.
 
 ### Repository and release file sizes
@@ -33,6 +34,6 @@ Synthesis runs on the local CPU. The Kokoro model and voices are public download
 
 PyInstaller builds the default Windows portable package, which is the target for [free open-source signing](SIGNING_WINDOWS.md). Inno Setup is optional for installer testing. Check the applicable compiler version's commercial terms before using it for distribution. macOS QA builds use ad hoc signing. Apple handles Developer ID signing and notarization through its distribution program. [Inno Setup terms](https://jrsoftware.org/inno-setup/order) · [Apple Developer Program](https://developer.apple.com/programs/)
 
-## macOS later
+## macOS arm64
 
-Build an arm64 candidate on Apple silicon or a macOS runner using the [macOS build instructions](../BUILD_MACOS.md). Verify CPU inference first. Establish the minimum macOS version, signing, and notarization after platform testing.
+Build an arm64 candidate on Apple silicon or a macOS runner using the [macOS build instructions](../BUILD_MACOS.md). Verify CPU inference first. Before promoting the ZIP to a release, confirm the platform's native dependency sources and notices, test playback and export with the packaged app, and establish the minimum macOS version and signature status. [macOS binary release review](../BUILD_MACOS.md#binary-release-review)

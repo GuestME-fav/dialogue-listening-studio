@@ -28,7 +28,19 @@ build_python="$build_root/venv/bin/python"
     '.[desktop,speech,dev,build]' -r requirements-model-en.txt
 "$build_python" -m pip check
 "$build_python" scripts/check.py
-QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-cocoa}" PYTHONFAULTHANDLER=1 \
+
+espeak_root="$(mktemp -d "$build_root/espeak.XXXXXX")"
+espeak_archive="${KOKORO_ESPEAK_ARCHIVE:-$espeak_root/espeak-ng-1.52.0.tar.gz}"
+if [[ -z "${KOKORO_ESPEAK_ARCHIVE:-}" ]]; then
+    espeak_url="$("$build_python" -c 'import sys; sys.path.insert(0,"scripts"); from build_espeak_windows import SOURCE_URL; print(SOURCE_URL)')"
+    /usr/bin/curl --fail --silent --show-error --location --proto '=https' \
+        --output "$espeak_archive" "$espeak_url"
+fi
+"$build_python" scripts/build_espeak_macos.py "$espeak_archive" "$espeak_root"
+export KLS_MACOS_ESPEAK_PACKAGE="$espeak_root/espeakng_loader"
+export PYTHONPATH="$espeak_root${PYTHONPATH:+:$PYTHONPATH}"
+
+QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-cocoa}" QT_MEDIA_BACKEND=darwin PYTHONFAULTHANDLER=1 \
     "$build_python" -m pytest -q -m gui
 "$build_python" -m pytest -q -m integration
 HF_HUB_OFFLINE=1 "$build_python" -m pytest -q -m integration
@@ -44,6 +56,25 @@ if [[ "$(/usr/bin/lipo -archs "$app_binary")" != arm64 ]]; then
     exit 1
 fi
 /usr/bin/codesign --verify --deep --strict "$app"
+
+"$build_python" - "$app" <<'PY'
+import ctypes
+import os
+import sys
+from pathlib import Path
+
+contents = Path(sys.argv[1]) / 'Contents'
+lib = ctypes.CDLL(str(contents / 'Frameworks/espeakng_loader/libespeak-ng.dylib'))
+lib.espeak_Initialize.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_int)
+lib.espeak_SetVoiceByName.argtypes = (ctypes.c_char_p,)
+sample_rate = lib.espeak_Initialize(
+    2, 0, os.fsencode(contents / 'Resources/espeakng_loader'), 0x8000,
+)
+if sample_rate <= 0 or any(lib.espeak_SetVoiceByName(voice) for voice in (b'en-us', b'en-gb')):
+    raise SystemExit('The packaged eSpeak library could not load both English voices.')
+lib.espeak_Terminate()
+print('The packaged eSpeak library loaded both English voices.')
+PY
 
 "$build_python" - "$app_binary" <<'PY'
 import os
@@ -97,5 +128,7 @@ archive="KokoroListeningStudio-$version-macos-arm64.zip"
     cd "$release_root"
     /usr/bin/shasum -a 256 "$archive" > SHA256.txt
 )
-"$build_python" -m pip freeze --exclude kokoro-listening-studio > "$release_root/validated-environment.txt"
+"$build_python" -m pip list --format freeze --exclude kokoro-listening-studio > "$release_root/validated-environment.txt"
+"$build_python" scripts/inventory_macos.py "$release_root/$archive" "$app_name" \
+    "$release_root/macos-inventory.json"
 echo "macOS candidate: $release_root/$archive"

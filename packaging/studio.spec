@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from importlib.metadata import version
@@ -9,6 +10,9 @@ from PyInstaller.utils.hooks import collect_all, copy_metadata
 root = Path(SPECPATH).parent
 is_macos = sys.platform == 'darwin'
 is_windows = sys.platform == 'win32'
+espeak_macos = os.environ.get('KLS_MACOS_ESPEAK_PACKAGE') if is_macos else None
+if is_macos and not espeak_macos:
+    raise ValueError('Build the macOS eSpeak package through packaging/macos/build.sh.')
 app_version = version('kokoro-listening-studio')
 branding = run_path(str(root / 'src/kokoro_studio/branding.py'))
 logo = branding['LOGO_PATH']
@@ -26,7 +30,7 @@ excluded_modules = [
     'gradio', 'IPython', 'notebook', 'pytest', 'torch', 'kokoro',
     'spacy_curated_transformers',
 ]
-if is_windows:
+if is_windows or is_macos:
     excluded_modules.extend((
         '_pytest', 'iniconfig', 'pluggy', 'py', 'spacy.tests', 'soundfile',
         '_soundfile', 'imageio_ffmpeg', 'hf_xet',
@@ -42,10 +46,19 @@ modules = (
     'en_core_web_sm',
     'huggingface_hub',
 )
-if not is_windows:
+if not is_windows and not is_macos:
     modules += ('imageio_ffmpeg',)
 for name in modules:
     extra_data, extra_binaries, extra_imports = collect_all(name)
+    if espeak_macos and name == 'espeakng_loader':
+        payload = Path(espeak_macos)
+        extra_binaries = [(str(payload / 'libespeak-ng.dylib'), 'espeakng_loader')]
+        extra_data = [
+            (str(path), 'espeakng_loader/espeak-ng-data' if path.is_dir() else 'espeakng_loader')
+            for path in sorted(payload.iterdir())
+            if path.name == 'espeak-ng-data' or path.name == 'build-info.json'
+            or path.name.startswith('COPYING') or path.name.endswith('-LICENSE')
+        ]
     if espeak_override and name == 'espeakng_loader':
         tools = run_path(str(root / 'scripts/build_espeak_windows.py'))
         payload = Path(espeak_override)
@@ -75,12 +88,16 @@ for name in (
     'spacy',
     'huggingface-hub',
     'onnxruntime',
+    *((
+        'PySide6-Essentials', 'PySide6-Addons', 'shiboken6', 'num2words',
+        'numpy', 'pyinstaller',
+    ) if is_macos else ()),
 ):
     datas.extend(copy_metadata(name, recursive=True))
 
 analysis = Analysis(
     [str(root / 'desktop.py')],
-    pathex=[str(root / 'src')],
+    pathex=[str(root / 'src'), *([str(Path(espeak_macos).parent)] if espeak_macos else [])],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
@@ -88,6 +105,23 @@ analysis = Analysis(
     # Keep these libraries as editable Python files in the Windows bundle.
     module_collection_mode={'num2words': 'py', 'phonemizer': 'py'} if is_windows else None,
 )
+# Direct installs from disk record paths to the build host's wheel files.
+analysis.datas = [
+    entry for entry in analysis.datas
+    if Path(entry[0]).name != 'direct_url.json'
+    or not json.loads(Path(entry[1]).read_text(encoding='utf-8'))['url'].startswith('file:')
+]
+if is_macos:
+    # AVFoundation previews WAV. MP3 export uses a separately installed encoder.
+    media_names = ('libavcodec.', 'libavformat.', 'libavutil.', 'libavfilter.',
+                   'libavdevice.', 'libswresample.', 'libswscale.', 'libpostproc.')
+    analysis.binaries = [
+        entry for entry in analysis.binaries
+        if Path(entry[0]).name != 'libffmpegmediaplugin.dylib'
+        and not Path(entry[0]).name.startswith(media_names)
+    ]
+    if not any(Path(entry[0]).name == 'libdarwinmediaplugin.dylib' for entry in analysis.binaries):
+        raise ValueError('The macOS bundle requires the AVFoundation media plugin.')
 if is_windows:
     # Use the system Redistributable for the shared Visual C++ libraries.
     system_crt = set(

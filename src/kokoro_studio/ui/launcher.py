@@ -39,9 +39,11 @@ def configure_logging() -> None:
 
 def main() -> int:
     multiprocessing.freeze_support()
-    if sys.platform == 'win32' and getattr(sys, 'frozen', False):
-        # The Windows bundle uses Qt's native backend for local WAV preview.
-        os.environ['QT_MEDIA_BACKEND'] = 'windows'
+    if getattr(sys, 'frozen', False):
+        # The packaged app uses the platform's native WAV playback backend.
+        backend = {'win32': 'windows', 'darwin': 'darwin'}.get(sys.platform)
+        if backend is not None:
+            os.environ['QT_MEDIA_BACKEND'] = backend
     configure_logging()
     try:
         from .desktop import run

@@ -93,11 +93,11 @@ try {
     Invoke-Checked $buildPython @('scripts/check.py')
     Invoke-Checked $buildPython @('-m', 'pytest', '-q', '-m', 'gui')
 
-    $freeze = Invoke-Checked $buildPython @(
-        '-m', 'pip', 'freeze', '--exclude', 'kokoro-listening-studio'
+    $versions = Invoke-Checked $buildPython @(
+        '-m', 'pip', 'list', '--format', 'freeze', '--exclude', 'kokoro-listening-studio'
     )
-    $freezePath = Join-Path $buildRoot 'validated-environment.txt'
-    $freeze | Set-Content -LiteralPath $freezePath -Encoding UTF8
+    $versionsPath = Join-Path $buildRoot 'validated-environment.txt'
+    $versions | Set-Content -LiteralPath $versionsPath -Encoding UTF8
     Invoke-Checked $buildPython @(
         '-m', 'PyInstaller', '--noconfirm', '--clean', '--workpath',
         (Join-Path $buildRoot 'work'), '--distpath', $dist, 'packaging/studio.spec'
@@ -178,7 +178,7 @@ try {
     $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  KokoroListeningStudio-Setup.exe" |
         Set-Content -LiteralPath (Join-Path $releaseDir 'SHA256.txt') -Encoding ASCII
-    Copy-Item -LiteralPath $freezePath -Destination (Join-Path $releaseDir 'validated-environment.txt')
+    Copy-Item -LiteralPath $versionsPath -Destination (Join-Path $releaseDir 'validated-environment.txt')
     Write-Host "Installer: $installer"
 }
 finally {

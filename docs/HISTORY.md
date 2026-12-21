@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · Windows 0.2.2 build metadata and cold-start verification
+
+- The 0.2.0 and 0.2.1 portable bundles contained a local wheel origin record. The PyInstaller recipe now excludes disk-based `direct_url.json` records, retains HTTPS records, and reports versions without filesystem URLs. The Windows release input check rejects local origins. The older release files were preserved.
+- A fresh installation of the 0.2.2 setup downloaded only the four required test assets in its empty cache. The same VM verified cached synthesis with the network disconnected, identical WAV output, project deletion, uninstall and preserved exports. All 156 third-party native files matched the 0.2.0 public inventory. [Windows acceptance](WINDOWS_ACCEPTANCE.md#022-windows-x64-release-candidate)
+
 ## 2026-12-21 · 0.2.1 per-speaker pitch and Apple silicon candidate
 
 - Moved pitch into each speaker row. Reopening a 0.2.0 project expands the saved shared value across its speaker rows. On the exact Windows setup, a disconnected VM loaded a 0.2.0 project, saved four different values, and regenerated the same WAV after reopening. The setup was also installed and verified on the local Windows host. [Windows acceptance](WINDOWS_ACCEPTANCE.md#021-windows-x64-qa-setup)

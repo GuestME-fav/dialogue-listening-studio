@@ -138,6 +138,12 @@ def windows_signing_input(bundle: Path, output: Path) -> None:
         raise ValueError('The eSpeak build record differs from the bundled notice.')
     if (bundle / 'LICENSE.txt').read_bytes() != (ROOT / 'LICENSE').read_bytes():
         raise ValueError('The portable bundle is missing the project license.')
+    for origin in bundle.rglob('direct_url.json'):
+        metadata = json.loads(origin.read_text(encoding='utf-8'))
+        if metadata['url'].startswith('file:'):
+            raise ValueError(
+                f'Local installation origin in the portable bundle: {origin.relative_to(bundle)}'
+            )
 
     project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
     version = project['project']['version']
