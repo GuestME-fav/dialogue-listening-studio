@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.1 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools. [0.2.1 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50747866437)
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.3 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.3 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50812338264)
 
 ## Check the host before installing dependencies
 
@@ -21,7 +21,7 @@ Confirm that the operating system and Python both report `arm64`. Check free spa
 
 ## Build on macOS
 
-When transferring from Windows, use the source ZIP for the same version and its accompanying SHA-256 file. Run `shasum -a 256 -c SHA256.txt` next to the archive. Use `source-SHA256.txt` for a source ZIP supplied within a handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
+When transferring from Windows, use the source ZIP for the same version. Run `shasum -a 256 -c kokoro-listening-studio-0.2.3-source.zip.sha256` next to the archive, or use the checksum filename supplied with the handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
 
 ```bash
 python3.11 scripts/ci.py build

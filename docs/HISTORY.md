@@ -1,5 +1,11 @@
 # Technical history
 
+## 2026-12-21 · macOS 0.2.3 native dependency review
+
+- Switched the arm64 bundle to AVFoundation for WAV preview and a separate FFmpeg installation for MP3 export. Removed the bundled FFmpeg components, Qt Virtual Keyboard, and the optional Hugging Face Xet extension. Included Qt license texts and the eSpeak source recipe and license record.
+- The first macOS build left links to libraries removed by the packaging recipe. The filter now removes these links and validates the complete bundle before checking its signature. The eSpeak probe also exposed the 160-byte POSIX path limit and the distinction between language codes and voice identifiers. The build records the larger path buffer, and the probe uses the same phonemizer interface as the app.
+- The successful runner used the bundled eSpeak dylib and data to phonemize `en-us` and `en-gb`. The downloaded ZIP matched the 4,208-entry runner inventory. All 63 checked arm64 code sections matched the five verified Qt for Python, Shiboken, ONNX Runtime, and NumPy wheels. The ZIP is 128,325,198 bytes, compared with 164,481,921 bytes for 0.2.1. [macOS run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50812338264)
+
 ## 2026-12-21 · Windows 0.2.2 build metadata and cold-start verification
 
 - The 0.2.0 and 0.2.1 portable bundles contained a local wheel origin record. The PyInstaller recipe now excludes disk-based `direct_url.json` records, retains HTTPS records, and reports versions without filesystem URLs. The Windows release input check rejects local origins. The older release files were preserved.
