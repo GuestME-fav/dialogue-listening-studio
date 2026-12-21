@@ -7,8 +7,17 @@ The project plans to use Authenticode through SignPath Foundation's free open-so
 - Use local CI to build and test Windows candidates. With SignPath's GitHub integration, the artifact submitted for signing must come from reviewed source, run on a GitHub-hosted runner, and be available as a workflow artifact. Standard runners are free for public repositories. Start the signing workflow after SignPath accepts the project. [GitHub origin verification](https://docs.signpath.io/trusted-build-systems/github) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 - Associate the project executable with its source tag, CI recipe, `ProductName`, and `ProductVersion`. Preserve third-party signatures. For installers, submit the files and packaging layers approved by the program.
 - Build eSpeak from reviewed source with `scripts/build_espeak_windows.py`, then pass its payload to `scripts/ci.py build --portable-only --espeak-payload`. Package the result with `scripts/ci.py windows-signing-input`. Use `actions/upload-artifact@v7` with `archive: false` to upload the ZIP directly. The [portable signing configuration](../packaging/signpath-portable.xml) selects the project EXE and verifies the name and the version supplied as `version`. [Artifact configuration syntax](https://docs.signpath.io/artifact-configuration/syntax) · [GitHub integration](https://docs.signpath.io/trusted-build-systems/github)
-- Verify the received Authenticode signature with `Get-AuthenticodeSignature` or `signtool verify /pa /v /tw`. Check validity, publisher, and timestamp. Calculate the SHA-256 of the signed build and test that exact file before publication. The separate source ZIP checksum verifies the source archive. [SignTool verification](https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-verify-a-file-signature)
 - Code signing applies to distributed software. The app processes text and audio locally. [Data handling for Desktop and Gradio](PRIVACY.md)
+
+## Verify the signed portable ZIP
+
+Keep the exact unsigned ZIP from the trusted build and its build-time SHA-256. Obtain the expected certificate thumbprint from the approved signing configuration. Use the version from the source tag. On Windows, pass those values and the ZIP downloaded from the completed signing request to the release verifier.
+
+```powershell
+py -3.11 scripts/verify_windows_release.py $unsignedZip $unsignedSha256 $signedZip windows-signed-inventory.json --version $version --signer-thumbprint $approvedThumbprint
+```
+
+The verifier compares the ZIP file lists and hashes, allowing only the project EXE to change. It checks Windows Authenticode status, the approved certificate, timestamp certificate, product name, and product version. It prints the signed ZIP hash and writes a new inventory on success. Use the signing request to confirm the build origin, then repeat acceptance testing on that exact ZIP before publishing it. For manual verification, use `signtool verify /pa /v /tw`. [Windows Authenticode](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature) · [SignTool verification](https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-verify-a-file-signature)
 
 ## SignPath Foundation application
 

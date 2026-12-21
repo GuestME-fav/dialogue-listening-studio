@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · Signed Windows ZIP verification
+
+- Added the Windows release verifier for the exact unsigned build input and signed output. It checks file lists and hashes and verifies embedded Authenticode status, the approved certificate thumbprint, timestamp certificate, product and version.
+- The verifier read a valid timestamped Microsoft test file and rejected mismatched certificate and product settings, missing or changed notices, and an unsigned EXE. An actual SignPath-signed project ZIP remains pending. The HTTPS preflight for the model still failed from the build host. [Code signing policy](SIGNING_WINDOWS.md#verify-the-signed-portable-zip)
+
 ## 2026-12-21 · English Windows portable acceptance and eSpeak provenance
 
 - An early English build picked up a payload from an older eSpeak source recipe because both recipes used the same upstream archive. Local CI now checks the source change record as well as the pinned archive and payload hashes. Both reproducible build outputs passed and the earlier payload was rejected.
