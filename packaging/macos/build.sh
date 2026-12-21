@@ -65,7 +65,7 @@ dangling = [str(path.relative_to(app)) for path in app.rglob('*')
 if dangling:
     raise SystemExit('Broken bundle links:\n' + '\n'.join(dangling))
 PY
-/usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
+/usr/bin/codesign --verify --deep --strict "$app"
 
 "$build_python" - "$app" <<'PY'
 import ctypes
@@ -78,7 +78,7 @@ lib = ctypes.CDLL(str(contents / 'Frameworks/espeakng_loader/libespeak-ng.dylib'
 lib.espeak_Initialize.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_int)
 lib.espeak_SetVoiceByName.argtypes = (ctypes.c_char_p,)
 sample_rate = lib.espeak_Initialize(
-    2, 0, os.fsencode(contents / 'Resources/espeakng_loader'), 0x8000,
+    2, 0, os.fsencode(contents / 'Resources/espeakng_loader/espeak-ng-data'), 0x8000,
 )
 if sample_rate <= 0 or any(lib.espeak_SetVoiceByName(voice) for voice in (b'en-us', b'en-gb')):
     raise SystemExit('The packaged eSpeak library could not load both English voices.')
