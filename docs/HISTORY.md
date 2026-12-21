@@ -1,5 +1,11 @@
 # Technical history
 
+## 2026-12-21 · 0.2.0 local workspace and Windows setup
+
+- Added local project storage with current-revision checks for writes and deletion. The database retains the script, voice and pitch settings, and latest successful WAV. Exported files stay separate, and deleting a project reclaims its database pages.
+- Added semitone pitch adjustment using the local audio pipeline, a classic desktop layout with original pixel icons, English and Vietnamese interface settings, and in-app help with bundled documentation.
+- Built the per-user setup with NSIS 3.13. The exact installer passed disconnected Windows VM acceptance, retained user data after uninstall, and launched after local installation. Local CI and the optional interface and synthesis test suites passed 41 tests. [Windows acceptance](WINDOWS_ACCEPTANCE.md#020-windows-x64-preview-setup)
+
 ## 2026-12-21 · English Windows first download and offline reuse
 
 - Retested the exact English portable ZIP from an empty cache after isolating the earlier failure to guest DNS and starting the QA guest with approved host network access. The app downloaded and verified the model, phoneme table, Heart and Bella. Hugging Face logs recorded HTTPS HEAD and GET for the pinned assets and their CDN, without authentication.

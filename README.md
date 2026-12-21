@@ -6,7 +6,13 @@
 
 <p align="center">Create English listening exercises on your computer with Kokoro-82M.</p>
 
-[Windows downloads](https://github.com/GuestME-fav/kokoro-listening-studio/releases) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
+<p align="center">
+  <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.0-preview/DialogueListeningStudio-Windows-x64-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows_x64-Download_Setup_.exe-215db0?style=for-the-badge" alt="Download Windows x64 Setup EXE">
+  </a>
+</p>
+
+[Release notes and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
 
 ## Features
 
@@ -17,11 +23,11 @@
 
 Windows x64 is the primary tested platform. The same source includes an Apple silicon build recipe. [macOS build guide](BUILD_MACOS.md)
 
-## Run or remove the Windows portable preview
+## Install on Windows
 
-Download the Windows x64 portable ZIP and its checksum from the preview page. Verify the ZIP with `Get-FileHash -Algorithm SHA256`, extract it, and open `KokoroListeningStudio.exe` inside the extracted folder. The preview is unsigned and uses the Microsoft Visual C++ v14 Redistributable x64. It uses local FFmpeg on PATH for MP3 export. [Windows portable preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview) · [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine)
+Download and run the setup EXE, then open **Dialogue Listening Studio 0.2.0** from Start. This unsigned preview uses the installed Microsoft Visual C++ v14 Redistributable x64. MP3 export uses local FFmpeg with `libmp3lame` on PATH. First generation downloads the Kokoro model and selected voices. [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine) · [Code signing policy](docs/SIGNING_WINDOWS.md)
 
-To remove the portable app, close it and delete its extracted folder. Audio saved to other locations and the shared model cache are stored separately. [Data locations and network activity](docs/PRIVACY.md)
+The release also provides a portable ZIP. Verify its SHA-256 against `SHA256SUMS.txt`, extract it, and open `KokoroListeningStudio.exe`. Use Windows Settings to uninstall the setup version, or close the portable app and delete its extracted folder. Projects, exported audio, and model caches are stored separately. [Portable ZIP and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) · [Storage and network activity](docs/PRIVACY.md)
 
 ## Run the desktop app from source on Windows
 

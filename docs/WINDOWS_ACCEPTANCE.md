@@ -1,5 +1,19 @@
 # Windows x64 acceptance testing
 
+## 0.2.0 Windows x64 preview setup
+
+Local CI built the Windows preview from source archive SHA-256 `383a5676bf373edb63fce525f185ac3b5c38c5967788de0e07d8454b816c0885`. The portable inventory listed 4,091 files and 157 native binaries. All upstream native binary hashes matched the previous English 0.1.6 candidate. NSIS 3.13 packaged the same build using zlib. [Setup recipe](../BUILD_DESKTOP.md#build-the-per-user-windows-setup)
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Windows setup EXE | 144,983,594 | `3a33177ba7cbee682b01b0862e3b1c2780bd49187580f5495a386905394800c8` |
+| Portable ZIP | 146,315,440 | `db4c591580553f77f065a2f7e8d21885a1d99aee8bb2d7cd02ecd4c64cd030da` |
+
+- Ruff, 26 offline tests, five Qt tests, four Gradio tests and six Kokoro/eSpeak integration tests passed. Tests covered pitch frequency and duration, local storage, stale revisions, freeing space, and reopening, switching languages and deleting projects through Desktop.
+- A Windows 11 VM with the network disconnected installed the exact setup for the current user. All 4,091 installed file hashes matched the portable inventory. The app generated a five-second dialogue using cached Kokoro assets, passed playback and seeking, and exported WAV and MP3 to Unicode paths. Independent FFmpeg decoded both files.
+- The Projects page displayed the saved exercise. The Settings and Help pages opened. After silent uninstall, the shortcut and application were removed and the project database and both audio export SHA-256 values matched. The same installer was installed on the local Windows host, where all 4,091 files and the 0.2.0 main window were verified.
+- This preview is unsigned. The separate 0.1.6 tests below contain the first-download evidence for that exact package. [Code signing policy](SIGNING_WINDOWS.md)
+
 ## English Windows 0.1.6 portable candidate
 
 On 2026-12-21, local CI built the unsigned candidate from the source archive with SHA-256 `85084b61338b21dcfa0b44cd3c7b47f4905a12396d9d400c75c0eca3d38e40c8`. The ZIP contains 4,086 files, including 157 native binaries and 101 license and notice files. The inventory matched all third-party native binaries and the complete eSpeak payload of the public preview.
