@@ -104,7 +104,10 @@ try {
     )
     $appDist = Join-Path $dist 'KokoroListeningStudio'
     $bundledCrt = Get-ChildItem -LiteralPath $appDist -Recurse -File -Filter '*.dll' |
-        Where-Object { $_.Name -in $systemCrt -or $_.Name -match '^msvcp140-[0-9a-f]+\.dll$' } |
+        Where-Object {
+            $_.Name -in $systemCrt -or
+            $_.Name -match '^(?:ucrtbase|(?:api|ext)-ms-win-.+|msvcp140-[0-9a-f]+)\.dll$'
+        } |
         Select-Object -ExpandProperty Name -First 1
     if ($bundledCrt) {
         throw "A system CRT DLL was copied to the portable bundle: $bundledCrt"

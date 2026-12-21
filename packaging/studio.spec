@@ -141,10 +141,19 @@ if is_macos:
     if not any(Path(entry[0]).name == 'libdarwinmediaplugin.dylib' for entry in analysis.binaries):
         raise ValueError('The macOS bundle requires the AVFoundation media plugin.')
 if is_windows:
-    # Use the system Redistributable for the shared Visual C++ libraries.
+    # Use Windows and the installed Redistributable for the shared C runtimes.
     system_crt = set(
         (root / 'packaging' / 'windows-system-crt.txt').read_text(encoding='ascii').splitlines()
     )
+
+    def is_windows_runtime(entry):
+        name = Path(entry[0]).name.casefold()
+        return (
+            name in system_crt
+            or name == 'ucrtbase.dll'
+            or name.startswith(('api-ms-win-', 'ext-ms-win-'))
+        )
+
     # The Windows bundle uses native WAV playback and paints Qt Widgets with raster.
     unused_qt_files = {
         'pyside6/avcodec-63.dll',
@@ -162,7 +171,7 @@ if is_windows:
     analysis.binaries = [
         entry for entry in analysis.binaries
         if Path(entry[0]).as_posix().casefold() not in unused_qt_files
-        and Path(entry[0]).name.casefold() not in system_crt
+        and not is_windows_runtime(entry)
     ]
     # collect_all can include spaCy's tests again as raw source and test fixtures.
     analysis.datas = [
@@ -170,7 +179,7 @@ if is_windows:
         if not Path(entry[0]).as_posix().casefold().startswith(
             ('spacy/tests/', 'iniconfig-', 'pluggy-', 'soundfile-', '_soundfile_data/', 'hf_xet-')
         )
-        and Path(entry[0]).name.casefold() not in system_crt
+        and not is_windows_runtime(entry)
     ]
 
 version_resource = None

@@ -16,17 +16,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: '3.11'
-          architecture: x64
+      - name: Set up the reviewed CPython build
+        env:
+          PYTHON_ARCHIVE_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.11.18%2B20261211-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+          PYTHON_ARCHIVE_SHA256: 75454ad2bff6ccd362b42fef35fce26edcd49716d8df47fb68ef0161c579da91
+        run: |
+          $root = New-Item -ItemType Directory "$env:RUNNER_TEMP/dls-python"
+          $archive = Join-Path $root 'python.tar.gz'
+          curl.exe --fail --silent --show-error --location --retry 2 --output $archive $env:PYTHON_ARCHIVE_URL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $env:PYTHON_ARCHIVE_SHA256) {
+            throw 'CPython archive SHA-256 mismatch.'
+          }
+          tar.exe -xf $archive -C $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          (Join-Path $root 'python') >> $env:GITHUB_PATH
       - name: Verify inputs and build eSpeak NG from source
         run: python scripts/prepare_windows_espeak.py "$env:RUNNER_TEMP/dls-espeak"
       - name: Test and build the Windows x64 portable app
-        run: >-
-          python scripts/ci.py build --portable-only
-          --espeak-payload "$env:RUNNER_TEMP/dls-espeak/espeak/payload"
-          --build-root "$env:RUNNER_TEMP/dls-win"
+        run: |
+          # Resolve bundled DLLs from the reviewed Python distribution and wheels.
+          $env:PATH = "$env:RUNNER_TEMP/dls-python/python;$env:SystemRoot/System32;$env:SystemRoot/System32/WindowsPowerShell/v1.0;$env:SystemRoot"
+          python scripts/ci.py build --portable-only --espeak-payload "$env:RUNNER_TEMP/dls-espeak/espeak/payload" --build-root "$env:RUNNER_TEMP/dls-win"
       - name: Archive the unsigned signing input
         id: archive
         run: |

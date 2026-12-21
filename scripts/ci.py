@@ -17,9 +17,11 @@ from inventory_windows import digest, inventory
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_CI_DIR = ROOT / '.build' / 'local-ci'
+SIGNING_WORKFLOW = '.github/workflows/windows-signing-input.yml'
 SOURCE_FILES = (
     '.gitattributes',
     '.gitignore',
+    SIGNING_WORKFLOW,
     'AGENTS.md',
     'BUILD_DESKTOP.md',
     'BUILD_MACOS.md',
@@ -36,6 +38,7 @@ SOURCE_FILES = (
     'packaging/windows-installer.nsi',
     'packaging/signpath-portable.xml',
     'packaging/studio.spec',
+    'packaging/windows-espeak-toolchain.json',
     'packaging/windows-*.txt',
     'packaging/macos/build.sh',
     'packaging/macos/requirements-arm64.txt',
@@ -81,9 +84,10 @@ def source_release(output: Path) -> None:
             if not path.is_file() or path.resolve() != path.absolute():
                 raise ValueError(f'Expected a regular project file at {path}')
             relative = path.relative_to(ROOT)
-            if any(
-                part.startswith('.') for part in relative.parts
-            ) and relative.name not in ('.gitignore', '.gitattributes'):
+            if any(part.startswith('.') for part in relative.parts) and (
+                relative.as_posix()
+                not in ('.gitignore', '.gitattributes', SIGNING_WORKFLOW)
+            ):
                 raise ValueError(f'Unexpected hidden source file at {relative}')
             files.add(relative)
     for required in ('LICENSE', 'README.md', 'pyproject.toml', 'desktop.py'):

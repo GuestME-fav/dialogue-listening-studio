@@ -13,12 +13,13 @@ The project plans to use Authenticode through SignPath Foundation's free open-so
 
 The [Windows unsigned signing input workflow](../.github/workflows/windows-signing-input.yml) uses a GitHub-hosted Windows x64 runner. It publishes the unsigned ZIP directly, alongside a separate workflow artifact with the SHA-256, file inventory, Python environment and eSpeak build record. Keep the run URL, source commit, unsigned ZIP and evidence together. GitHub workflow artifacts expire after 14 days.
 
-Use Python 3.11 x64 to run the same build locally. Start with fresh output directories. The eSpeak preparation script checks the SHA-256 of the source and toolchain archives before extraction and builds the payload offline. The toolchain stays outside the portable distribution. Use `--downloads` to reuse a directory of upstream archives. [Tool archive lock](../packaging/windows-espeak-toolchain.json) · [Redistributed runtime library sources](../packaging/windows-notices/eSpeak-NG/MinGW/SOURCES.md)
+Use the Windows x64 CPython 3.11.18 build pinned in the workflow to reproduce the reviewed native library set. Use that interpreter to run the commands below and start with fresh output directories. The eSpeak preparation script checks the SHA-256 of the source and toolchain archives before extraction and builds the payload offline. Use `--downloads` to reuse a directory of upstream archives. [CPython distribution](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211) · [eSpeak tool archive lock](../packaging/windows-espeak-toolchain.json) · [Redistributed runtime library sources](../packaging/windows-notices/eSpeak-NG/MinGW/SOURCES.md)
 
 ```powershell
-py -3.11 scripts/prepare_windows_espeak.py .\.build\signing-espeak
-py -3.11 scripts/ci.py build --portable-only --espeak-payload .\.build\signing-espeak\espeak\payload --build-root .\.build\signing-windows
-py -3.11 scripts/ci.py windows-signing-input .\.build\signing-windows\dist\KokoroListeningStudio --release-root .\.build\signing-input
+$reviewedPython = 'C:\tools\python\python.exe'
+& $reviewedPython scripts/prepare_windows_espeak.py .\.build\signing-espeak
+& $reviewedPython scripts/ci.py build --portable-only --espeak-payload .\.build\signing-espeak\espeak\payload --build-root .\.build\signing-windows
+& $reviewedPython scripts/ci.py windows-signing-input .\.build\signing-windows\dist\KokoroListeningStudio --release-root .\.build\signing-input
 ```
 
 ## Verify the signed portable ZIP
