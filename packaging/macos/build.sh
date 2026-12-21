@@ -68,23 +68,23 @@ PY
 /usr/bin/codesign --verify --deep --strict "$app"
 
 "$build_python" - "$app" <<'PY'
-import ctypes
-import os
 import sys
 from pathlib import Path
+
+from phonemizer.backend import EspeakBackend
+from phonemizer.backend.espeak.wrapper import EspeakWrapper
 
 contents = Path(sys.argv[1]) / 'Contents'
 data = contents / 'Resources/espeakng_loader/espeak-ng-data'
 if not (data / 'phontab').is_file():
     raise SystemExit('The bundled eSpeak data directory is missing phontab.')
-lib = ctypes.CDLL(str(contents / 'Frameworks/espeakng_loader/libespeak-ng.dylib'))
-lib.espeak_Initialize.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_int)
-lib.espeak_SetVoiceByName.argtypes = (ctypes.c_char_p,)
-sample_rate = lib.espeak_Initialize(2, 0, os.fsencode(data), 0x8000)
-if sample_rate <= 0 or any(lib.espeak_SetVoiceByName(voice) for voice in (b'en-us', b'en-gb')):
-    raise SystemExit('The packaged eSpeak library could not load both English voices.')
-lib.espeak_Terminate()
-print('The packaged eSpeak library loaded both English voices.')
+EspeakWrapper.set_library(str(contents / 'Frameworks/espeakng_loader/libespeak-ng.dylib'))
+EspeakWrapper.set_data_path(str(data))
+for language in ('en-us', 'en-gb'):
+    phonemes = EspeakBackend(language).phonemize(['Hello, world.'])
+    if not phonemes or not phonemes[0].strip():
+        raise SystemExit(f'The packaged eSpeak library did not phonemize {language}.')
+    print(f'The packaged eSpeak library phonemized {language}.')
 PY
 
 "$build_python" - "$app_binary" <<'PY'
