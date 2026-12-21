@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-21 · Published 0.2.0 installer first use and offline project lifecycle
+
+- The exact public setup fetched the pinned model, phoneme table, and Heart and Bella voices from an empty cache. Hugging Face logged token-free HTTPS downloads. With the VM disconnected, opening its saved project and regenerating both voices produced the same WAV SHA-256 as first use.
+- Switching to Projects invalidated the test's accessibility element. Reacquiring the element completed the deletion check on the same installed app and QA profile. The database reclaimed 372,736 bytes. Four exports retained their hashes after deletion and uninstall and decoded with independent FFmpeg. The VM shut down with its network disconnected and both original snapshot UUIDs matched. [Windows acceptance](WINDOWS_ACCEPTANCE.md#020-windows-x64-preview-setup)
+
 ## 2026-12-21 · 0.2.0 local workspace and Windows setup
 
 - Added local project storage with current-revision checks for writes and deletion. The database retains the script, voice and pitch settings, and latest successful WAV. Exported files stay separate, and deleting a project reclaims its database pages.

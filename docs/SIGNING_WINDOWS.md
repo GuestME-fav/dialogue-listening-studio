@@ -2,7 +2,7 @@
 
 The project plans to use Authenticode through SignPath Foundation's free open-source program. The source archive has a published SHA-256, and the Windows portable preview is unsigned. SignPath requires an existing release in the format to be signed, an open-source license, verifiable builds, and approval for each signing request. [SignPath Foundation](https://signpath.org/) · [Program terms](https://signpath.org/terms)
 
-- Publish the source and a tested portable preview with its signature status, corresponding source, and SHA-256. The [public Windows preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview) gives the owner a download link in the format requested for signing. [SignPath Foundation application](https://signpath.org/apply)
+- Publish the source, a tested Windows package, its signature status, corresponding source, and SHA-256. The [public Windows preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) includes the portable ZIP and the setup EXE. [SignPath Foundation application](https://signpath.org/apply)
 - The owner controls the repository, identifies the release team, and approves signing requests. Enable multi-factor authentication on the participating accounts. After acceptance, document the authors, reviewers, and signing approvers in the public repository using confirmed identities.
 - Use local CI to build and test Windows candidates. With SignPath's GitHub integration, the artifact submitted for signing must come from reviewed source, run on a GitHub-hosted runner, and be available as a workflow artifact. Standard runners are free for public repositories. Start the signing workflow after SignPath accepts the project. [GitHub origin verification](https://docs.signpath.io/trusted-build-systems/github) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 - Associate the project executable with its source tag, CI recipe, `ProductName`, and `ProductVersion`. Preserve third-party signatures. For installers, submit the files and packaging layers approved by the program.
@@ -26,6 +26,6 @@ The repository owner can submit the application with the links below. Provide th
 | Application information | Project reference |
 | --- | --- |
 | Public source and license | [Dialogue Listening Studio source](https://github.com/GuestME-fav/kokoro-listening-studio) · [MIT License](../LICENSE) |
-| Existing Windows release | [0.1.6 portable preview, inventory, and matching source](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview) |
+| Existing Windows release | [0.2.0 setup, portable ZIP, inventory, and matching source](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) |
 | Build recipe and signing target | [Windows build guide](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution) · [Artifact configuration](../packaging/signpath-portable.xml) |
 | Data handling | [Privacy and local processing](PRIVACY.md) |
