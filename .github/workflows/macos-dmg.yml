@@ -1,0 +1,42 @@
+name: macOS preview disk image
+
+on:
+  push:
+    branches: [qa/macos-dmg]
+    paths:
+      - .github/workflows/macos-dmg.yml
+      - scripts/build_macos_dmg.py
+
+permissions:
+  contents: read
+
+jobs:
+  disk-image:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Package and verify the accepted app
+        env:
+          APP_ZIP_SHA256: 878a630696a47a94950ddbe646091125c27dc8ab5257cb13698dd176e7a2d3e2
+          APP_ZIP_URL: https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.4-macos-preview/KokoroListeningStudio-0.2.4-macos-arm64.zip
+        run: |
+          mkdir -p disk-image
+          curl --fail --silent --show-error --location --proto '=https' \
+            --output "${RUNNER_TEMP}/accepted-app.zip" "$APP_ZIP_URL"
+          python scripts/build_macos_dmg.py "${RUNNER_TEMP}/accepted-app.zip" \
+            "$APP_ZIP_SHA256" disk-image/DialogueListeningStudio-0.2.4-macos-arm64.dmg \
+            --version 0.2.4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dialogue-Listening-Studio-macOS-arm64-DMG
+          path: disk-image/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50814269915)
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 preview candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/51057720724)
 
 ## Check the host before installing dependencies
 
@@ -62,3 +62,13 @@ python scripts/verify_macos_release.py <app-zip> <sha256> <macos-inventory.json>
 ```
 
 The verifier runs on Windows or macOS. It checks the bundle version and arm64 executable, recalculates the full file inventory, and requires all four pitch values and the local project and audio results from the exact ZIP. The runner verifies the ad hoc signature and exercises the packaged app. Save the successful runner link alongside the preview assets.
+
+## Create a Finder disk image
+
+Use macOS arm64 and the SHA-256 of the accepted app ZIP.
+
+```text
+python scripts/build_macos_dmg.py <app-zip> <sha256> <output.dmg> --version 0.2.4
+```
+
+The image presents the app and an Applications shortcut. The build mounts the image, copies the app to a temporary Applications directory, compares every bundle file and symlink with the accepted ZIP, and checks its signature. The command leaves the DMG and its JSON acceptance report. The `qa/macos-dmg` workflow runs this job on Apple silicon.
