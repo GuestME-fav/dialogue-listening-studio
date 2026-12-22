@@ -27,6 +27,8 @@ When transferring from Windows, use the source ZIP for the same version. Run `sh
 python3.11 scripts/ci.py build
 ```
 
+Run this command directly on an Apple silicon Mac or inside a macOS arm64 guest on an Apple silicon host. The Windows CI verification job covers workflow syntax and shared tests. Packaging and the extracted-app acceptance step use macOS tools and AVFoundation in the arm64 build environment. [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon) · [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
 GitHub uses the same command. It runs `packaging/macos/build.sh` with the active Python 3.11. The script creates a platform venv, applies `packaging/macos/requirements-arm64.txt`, builds eSpeak with CMake and Ninja from the pinned source, and checks Ruff, Qt, FFmpeg and Kokoro before packaging. The first run downloads dependencies, the model and voices, followed by offline integration tests. Set `KOKORO_ESPEAK_ARCHIVE` to use a previously downloaded source archive. Use `--build-root` to change temporary build storage and `--release-root` to change the output directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
 
 The spaCy model uses a separate wheel with a pinned SHA-256. The packaged app previews WAV through AVFoundation. To export MP3, install FFmpeg with `libmp3lame` on PATH or in `/opt/homebrew/bin`. The source tests can use the encoder supplied by `imageio-ffmpeg`. [FFmpeg downloads](https://ffmpeg.org/download.html) · [Qt media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
@@ -51,4 +53,12 @@ The current recipe uses AVFoundation and a separately installed FFmpeg and build
 
 1. Push the candidate commit and `.github/workflows/macos.yml` to `qa/macos-arm64`. The branch runs on the standard GitHub-hosted arm64 runner, which is free for public repositories. [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 2. Open **macOS Apple Silicon candidate** under **Actions** to view the build. When the workflow is present on the default branch, repository maintainers can also start it manually for a chosen branch. [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-3. After the job passes, download `Dialogue-Listening-Studio-macOS-arm64` within 14 days. Verify the ZIP containing the `.app` with `SHA256.txt`. Check `validated-environment.txt` for the dependency versions used on the runner.
+3. After the job passes, download `Dialogue-Listening-Studio-macOS-arm64` within one day. Save the checked artifact with the release evidence. Verify the ZIP containing the `.app` with `SHA256.txt` and check `validated-environment.txt` for the dependency versions used on the runner.
+
+The job runs the preview verifier before upload. Run it again from the project directory after downloading the artifact. Use the ZIP SHA-256 from the completed arm64 job.
+
+```text
+python scripts/verify_macos_release.py <app-zip> <sha256> <macos-inventory.json> <macos-bundle-acceptance.json> --version 0.2.4
+```
+
+The verifier runs on Windows or macOS. It checks the bundle version and arm64 executable, recalculates the full file inventory, and requires all four pitch values and the local project and audio results from the exact ZIP. The runner verifies the ad hoc signature and exercises the packaged app. Save the successful runner link alongside the preview assets.
