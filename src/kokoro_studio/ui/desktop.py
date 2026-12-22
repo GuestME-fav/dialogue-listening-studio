@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
@@ -44,6 +45,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QStackedWidget,
     QStyle,
+    QTabWidget,
     QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
@@ -54,7 +56,7 @@ from shiboken6 import delete, isValid
 
 from kokoro_studio.branding import APP_NAME, LOGO_PATH
 from kokoro_studio.core.cancellation import GenerationCancelled, GenerationControl
-from kokoro_studio.core.direction import EMOTIONS
+from kokoro_studio.core.direction import EMOTIONS, EXPRESSIVE_VOICES
 from kokoro_studio.core.generation import GeneratedAudio, generate_audio
 from kokoro_studio.core.voices import VOICES
 from kokoro_studio.runtime.export import export_mp3, save_export
@@ -354,13 +356,24 @@ class Window(QWidget):
         content = QWidget()
         controls = QVBoxLayout(content)
         controls.setContentsMargins(0, 0, 6, 0)
-        self.use_expressive = QCheckBox()
-        self.labels.append((self.use_expressive, 'Expressive speech (preview)'))
-        self.use_expressive.toggled.connect(self.show_directions)
-        controls.addWidget(self.use_expressive)
+        self.voice_mode = QComboBox()
+        self.voice_mode.addItem('', False)
+        self.voice_mode.addItem('', True)
+        self.voice_mode.model().item(1).setEnabled(supported())
+        mode_label = self.label('Voice mode')
+        mode_label.setBuddy(self.voice_mode)
+        controls.addWidget(mode_label)
+        controls.addWidget(self.voice_mode)
+        self.character_expressive_setup = self.button(
+            'Set up expressive voices', lambda: self.show_page('Settings')
+        )
+        controls.addWidget(self.character_expressive_setup)
         self.direction_editor = DirectionEditor()
         self.roles = self.direction_editor.roles
         controls.addWidget(self.direction_editor)
+        self.voice_mode.currentIndexChanged.connect(
+            lambda _: self.show_directions(self.voice_mode.currentData())
+        )
         self.cue_hint = self.label(
             'Try [angry=strong], [laugh], [sob] or [pause=0.5]. '
             'Emotion cues change the delivery of the following words.'
@@ -476,17 +489,21 @@ class Window(QWidget):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.addWidget(self.label('Voices', heading=True))
+        self.voice_tabs = QTabWidget()
+        layout.addWidget(self.voice_tabs)
+        standard = QWidget()
+        standard_layout = QVBoxLayout(standard)
         hint = self.label(
             'Kokoro downloads missing voices when you generate audio. '
             'Download a voice here to prepare it for offline use.'
         )
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        standard_layout.addWidget(hint)
         self.voice_offline_hint = self.label(
             'Downloads are off. Allow model downloads in Settings to add a voice.'
         )
         self.voice_offline_hint.setWordWrap(True)
-        layout.addWidget(self.voice_offline_hint)
+        standard_layout.addWidget(self.voice_offline_hint)
         self.voice_list = QTreeWidget()
         self.voice_list.setRootIsDecorated(False)
         self.voice_list.setAlternatingRowColors(True)
@@ -498,7 +515,7 @@ class Window(QWidget):
             item.setData(0, Qt.ItemDataRole.UserRole, (name, code))
             self.voice_rows[code] = item
         self.voice_list.itemSelectionChanged.connect(self.refresh)
-        layout.addWidget(self.voice_list, 1)
+        standard_layout.addWidget(self.voice_list, 1)
         actions = QHBoxLayout()
         self.download_voice_button = self.button(
             'Download voice', lambda: self.change_voice_download(download=True)
@@ -514,8 +531,57 @@ class Window(QWidget):
         ):
             actions.addWidget(button)
         actions.addStretch()
-        layout.addLayout(actions)
+        standard_layout.addLayout(actions)
+        self.voice_tabs.addTab(standard, '')
+
+        expressive = QWidget()
+        expressive_layout = QVBoxLayout(expressive)
+        expressive_hint = self.label(
+            'These four voices share one expressive model. Choose the voice mode in '
+            'Studio and assign a voice to each character. Character names stay the same.'
+        )
+        expressive_hint.setWordWrap(True)
+        expressive_layout.addWidget(expressive_hint)
+        self.expressive_voice_library = QListWidget()
+        self.expressive_voice_library.addItems(list(EXPRESSIVE_VOICES.values()))
+        self.expressive_voice_library.setSelectionMode(
+            QListWidget.SelectionMode.NoSelection
+        )
+        expressive_layout.addWidget(self.expressive_voice_library, 1)
+        expressive_status_row = QHBoxLayout()
+        self.expressive_voice_status = QLabel()
+        self.expressive_voice_status.setWordWrap(True)
+        expressive_status_row.addWidget(self.expressive_voice_status, 1)
+        self.expressive_setup_button = self.button(
+            'Set up expressive voices', lambda: self.show_page('Settings')
+        )
+        expressive_status_row.addWidget(self.expressive_setup_button)
+        expressive_layout.addLayout(expressive_status_row)
+        self.voice_tabs.addTab(expressive, '')
+        self.voice_tabs.currentChanged.connect(self.voice_tab_changed)
         return page
+
+    def voice_tab_changed(self, index: int) -> None:
+        if index == 0:
+            self.refresh_voice_list()
+        else:
+            self.refresh_expressive_voice_status()
+
+    def refresh_expressive_voice_status(self) -> None:
+        if not supported():
+            message = 'Expressive voices are unavailable on this build.'
+        elif self.has_expressive_files():
+            message = 'Both files are selected. DLS checks them when you generate.'
+        else:
+            message = 'Select the runtime ZIP and model file in Settings.'
+        self.expressive_voice_status.setText(self.tr_text(message))
+        self.expressive_setup_button.setEnabled(supported())
+
+    def has_expressive_files(self) -> bool:
+        return all(
+            self.settings.value(key, '', type=str).strip()
+            for key in ('expressive/archive', 'expressive/model')
+        )
 
     def selected_voice(self) -> tuple[str, str] | None:
         items = self.voice_list.selectedItems()
@@ -650,6 +716,8 @@ class Window(QWidget):
         if path:
             self.settings.setValue(key, path)
             field.setText(path)
+            self.refresh_expressive_voice_status()
+            self.show_directions(self.voice_mode.currentData())
 
     def build_help(self) -> QWidget:
         page = QWidget()
@@ -694,7 +762,12 @@ class Window(QWidget):
             )
             self.cues.setItemData(index, f'[{cue}]', Qt.ItemDataRole.ToolTipRole)
         self.cues.setAccessibleName(self.tr_text('Script cue'))
-        self.show_directions(self.use_expressive.isChecked())
+        modes = ('Standard voices', 'Expressive voices (preview)')
+        for index, mode in enumerate(modes):
+            self.voice_mode.setItemText(index, self.tr_text(mode))
+            self.voice_tabs.setTabText(index, self.tr_text(mode))
+        self.expressive_voice_library.setAccessibleName(self.tr_text(modes[1]))
+        self.show_directions(self.voice_mode.currentData())
         self.project_list.setHeaderLabels(
             [self.tr_text(key) for key in ('Project name', 'Last saved', 'Local size')]
         )
@@ -702,6 +775,7 @@ class Window(QWidget):
             [self.tr_text(key) for key in ('Voice', 'Voice status')]
         )
         self.render_voices()
+        self.refresh_expressive_voice_status()
         self.storage_label.setText(
             self.tr_text('Local storage: {path}', path=self.store.database.parent)
         )
@@ -721,10 +795,10 @@ class Window(QWidget):
         if name == 'Projects':
             self.list_projects()
         elif name == 'Voices':
-            self.refresh_voice_list()
+            self.voice_tab_changed(self.voice_tabs.currentIndex())
 
     def draft(self) -> Draft:
-        expressive = self.use_expressive.isChecked()
+        expressive = self.voice_mode.currentData()
         directions = self.direction_editor.directions()
         return Draft(
             self.project_name.text().strip(),
@@ -740,6 +814,9 @@ class Window(QWidget):
 
     def show_directions(self, enabled: bool) -> None:
         self.direction_editor.set_mode(enabled)
+        self.character_expressive_setup.setVisible(
+            enabled and supported() and not self.has_expressive_files()
+        )
         self.cue_controls.setVisible(enabled)
         self.cue_hint.setVisible(enabled)
         self.speed.setEnabled(not enabled)
@@ -770,7 +847,7 @@ class Window(QWidget):
         self.balance_speakers.setChecked(False)
         self.direction_editor.set_directions(())
         self.direction_editor.selector.setCurrentIndex(0)
-        self.use_expressive.setChecked(False)
+        self.voice_mode.setCurrentIndex(0)
         self.set_preview(None)
         self.saved_draft = self.draft()
         self.status.setText(self.tr_text('Ready'))
@@ -876,7 +953,7 @@ class Window(QWidget):
         self.balance_speakers.setChecked(draft.balance_speakers)
         self.direction_editor.set_directions(draft.directions)
         self.direction_editor.selector.setCurrentIndex(0)
-        self.use_expressive.setChecked(draft.expressive)
+        self.voice_mode.setCurrentIndex(int(draft.expressive))
         self.set_preview(wav)
         self.saved_draft = self.draft()
         self.show_page('Studio')
@@ -978,6 +1055,7 @@ class Window(QWidget):
         self.remove_voice_button.setEnabled(downloaded)
         self.reload_voices_button.setEnabled(not busy)
         self.voice_list.setEnabled(not busy)
+        self.voice_tabs.setEnabled(not busy)
         self.voice_offline_hint.setVisible(cache_only)
 
     def launch(self, job: Callable, success: Callable, message: str) -> None:

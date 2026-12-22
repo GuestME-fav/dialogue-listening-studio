@@ -14,7 +14,7 @@ Use `[pause]` or `[ngừng nhẹ]` for a quarter-second pause inside a line. Wri
 
 ## Manage Kokoro voice downloads
 
-Open **Voices** to see which Kokoro voices are ready to use. Select a voice and choose **Download voice** to prepare it ahead of a session. You can select **Remove download** to free its space in the DLS cache. The status reports progress and completion. Your existing projects and saved audio stay available.
+Open **Voices** and choose **Standard voices** to see which Kokoro voices are ready to use. Select a voice and choose **Download voice** to prepare it ahead of a session. You can select **Remove download** to free its space in the DLS cache. The status reports progress and completion. Your existing projects and saved audio stay available.
 
 When you choose **Generate audio**, DLS automatically downloads a missing voice and shows its name. The first generation can also need the shared Kokoro model. Downloading a voice from the list prepares that voice file. The model downloads when a generation first needs it. If **Use downloaded Kokoro assets only** is enabled, enable downloads in **Settings** or choose a voice that is already on the computer.
 
@@ -27,7 +27,7 @@ The optional expressive preview in the current Desktop source uses a local Qwen3
 | [speech.cpp 0.20.0 Windows x64 Vulkan ZIP](https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-windows-x64-vulkan.zip) | `cf375bfb105aa46ec982c041cd03826d7ff8aff98e31d2cc5cb103bafa3f30c2` |
 | [Qwen3-TTS CustomVoice Q4_K GGUF, 1.33 GB](https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/resolve/a72e6c6575d67652488cdffc1c863215a9899978/Qwen3-TTS-12Hz-1.7B-CustomVoice-Q4_K.gguf) | `d643b25ffa11e7c9687aae50d21b5a47076c4f5642c5e6b957f101a98024cc74` |
 
-In Studio, select **Characters** and turn on **Expressive speech (preview)** in the right panel. Select each character by name, then choose a voice, personality, default emotion and intensity. A character keeps that voice and personality throughout the project. The model determines the speech rate. Set pitch per character and use **Dialogue timing** for between-turn pauses and volume balancing.
+Review Aiden, Ryan, Vivian, and Serena under **Voices** → **Expressive voices (preview)**. All four share the files above. In Studio, open **Characters** and choose **Expressive voices (preview)** in **Voice mode** for the project. Select each character by name, then choose a voice, personality, default emotion, and intensity. The character names in the script stay the same when you switch voice modes. The model determines the speech rate. Set pitch per character and use **Dialogue timing** for between-turn pauses and volume balancing.
 
 Use **Insert cue** or type a tag where the delivery should change. Use `[calm]`, `[happy]`, `[angry]`, `[sad]`, `[laugh]`, `[sob]` or `[neutral]`. A cue applies to the words that follow until the next cue or the end of that turn. Use `=subtle`, `=moderate` or `=strong` to override the character's intensity for that span. Laugh and sob guide how the words are performed, and how audibly the model expresses them varies. Add spoken text after a cue. Pause tags insert exact silence as before.
 

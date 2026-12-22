@@ -319,7 +319,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
     try:
         window.settings.setValue('expressive/archive', 'runtime.zip')
         window.settings.setValue('expressive/model', 'voice.gguf')
-        window.use_expressive.setChecked(True)
+        window.voice_mode.setCurrentIndex(1)
         assert not window.speed.isEnabled()
         voice, personality, emotion, intensity = window.direction_editor.rows[0]
         for box, key in zip(
@@ -346,7 +346,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
         ) == ('Warm', 'angry', 'Strong')
         window.new_project()
         assert window.speed.isEnabled()
-        assert not window.use_expressive.isChecked()
+        assert not window.voice_mode.currentData()
         project = window.store.list()[0]
         window.project_opened(window.store.open(project.id, window.session.path))
         assert window.draft() == draft
@@ -424,7 +424,7 @@ def test_character_panel_slides_without_covering_the_editor(app, language, monke
         assert window.draft() == draft
         assert_no_overlap()
 
-        window.use_expressive.setChecked(True)
+        window.voice_mode.setCurrentIndex(1)
         selector.setCurrentIndex(3)
         window.roles[3][0].setText('Jamie ' * 30)
         selector.setFocus()
@@ -496,6 +496,7 @@ def test_voice_page_reports_download_and_removal(app, monkeypatch):
     monkeypatch.setattr(desktop, 'available_voices', local.copy)
     monkeypatch.setattr(desktop, 'download_voice', download)
     monkeypatch.setattr(desktop, 'remove_voice', remove)
+    monkeypatch.setattr(desktop, 'supported', lambda: True)
     window = desktop.Window()
     window.show()
 
@@ -545,6 +546,32 @@ def test_voice_page_reports_download_and_removal(app, monkeypatch):
         assert 'Đã xóa bản tải về' in window.status.text()
         assert window.store.list() == [project]
         assert seen == [('download', 'bm_george'), ('remove', 'bm_george')]
+        window.voice_tabs.setCurrentIndex(1)
+        assert window.voice_tabs.tabText(0) == 'Giọng thường'
+        library = window.expressive_voice_library
+        assert [library.item(i).text() for i in range(library.count())] == [
+            'Aiden',
+            'Ryan',
+            'Vivian',
+            'Serena',
+        ]
+        assert window.expressive_voice_status.text() == (
+            'Chọn tệp ZIP bộ chạy và mô hình trong Cài đặt.'
+        )
+        window.expressive_setup_button.click()
+        assert window.pages.currentWidget() is window.settings_page
+        window.settings.setValue('expressive/archive', 'runtime.zip')
+        window.settings.setValue('expressive/model', 'voice.gguf')
+        window.show_page('Voices')
+        assert 'Đã chọn hai tệp' in window.expressive_voice_status.text()
+        window.show_page('Studio')
+        window.roles[0][0].setText('Alex')
+        window.voice_mode.setCurrentIndex(1)
+        assert window.direction_editor.selector.itemText(0) == 'Alex'
+        assert window.draft().expressive
+        window.voice_mode.setCurrentIndex(0)
+        assert window.direction_editor.selector.itemText(0) == 'Alex'
+        assert not window.draft().expressive
     finally:
         finish_download.set()
         finish_removal.set()
@@ -636,7 +663,7 @@ def test_real_expressive_project_playback_and_export(app, tmp_path, monkeypatch)
     try:
         window.settings.setValue('expressive/archive', archive)
         window.settings.setValue('expressive/model', model)
-        window.use_expressive.setChecked(True)
+        window.voice_mode.setCurrentIndex(1)
         window.project_name.setText('Local expressive QA')
         for (role, _, _), name in zip(
             window.roles, ('Alex', 'Riley', 'Kim', 'Jamie'), strict=True

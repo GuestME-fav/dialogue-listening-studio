@@ -24,7 +24,7 @@ from kokoro_studio.core.voices import VOICES
 from kokoro_studio.ui.desktop_text import voice_caption
 
 _COLUMNS = (
-    ('Expressive voice', 'voice', EXPRESSIVE_VOICES),
+    ('Voice', 'voice', EXPRESSIVE_VOICES),
     ('Personality', 'personality', {key: key for key in PERSONALITIES}),
     ('Emotion', 'emotion', {key: key.title() for key in EMOTIONS}),
     ('Intensity', 'intensity', {key: key for key in INTENSITIES}),
@@ -119,7 +119,9 @@ class DirectionEditor(QWidget):
             )
             pitch.setSuffix(translate(' semitones'))
             pitch.setToolTip(translate('Zero keeps the original pitch.'))
-            for field, title in zip(roles, ('Name', 'Voice', 'Pitch'), strict=True):
+            for field, title in zip(
+                roles, ('Character name', 'Voice', 'Pitch'), strict=True
+            ):
                 form.labelForField(field).setText(translate(title))
             for index in range(voice.count()):
                 voice.setItemText(

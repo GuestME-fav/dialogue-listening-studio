@@ -10,6 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QSettings, Slot
 from PySide6.QtWidgets import QApplication
 
+from kokoro_studio.core.direction import EXPRESSIVE_VOICES
 from kokoro_studio.runtime.projects import ProjectStore
 from kokoro_studio.runtime.session import AudioSession
 
@@ -156,6 +157,12 @@ def verify_bundle(output: Path) -> None:
             raise ValueError('Removing a voice did not update the local voice list.')
         if window.draft() != draft or not window.wav or not Path(window.wav).is_file():
             raise ValueError('Removing a voice changed the current project audio.')
+        window.voice_tabs.setCurrentIndex(1)
+        library = window.expressive_voice_library
+        if [library.item(i).text() for i in range(library.count())] != list(
+            EXPRESSIVE_VOICES.values()
+        ):
+            raise ValueError('The expressive voice names are missing from the library.')
 
         exported_hashes = {
             path: hashlib.sha256(path.read_bytes()).hexdigest() for path in (wav, mp3)
@@ -196,6 +203,7 @@ def verify_bundle(output: Path) -> None:
             'exports_preserved': True,
             'generation_stopped_safely': True,
             'voice_download_removed': True,
+            'voice_groups_visible': True,
             'wav_sha256': exported_hashes[wav],
             'mp3_sha256': exported_hashes[mp3],
         }
