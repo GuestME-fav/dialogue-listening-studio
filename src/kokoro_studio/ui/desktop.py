@@ -131,6 +131,7 @@ class Window(QWidget):
         self.thread: QThread | None = None
         self.worker: Worker | None = None
         self.complete_job: Callable | None = None
+        self.after_save: Callable | None = None
         self.generation_control: GenerationControl | None = None
         self.local_voices: set[str] | None = None
         self.asset_transfer.connect(self.show_asset_transfer)
@@ -861,14 +862,35 @@ class Window(QWidget):
             == buttons.Yes
         )
 
-    def can_replace_draft(self) -> bool:
-        return self.draft() == self.saved_draft or self.confirm(
-            self.tr_text('Discard unsaved edits?'),
-            self.tr_text('Save the project first to keep your edits.'),
+    def draft_decision(self) -> QMessageBox.StandardButton:
+        buttons = QMessageBox.StandardButton
+        dialog = QMessageBox(
+            QMessageBox.Icon.Question,
+            self.tr_text('Save project changes?'),
+            self.tr_text('This project has unsaved changes.'),
+            buttons.Save | buttons.Discard | buttons.Cancel,
+            self,
         )
+        for button, label in (
+            (buttons.Save, 'Save project'),
+            (buttons.Discard, "Don't save"),
+            (buttons.Cancel, 'Cancel'),
+        ):
+            dialog.button(button).setText(self.tr_text(label))
+        dialog.setDefaultButton(buttons.Cancel)
+        dialog.setEscapeButton(buttons.Cancel)
+        return QMessageBox.StandardButton(dialog.exec())
+
+    def can_replace_draft(self, after_save: Callable) -> bool:
+        if self.draft() == self.saved_draft:
+            return True
+        decision = self.draft_decision()
+        if decision == QMessageBox.StandardButton.Save:
+            self.save_draft(after_save)
+        return decision == QMessageBox.StandardButton.Discard
 
     def new_project(self) -> None:
-        if self.thread is None and self.can_replace_draft():
+        if self.thread is None and self.can_replace_draft(self.new_project):
             self.reset_editor()
             self.show_page('Studio')
 
@@ -924,12 +946,20 @@ class Window(QWidget):
 
     def open_selected(self) -> None:
         project = self.selection()
-        if self.thread is None and project is not None and self.can_replace_draft():
+
+        def open_project() -> None:
             self.launch(
                 lambda _: self.store.open(project.id, self.session.path),
                 self.project_opened,
                 self.tr_text('Opening project…'),
             )
+
+        if (
+            self.thread is None
+            and project is not None
+            and self.can_replace_draft(open_project)
+        ):
+            open_project()
 
     def project_opened(self, result: tuple[Project, Draft, str | None]) -> None:
         self.project, draft, wav = result
@@ -984,11 +1014,16 @@ class Window(QWidget):
         self.list_projects()
         self.status.setText(self.tr_text('Project deleted.'))
 
-    def save_draft(self) -> None:
+    def save_draft(self, after_save: Callable | None = None) -> None:
         draft, current = self.draft(), self.project
+
+        def saved(project: Project) -> None:
+            self.project_saved(project, draft)
+            self.after_save = after_save
+
         self.launch(
             lambda _: self.store.save(draft, current),
-            lambda project: self.project_saved(project, draft),
+            saved,
             self.tr_text('Saving project…'),
         )
 
@@ -1118,12 +1153,15 @@ class Window(QWidget):
 
     @Slot()
     def finished(self) -> None:
+        after_save, self.after_save = self.after_save, None
         self.thread.deleteLater()
         self.thread = None
         self.worker = None
         self.complete_job = None
         self.generation_control = None
         self.refresh()
+        if after_save is not None:
+            after_save()
 
     @Slot()
     def stop_generation(self) -> None:
@@ -1327,7 +1365,7 @@ class Window(QWidget):
             )
             event.ignore()
             return
-        if not self.can_replace_draft():
+        if not self.can_replace_draft(self.close):
             event.ignore()
             return
         if isValid(self.player):

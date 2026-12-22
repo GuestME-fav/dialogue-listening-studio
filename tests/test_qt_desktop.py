@@ -29,8 +29,13 @@ def app():
 
 def close_window(window, app):
     from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QMessageBox
 
-    window.close()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            window, 'draft_decision', lambda: QMessageBox.StandardButton.Discard
+        )
+        window.close()
     window.deleteLater()
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
@@ -155,7 +160,6 @@ def test_window_generation_and_error(app, tmp_path, monkeypatch):
         assert window.progress.maximum() == 100
         assert window.wav == wav
     finally:
-        monkeypatch.setattr(window, 'can_replace_draft', lambda: True)
         close_window(window, app)
     assert not session_path.exists()
 
@@ -226,6 +230,70 @@ def test_stop_generation_preserves_the_preview_and_allows_retry(app, monkeypatch
         finish.set()
         wait()
         close_window(window, app)
+
+
+def test_unsaved_draft_can_be_saved_discarded_or_kept(app, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from kokoro_studio.ui import desktop
+
+    buttons = QMessageBox.StandardButton
+    window = desktop.Window()
+    window.show()
+    decisions = []
+
+    def choose(dialog):
+        decisions.append(dialog.defaultButton().text())
+        assert dialog.button(buttons.Save).text() == 'Save project'
+        assert dialog.button(buttons.Discard).text() == "Don't save"
+        assert dialog.button(buttons.Cancel).text() == 'Cancel'
+        return answer.value
+
+    monkeypatch.setattr(QMessageBox, 'exec', choose)
+
+    def wait():
+        end = monotonic() + 5
+        while window.thread is not None and monotonic() < end:
+            app.processEvents()
+            sleep(0.02)
+        assert window.thread is None
+
+    try:
+        window.project_name.setText('Draft to keep')
+        window.script.setPlainText('Rosy: Keep these words if I save.')
+        edited = window.draft()
+        window.show_page('Settings')
+        window.show_page('Studio')
+        assert not decisions
+        assert window.draft() == edited
+        answer = buttons.Cancel
+        assert not window.close()
+        assert window.isVisible()
+        assert window.draft() == edited
+        assert decisions == ['Cancel']
+
+        answer = buttons.Save
+        window.new_project()
+        wait()
+        saved = window.store.list()[0]
+        assert saved.title == edited.title
+        assert window.draft() == window.saved_draft and window.project is None
+        window.script.setPlainText('Rosy: Abandon this different draft.')
+
+        answer = buttons.Discard
+        window.show_page('Projects')
+        window.project_list.setCurrentItem(window.project_list.topLevelItem(0))
+        window.open_selected()
+        wait()
+        assert window.project == saved
+        assert window.draft() == edited
+        window.script.setPlainText('Rosy: Close with these edits unsaved.')
+        assert window.close()
+        assert not window.isVisible()
+        assert len(window.store.list()) == 1
+    finally:
+        if window.isVisible():
+            close_window(window, app)
 
 
 def test_local_project_navigation_and_language(app, tmp_path, monkeypatch):

@@ -1,5 +1,10 @@
 # Technical history
 
+## 2026-12-23 · Unsaved projects and Apple silicon cache preparation
+
+- The desktop prompt now offers Save project, Don't save, and Cancel before closing or replacing an edited draft. Saving proceeds to the requested action only after the transaction succeeds. Switching through the navigation keeps the open draft in memory. [Project guide](USER_GUIDE.md#manage-projects-and-space)
+- The Apple silicon runner exposed a cold-cache test gap after the voice library change. Its isolated offline test expected the Heart voice in the shared Hub cache, while the preceding online test saved it in a separate temporary DLS database. The build now verifies and seeds the two voice fixtures in the build cache before testing. The exported app continues to download voices on demand.
+
 ## 2026-12-23 · Kokoro voice downloads and generation stop
 
 - Added a Voices page for the 11 Kokoro voices. It reports local availability, progress, and removal. DLS stores verified voice files in its own SQLite cache. A removed entry prevents automatic reuse of a legacy shared copy while offline. Shared files and saved projects stay intact. A revision check rejects stale writes when another window removes a download during a transfer. [Privacy and storage](PRIVACY.md)

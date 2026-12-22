@@ -43,6 +43,8 @@ Save or generate to store the casting and direction in the project. Listen to th
 
 **Projects** shows saved project names, timestamps, and approximate space used by their text, settings, and latest WAV. Open a project to restore its editor and preview. Saving updates the current project. Use **New project** to start a separate one, even if both projects have the same title.
 
+You can visit other pages and return to Studio with the current draft intact. When you close the app, create a new project, or open a different project with unsaved edits, choose **Save project**, **Don't save**, or **Cancel**.
+
 Select a project and choose **Delete project** to remove its saved script, settings, and audio after confirmation. The application frees database space as it removes stored audio. The confirmation applies only to the selected project. Audio exports, other projects, and downloaded model files remain stored separately.
 
 The Projects page shows the user data folder. The project database is named `projects.sqlite3`. Close all open instances before backing up or copying the database. If two instances edit a project, the older copy prompts you to reopen the current revision before saving.

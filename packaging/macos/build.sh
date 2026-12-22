@@ -42,6 +42,14 @@ export PYTHONPATH="$espeak_root${PYTHONPATH:+:$PYTHONPATH}"
 
 QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-cocoa}" QT_MEDIA_BACKEND=darwin PYTHONFAULTHANDLER=1 \
     "$build_python" -m pytest -q -m gui
+
+# The offline tests and packaged acceptance each use a fresh DLS voice database.
+"$build_python" - <<'PY'
+from kokoro_studio.runtime.kokoro import _asset_path
+
+for voice in ('af_heart', 'bm_george'):
+    _asset_path(f'voices/{voice}.bin')
+PY
 "$build_python" -m pytest -q -m integration
 HF_HUB_OFFLINE=1 "$build_python" -m pytest -q -m integration
 
