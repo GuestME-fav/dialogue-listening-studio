@@ -10,8 +10,8 @@
   <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.0-preview/DialogueListeningStudio-Windows-x64-Setup.exe">
     <img src="https://img.shields.io/badge/Windows_x64-Download_Setup_.exe-215db0?style=for-the-badge" alt="Download Windows x64 Setup EXE">
   </a>
-  <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.4-macos-preview/KokoroListeningStudio-0.2.4-macos-arm64.zip">
-    <img src="https://img.shields.io/badge/macOS_Apple_silicon-Download_Preview_.zip-454b58?style=for-the-badge" alt="Download macOS Apple silicon preview ZIP">
+  <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.4-macos-preview/DialogueListeningStudio-0.2.4-macos-arm64.dmg">
+    <img src="https://img.shields.io/badge/macOS_Apple_silicon-Download_Preview_.dmg-454b58?style=for-the-badge" alt="Download macOS Apple silicon preview DMG">
   </a>
 </p>
 
@@ -34,9 +34,11 @@ The release also provides a portable ZIP. Verify its SHA-256 against `SHA256SUMS
 
 ## Try the macOS preview
 
-1. On an Apple silicon Mac running macOS 15, download the ZIP using the macOS button. Verify the ZIP with `shasum -a 256 KokoroListeningStudio-0.2.4-macos-arm64.zip` and compare the result with `SHA256SUMS.txt` on the [preview release page](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview).
-2. Extract the ZIP, drag **Dialogue Listening Studio.app** to **Applications**, and open it from Finder. The preview uses an ad hoc signature. If macOS prompts you, follow [Apple's instructions for reviewing the Gatekeeper alert](https://support.apple.com/en-us/102445).
+1. On an Apple silicon Mac running macOS 15, use the macOS download button and double-click the `.dmg` in **Downloads**.
+2. In the disk image window, drag **Dialogue Listening Studio.app** onto the **Applications** shortcut. Open the copied app from **Applications** in Finder. The preview uses an ad hoc signature. If macOS prompts you, follow [Apple's instructions for reviewing the Gatekeeper alert](https://support.apple.com/en-us/102445).
 3. Connect to the internet for the first generation so the app can download the selected Kokoro assets. Later runs can use the downloaded voices offline. WAV export is built in. For MP3 export, make [FFmpeg with `libmp3lame`](https://ffmpeg.org/download.html) available on PATH or at `/opt/homebrew/bin/ffmpeg`.
+
+The preview release also includes the ZIP and SHA-256 checksums for both downloads. [macOS preview assets](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview)
 
 ## Run the desktop app from source on Windows
 
