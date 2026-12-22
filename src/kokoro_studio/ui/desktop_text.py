@@ -1,14 +1,45 @@
 """English and Vietnamese text for the desktop workspace."""
 
+from collections.abc import Callable
+
+
+def voice_caption(label: str, translate: Callable[[str], str]) -> str:
+    category, separator, name = label.partition(' · ')
+    return translate(category) + separator + name
+
+
 VI = {
     'Studio': 'Phòng thu',
     'Projects': 'Dự án',
+    'Voices': 'Giọng nói',
+    'Voice status': 'Trạng thái',
+    'Downloaded': 'Đã tải',
+    'Available to download': 'Có thể tải',
+    'Checking voice files…': 'Đang kiểm tra các tệp giọng…',
+    'Download voice': 'Tải giọng',
+    'Remove download': 'Xóa bản tải về',
+    'Kokoro downloads missing voices when you generate audio. Download a voice here to prepare it for offline use.': 'Kokoro tự tải giọng còn thiếu khi bạn tạo âm thanh. Tải giọng tại đây để chuẩn bị dùng ngoại tuyến.',
+    'Downloads are off. Allow model downloads in Settings to add a voice.': 'Tải xuống đang tắt. Cho phép tải mô hình trong Cài đặt để thêm giọng.',
+    'Voice list updated.': 'Đã cập nhật danh sách giọng.',
+    'Downloading {voice} and saving it on this computer…': 'Đang tải và lưu giọng {voice} trên máy…',
+    '{voice} is ready. Generating audio…': 'Giọng {voice} đã sẵn sàng. Đang tạo âm thanh…',
+    '{voice} is ready to use.': 'Giọng {voice} đã sẵn sàng.',
+    'Removing the download for {voice}…': 'Đang xóa bản tải về của giọng {voice}…',
+    'Removed the download for {voice}.': 'Đã xóa bản tải về của giọng {voice}.',
+    'Remove the downloaded copy of {voice}? Your saved projects and audio will be kept.': 'Xóa bản tải về của giọng {voice}? Dự án và âm thanh đã lưu vẫn được giữ.',
+    'The voice download changed in another window. Refresh and try again.': 'Bản tải về của giọng đã thay đổi ở cửa sổ khác. Hãy làm mới rồi thử lại.',
+    'The downloaded voice failed its integrity check.': 'Tệp giọng vừa tải không qua kiểm tra tính toàn vẹn.',
+    'Could not download this voice. Check your connection and download settings.': 'Không tải được giọng này. Hãy kiểm tra kết nối và cài đặt tải xuống.',
     'New project': 'Tạo dự án',
     'Settings': 'Cài đặt',
     'Help': 'Trợ giúp',
     'Project name': 'Tên dự án',
     'Untitled exercise': 'Bài nghe chưa đặt tên',
     'Your listening script': 'Kịch bản bài nghe',
+    'Characters': 'Nhân vật',
+    'Character to edit': 'Nhân vật cần chỉnh',
+    'Close panel': 'Đóng bảng',
+    'Dialogue timing': 'Nhịp hội thoại',
     'Speaker': 'Người nói',
     'Name': 'Tên',
     'Voice': 'Giọng',
@@ -23,8 +54,57 @@ VI = {
     'UK male': 'Nam Anh-Anh',
     'Speech speed': 'Tốc độ nói',
     'Pause (seconds)': 'Ngắt nghỉ (giây)',
+    'Balance speaker volume': 'Cân bằng âm lượng nhân vật',
+    'Expressive speech (preview)': 'Giọng biểu cảm (thử nghiệm)',
+    'Expressive voice': 'Giọng biểu cảm',
+    'Personality': 'Tính cách',
+    'Emotion': 'Cảm xúc',
+    'Intensity': 'Cường độ',
+    'Script cue': 'Nhãn lời thoại',
+    'Short pause': 'Ngắt nhẹ',
+    'Insert cue': 'Chèn nhãn',
+    'Natural': 'Tự nhiên',
+    'Warm': 'Ấm áp',
+    'Measured': 'Điềm đạm',
+    'Lively': 'Sôi nổi',
+    'Reserved': 'Kín đáo',
+    'Neutral': 'Trung tính',
+    'Happy': 'Vui vẻ',
+    'Calm': 'Bình tĩnh',
+    'Angry': 'Giận dữ',
+    'Sad': 'Buồn',
+    'Laugh': 'Cười nhẹ',
+    'Sob': 'Nghẹn ngào',
+    'Subtle': 'Nhẹ',
+    'Moderate': 'Vừa',
+    'Strong': 'Mạnh',
+    'The expressive model sets speech speed.': 'Mô hình biểu cảm tự điều chỉnh tốc độ nói.',
+    'Try [angry=strong], [laugh], [sob] or [pause=0.5]. Emotion cues change the delivery of the following words.': 'Thử [angry=strong], [laugh], [sob] hoặc [pause=0.5]. Nhãn cảm xúc đổi cách đọc phần lời phía sau.',
+    'Expressive speech uses English scripts and two separate local files. See the user guide for the approved downloads.': 'Giọng biểu cảm đọc kịch bản tiếng Anh và cần hai tệp riêng trên máy. Xem hướng dẫn sử dụng để tải đúng tệp.',
+    'Runtime ZIP': 'Tệp ZIP bộ chạy',
+    'Expressive model': 'Mô hình biểu cảm',
+    'Browse…': 'Chọn tệp…',
+    'Add spoken text after each emotion cue.': 'Thêm lời thoại sau mỗi nhãn cảm xúc.',
+    'Use subtle, moderate or strong after an emotion cue.': 'Dùng subtle, moderate hoặc strong sau nhãn cảm xúc.',
+    'Select a supported character direction.': 'Chọn thiết lập giọng phù hợp cho nhân vật.',
+    'Select the runtime ZIP and model file in Settings.': 'Chọn tệp ZIP bộ chạy và mô hình trong Cài đặt.',
+    'Select expressive speech assets on a local drive.': 'Chọn tệp cho giọng biểu cảm trên ổ đĩa cục bộ.',
+    'Expressive speech is currently available on Windows x64.': 'Giọng biểu cảm hiện khả dụng trên Windows x64.',
+    'The expressive runtime ZIP does not match the approved SHA-256.': 'Tệp ZIP bộ chạy có SHA-256 khác bản đã kiểm tra.',
+    'The expressive model does not match the approved SHA-256.': 'Tệp mô hình có SHA-256 khác bản đã kiểm tra.',
+    'The local expressive engine could not finish a line.': 'Bộ chạy giọng biểu cảm không hoàn thành được một dòng thoại.',
+    'The local expressive engine returned unsupported audio.': 'Bộ chạy giọng biểu cảm trả về định dạng âm thanh chưa hỗ trợ.',
+    'The local expressive engine timed out on a line.': 'Bộ chạy giọng biểu cảm quá thời gian xử lý một dòng thoại.',
+    'The local expressive engine could not read or write audio.': 'Bộ chạy giọng biểu cảm không đọc hoặc ghi được âm thanh.',
+    'An inline pause must be between 0 and 3 seconds.': 'Khoảng nghỉ trong câu phải từ 0 đến 3 giây.',
+    'Add spoken text to each line that uses a pause cue.': 'Thêm lời thoại vào mỗi dòng có nhãn ngắt nghỉ.',
     ' semitones': ' bán âm',
     'Generate audio': 'Tạo âm thanh',
+    'Stop generating': 'Dừng tạo âm thanh',
+    'Stopping audio generation…': 'Đang dừng tạo âm thanh…',
+    'Saving the completed audio…': 'Đang lưu âm thanh đã tạo…',
+    'Audio generation stopped.': 'Đã dừng tạo âm thanh.',
+    'Kokoro model': 'Mô hình Kokoro',
     'Save project': 'Lưu dự án',
     'Play': 'Phát',
     'Pause': 'Tạm dừng',
@@ -38,6 +118,8 @@ VI = {
     'Local size': 'Dung lượng',
     'Local storage: {path}': 'Thư mục lưu cục bộ: {path}',
     'Display language': 'Ngôn ngữ giao diện',
+    'Use downloaded Kokoro assets only': 'Chỉ dùng model và giọng Kokoro đã tải',
+    'A required Kokoro asset is missing. Use a downloaded voice or allow model downloads in Settings.': 'Thiếu tệp Kokoro cần thiết. Chọn giọng đã tải hoặc cho phép tải model trong Cài đặt.',
     'Ready': 'Sẵn sàng',
     'Project saved.': 'Đã lưu dự án.',
     'Project opened.': 'Đã mở dự án.',
@@ -76,9 +158,12 @@ VI = {
     'guide': """<h2>Hướng dẫn sử dụng</h2>
 <ol><li>Chọn Tạo dự án, đặt tên và nhập đoạn văn hoặc hội thoại tiếng Anh.
 Dùng dạng <b>Tên: Nội dung</b> khi có nhiều người nói.</li>
-<li>Chọn giọng và cao độ riêng cho từng người nói. Mức 0 giữ nguyên cao độ.
+<li>Mở mục Nhân vật trong Phòng thu để chọn giọng và cao độ riêng cho từng người nói.
+Chọn Đóng bảng hoặc nhấn Esc để mở rộng ô kịch bản. Mức 0 giữ nguyên cao độ.
 Tốc độ và khoảng ngắt áp dụng cho cả kịch bản.
 Tạo âm thanh để nghe thử. Lần đầu cần tải mô hình và các giọng được chọn.</li>
+<li>Mở mục Giọng nói để tải trước hoặc xóa bản tải về của từng giọng Kokoro.
+Khi đang tạo âm thanh, chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
 <li>Lưu dự án để giữ kịch bản và thiết lập. Lượt tạo thành công lưu bản WAV mới nhất.
 Chọn Lưu WAV hoặc Lưu MP3 để xuất tệp ra ngoài dự án. MP3 cần FFmpeg cục bộ
 với libmp3lame trên PATH.</li>
@@ -88,9 +173,10 @@ với libmp3lame trên PATH.</li>
 <p>Văn bản và âm thanh được xử lý trên máy. Khi thiếu tài nguyên, ứng dụng dùng
 HTTPS để tải mô hình và giọng đã chọn từ Hugging Face.</p>
 <p>Mã dự án phát hành theo giấy phép MIT. Các thư viện và tài nguyên mô hình
-có giấy phép riêng. Xem toàn văn ở các liên kết bên dưới.</p>""",
+có giấy phép riêng. Dùng các nút bên dưới để đọc tài liệu trên máy.</p>""",
     'Project license': 'Giấy phép dự án',
     'Detailed user guide': 'Hướng dẫn chi tiết',
+    'This help document is missing from this installation.': 'Bản cài này thiếu tệp trợ giúp.',
     'Dependency licenses': 'Giấy phép thư viện',
     'Privacy policy': 'Chính sách quyền riêng tư',
     'Code signing policy': 'Chính sách ký số',
@@ -99,9 +185,14 @@ có giấy phép riêng. Xem toàn văn ở các liên kết bên dưới.</p>""
 GUIDE = """<h2>User guide</h2>
 <ol><li>Choose New project, name the project and enter English prose or dialogue.
 Use <b>Name: Text</b> for a dialogue with more than one speaker.</li>
-<li>Choose a voice and pitch for each speaker. Zero keeps the original pitch.
-Speech speed and pauses apply to the whole script.
+<li>Open Characters in Studio to choose a voice and pitch for each speaker.
+Choose Close panel or press Esc to give the script more room. Zero keeps the original pitch.
+Speech speed and pauses between turns apply to the whole script. Use <b>[pause]</b>
+for a short pause within a line or <b>[pause=0.5]</b> for half a second.
+Enable Balance speaker volume to bring quieter and louder voices closer together.
 Generate audio to preview it. First use downloads the model and selected voices.</li>
+<li>Use Voices to download individual Kokoro voices ahead of time or remove their
+downloaded copies. Choose Stop generating to cancel audio generation and keep the previous preview.</li>
 <li>Save the project to keep the script and settings. Each successful generation
 saves the latest WAV in the project. Use Save WAV or Save MP3 to export a separate
 file. MP3 requires local FFmpeg with libmp3lame on PATH.</li>
@@ -111,7 +202,7 @@ cache are stored separately. Use Settings to change the interface language.</li>
 <p>Text and audio are processed on your computer. When assets are missing, the app
 downloads the selected Kokoro assets from Hugging Face over HTTPS.</p>
 <p>The project is MIT licensed. Libraries and model assets have their own terms.
-Follow the links below for the full texts.</p>"""
+Use the buttons below to read the guide and notices offline.</p>"""
 
 DOCUMENTS = (
     ('Detailed user guide', 'docs/USER_GUIDE.md'),

@@ -188,12 +188,8 @@ def test_job(job: str, work_dir: Path | None, report: Path | None) -> None:
         check_workflows(workspace / 'workflow-tools')
         return
 
-    venv = workspace / job
-    venv_executable = 'Scripts/python.exe' if sys.platform == 'win32' else 'bin/python'
-    python = venv / venv_executable
-    run(sys.executable, '-m', 'venv', venv)
     extras = 'desktop,legacy,dev' if job == 'interfaces' else 'dev'
-    run(python, '-m', 'pip', 'install', '-e', f'.[{extras}]')
+    python = test_environment(workspace / job, extras)
 
     if job == 'check':
         run(python, ROOT / 'scripts/check.py')
@@ -201,10 +197,115 @@ def test_job(job: str, work_dir: Path | None, report: Path | None) -> None:
 
     report = (report or (LOCAL_CI_DIR / 'interface-tests.xml')).resolve()
     report.parent.mkdir(parents=True, exist_ok=True)
-    run(python, '-m', 'pytest', '-q', '-m', 'gui or legacy', '--junitxml', report)
+    run(
+        python,
+        '-m',
+        'pytest',
+        '-q',
+        '-m',
+        '(gui or legacy) and not integration',
+        '--junitxml',
+        report,
+    )
+
+
+def test_environment(venv: Path, extras: str) -> Path:
+    executable = 'Scripts/python.exe' if sys.platform == 'win32' else 'bin/python'
+    python = venv / executable
+    run(sys.executable, '-m', 'venv', venv)
+    run(python, '-m', 'pip', 'install', '-e', f'.[{extras}]')
+    return python
+
+
+def expressive_job(args: argparse.Namespace) -> None:
+    if sys.platform not in {'win32', 'darwin'}:
+        raise ValueError(
+            'Expressive QA requires Windows x64 or macOS 15 on Apple silicon.'
+        )
+    archive = args.runtime_zip.absolute()
+    model = args.model.absolute()
+    if not archive.is_file() or not model.is_file():
+        raise ValueError(
+            'Supply the official runtime ZIP and local GGUF model to expressive QA.'
+        )
+    workspace = (args.work_dir or default_work_dir()).resolve()
+    report = args.report.resolve()
+    report.parent.mkdir(parents=True, exist_ok=True)
+    python = test_environment(workspace / 'expressive', 'desktop,dev')
+    env = {
+        **os.environ,
+        'DLS_EXPRESSIVE_RUNTIME_ZIP': str(archive),
+        'DLS_EXPRESSIVE_MODEL': str(model),
+        'DLS_EXPRESSIVE_MACOS_QA': '1',
+        'HF_HUB_OFFLINE': '1',
+        'QT_MEDIA_BACKEND': 'darwin' if sys.platform == 'darwin' else 'windows',
+    }
+    run(
+        python,
+        '-m',
+        'pytest',
+        '-q',
+        '-m',
+        'integration',
+        'tests/test_expressive.py',
+        'tests/test_qt_desktop.py',
+        '--junitxml',
+        report,
+        env=env,
+    )
+
+
+def macos_disk_image(release: Path, version: str) -> None:
+    """Build and verify a disk image from the accepted ZIP in the same release."""
+    archive_name = f'KokoroListeningStudio-{version}-macos-arm64.zip'
+    checksum, recorded_archive = (release / 'SHA256.txt').read_text('ascii').split()
+    if recorded_archive != archive_name:
+        raise ValueError('The macOS checksum record identifies an unexpected app ZIP.')
+    archive = release / archive_name
+    verifier = (
+        sys.executable,
+        ROOT / 'scripts/verify_macos_release.py',
+        archive,
+        checksum,
+        release / 'macos-inventory.json',
+        release / 'macos-bundle-acceptance.json',
+        '--version',
+        version,
+    )
+    run(*verifier)
+    image = release / f'DialogueListeningStudio-{version}-macos-arm64.dmg'
+    run(
+        sys.executable,
+        ROOT / 'scripts/build_macos_dmg.py',
+        archive,
+        checksum,
+        image,
+        '--version',
+        version,
+    )
+    image_report = image.with_suffix('.json')
+    image_sha = digest(image)
+    run(
+        *verifier,
+        '--dmg',
+        image,
+        '--dmg-sha256',
+        image_sha,
+        '--dmg-build-report',
+        image_report,
+        '--report',
+        release / 'macos-preview-verification.json',
+    )
+    with (release / 'SHA256SUMS-DMG.txt').open(
+        'x', encoding='ascii', newline='\n'
+    ) as checks:
+        checks.write(f'{image_sha}  {image.name}\n')
+        checks.write(f'{digest(image_report)}  {image_report.name}\n')
 
 
 def build_job(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if args.macos_dmg and sys.platform != 'darwin':
+        parser.error('--macos-dmg requires an Apple silicon Mac.')
     if sys.platform == 'win32':
         build_root = args.build_root or (default_work_dir() / 'windows')
         release_root = args.release_root or (ROOT / 'release' / 'windows-x64')
@@ -255,7 +356,19 @@ def build_job(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
         env['KOKORO_BUILD_ROOT'] = str(args.build_root.resolve())
     if args.release_root:
         env['KOKORO_RELEASE_ROOT'] = str(args.release_root.resolve())
+    if args.macos_dmg:
+        release = Path(env.get('KOKORO_RELEASE_ROOT') or ROOT / 'release/macos-arm64')
+        if not release.is_absolute():
+            release = ROOT / release
+        if release.exists() and any(release.iterdir()):
+            raise ValueError(
+                'Select an empty release directory for the Mac ZIP and DMG.'
+            )
+        env['KOKORO_RELEASE_ROOT'] = str(release)
     run('bash', ROOT / 'packaging/macos/build.sh', env=env)
+    if args.macos_dmg:
+        project = tomllib.loads((ROOT / 'pyproject.toml').read_text('utf-8'))['project']
+        macos_disk_image(release, project['version'])
 
 
 def main() -> int:
@@ -276,6 +389,18 @@ def main() -> int:
             '--report', type=Path, help='Override the interface JUnit XML path.'
         )
 
+    expressive = jobs.add_parser(
+        'expressive', help='Test approved local assets on a native host.'
+    )
+    expressive.add_argument(
+        '--work-dir', type=Path, help='Override the CI venv parent.'
+    )
+    expressive.add_argument('--runtime-zip', type=Path, required=True)
+    expressive.add_argument('--model', type=Path, required=True)
+    expressive.add_argument(
+        '--report', type=Path, default=LOCAL_CI_DIR / 'expressive-native.xml'
+    )
+
     sources = jobs.add_parser('source-release', help='Make the reviewed source ZIP.')
     sources.add_argument('--release-root', type=Path, default=ROOT / 'release/source')
 
@@ -288,6 +413,11 @@ def main() -> int:
     build = jobs.add_parser('build', help='Build the package for the current OS.')
     build.add_argument('--build-root', type=Path, help='Override the build workspace.')
     build.add_argument('--release-root', type=Path, help='Override the output folder.')
+    build.add_argument(
+        '--macos-dmg',
+        action='store_true',
+        help='Build and verify a DMG beside the accepted macOS app ZIP.',
+    )
     build.add_argument(
         '--inno-setup-compiler', type=Path, help='Path to ISCC.exe (Windows).'
     )
@@ -311,6 +441,8 @@ def main() -> int:
     try:
         if args.job == 'build':
             build_job(args, build)
+        elif args.job == 'expressive':
+            expressive_job(args)
         elif args.job == 'source-release':
             source_release(args.release_root.resolve())
         elif args.job == 'windows-signing-input':

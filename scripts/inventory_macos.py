@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import stat
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
@@ -91,6 +92,32 @@ def inventory(archive: Path, app_name: str) -> dict:
         'espeak_source_sha256': report['archive_sha256'],
         'files': list(files.values()),
     }
+
+
+def check_app_copy(app: Path, files: list[dict]) -> None:
+    """Check the copied app's file contents and internal links against its ZIP."""
+    expected = {item['path']: item for item in files}
+    actual = set()
+    for path in app.rglob('*'):
+        name = path.relative_to(app).as_posix()
+        if path.is_symlink():
+            if not path.resolve(strict=True).is_relative_to(app):
+                raise ValueError(f'The copied app links outside the bundle: {name}.')
+            kind = 'symlink'
+            checksum = hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+        elif path.is_dir():
+            continue
+        elif path.is_file():
+            kind = 'file'
+            checksum = digest(path)
+        else:
+            raise ValueError(f'Unexpected app entry: {name}.')
+        actual.add(name)
+        item = expected.get(name)
+        if not item or (item['kind'], item['sha256']) != (kind, checksum):
+            raise ValueError(f'The copied app differs from the accepted ZIP at {name}.')
+    if actual != expected.keys():
+        raise ValueError('The copied app is missing files from the accepted ZIP.')
 
 
 def main() -> None:

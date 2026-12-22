@@ -49,6 +49,7 @@ def generate(
     voice4,
     speed,
     pause,
+    balance_speakers=False,
 ):
     try:
         assignments = [
@@ -65,6 +66,7 @@ def generate(
             AUDIO_SESSION.path,
             engine=synthesize,
             allow_unlabeled=False,
+            balance_speakers=balance_speakers,
         )
         message = (
             f'Generated {result.turn_count} dialogue turns · '
@@ -132,6 +134,7 @@ with gr.Blocks(title=APP_NAME, analytics_enabled=False) as demo:
             step=0.1,
             label='Pause between turns (seconds)',
         )
+    balance_speakers = gr.Checkbox(label='Balance speaker volume', value=False)
     button = gr.Button('Generate audio', variant='primary')
     status = gr.Textbox(label='Status', interactive=False)
     playback = gr.Audio(label='WAV preview', type='filepath')
@@ -153,6 +156,7 @@ with gr.Blocks(title=APP_NAME, analytics_enabled=False) as demo:
             voice4,
             speed,
             pause,
+            balance_speakers,
         ],
         outputs=[playback, wav_path, status],
         # Generated PCM WAV is already playable, even when only ffmpeg is present.

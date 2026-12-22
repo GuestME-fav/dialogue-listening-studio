@@ -44,11 +44,20 @@ where = ["src"]
 [tool.setuptools.package-data]
 kokoro_studio = ["assets/studio.png"]
 
+[tool.setuptools.data-files]
+"share/dialogue-listening-studio/help" = ["LICENSE"]
+"share/dialogue-listening-studio/help/docs" = [
+    "docs/USER_GUIDE.md",
+    "docs/PUBLIC_DEPENDENCIES.md",
+    "docs/PRIVACY.md",
+    "docs/SIGNING_WINDOWS.md",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not integration and not legacy and not gui' --strict-markers"
 markers = [
-    "integration: real Kokoro/Misaki voice synthesis with locally cached assets or downloads",
+    "integration: real voice synthesis using installed engines and model assets",
     "legacy: optional local Gradio frontend",
     "gui: optional Qt desktop frontend",
 ]

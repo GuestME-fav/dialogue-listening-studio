@@ -11,3 +11,12 @@ The source ZIP includes the MIT License, test recipes, logo, and a SHA-256 manif
 | Audio export | WAV uses Python's `wave` module. MP3 uses local [FFmpeg](https://ffmpeg.org/download.html) with `libmp3lame`. Tests can obtain FFmpeg from the `imageio-ffmpeg` wheel. |
 
 The Windows recipe builds a portable package with ONNX Runtime and Qt's Windows Media Foundation backend. It checks for excluded components including PyTorch, Intel oneMKL, Qt FFmpeg DLLs, the FFmpeg CLI, Mesa, and libsndfile. MP3 export uses FFmpeg on PATH. The distribution candidate uses source-built eSpeak with a SHA-256 record. Users install the Microsoft Visual C++ Runtime separately. [Windows notices](WINDOWS_NOTICES.md) · [Windows signing](SIGNING_WINDOWS.md)
+
+## Optional expressive preview
+
+The current Desktop source can use separately downloaded expressive speech assets on Windows x64. The runtime and model are obtained directly from their publishers. Both assets stay outside the app installers and source ZIP. [Pinned files and hashes](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+
+| Component | License and source |
+| --- | --- |
+| speech.cpp 0.20.0 | [MIT license](https://github.com/nyosegawa/speech.cpp/blob/v0.20.0/LICENSE) and [tagged source](https://github.com/nyosegawa/speech.cpp/tree/v0.20.0). The app uses the Windows x64 CLI with its upstream native libraries on the CPU. |
+| Qwen3-TTS 1.7B CustomVoice Q4_K | Apache-2.0. [Pinned GGUF model card and weights](https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/tree/a72e6c6575d67652488cdffc1c863215a9899978) and [original model revision](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tree/0c0e3051f131929182e2c023b9537f8b1c68adfe). |

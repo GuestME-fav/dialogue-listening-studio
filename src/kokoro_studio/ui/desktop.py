@@ -4,23 +4,29 @@ import logging
 import sqlite3
 import sys
 from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
     QObject,
     QSettings,
     QSignalBlocker,
     Qt,
     QThread,
     QUrl,
+    QVariantAnimation,
     Signal,
     Slot,
 )
-from PySide6.QtGui import QCloseEvent, QDesktopServices, QIcon, QPixmap
+from PySide6.QtGui import QCloseEvent, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
@@ -34,35 +40,48 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSlider,
-    QSpinBox,
     QStackedWidget,
+    QStyle,
     QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import delete, isValid
 
 from kokoro_studio.branding import APP_NAME, LOGO_PATH
+from kokoro_studio.core.cancellation import GenerationCancelled, GenerationControl
+from kokoro_studio.core.direction import EMOTIONS
 from kokoro_studio.core.generation import GeneratedAudio, generate_audio
 from kokoro_studio.core.voices import VOICES
 from kokoro_studio.runtime.export import export_mp3, save_export
-from kokoro_studio.runtime.kokoro import synthesize
+from kokoro_studio.runtime.expressive import expressive_engine, supported
+from kokoro_studio.runtime.kokoro import (
+    available_voices,
+    download_voice,
+    remove_voice,
+    synthesize,
+)
 from kokoro_studio.runtime.paths import desktop_log_dir
 from kokoro_studio.runtime.projects import Draft, Project, ProjectStore
 from kokoro_studio.runtime.session import AudioSession
-from kokoro_studio.ui.desktop_text import DOCUMENTS, GUIDE, VI
+from kokoro_studio.ui.desktop_text import DOCUMENTS, GUIDE, VI, voice_caption
 from kokoro_studio.ui.desktop_theme import STYLE, pixel_icon
+from kokoro_studio.ui.direction_editor import DEFAULT_DIRECTIONS, DirectionEditor
+from kokoro_studio.ui.help_documents import read_help_document
 
 logger = logging.getLogger(__name__)
 EXAMPLE = 'Rosy: Hello, Emily!\nEmily: Hi, Rosy! How are you?'
-PUBLIC_SOURCE = 'https://github.com/GuestME-fav/kokoro-listening-studio/blob/main/'
+CHARACTER_PANEL_WIDTH = 310
 
 
 class Worker(QObject):
     done = Signal(object)
     failed = Signal(str)
+    cancelled = Signal()
     progress = Signal(int, int)
     finished = Signal()
 
@@ -74,6 +93,8 @@ class Worker(QObject):
     def run(self) -> None:
         try:
             self.done.emit(self.job(self.progress.emit))
+        except GenerationCancelled:
+            self.cancelled.emit()
         except Exception as exc:
             logger.exception('Desktop task failed')
             self.failed.emit(str(exc))
@@ -82,6 +103,8 @@ class Worker(QObject):
 
 
 class Window(QWidget):
+    asset_transfer = Signal(str, bool)
+
     def __init__(
         self,
         store: ProjectStore | None = None,
@@ -101,11 +124,14 @@ class Window(QWidget):
             else settings
         )
         self.language = self.settings.value('language', 'en', type=str)
-        self.labels: list[tuple[QLabel | QPushButton, str]] = []
+        self.labels: list[tuple[QLabel | QPushButton | QCheckBox, str]] = []
         self.wav: str | None = None
         self.thread: QThread | None = None
         self.worker: Worker | None = None
         self.complete_job: Callable | None = None
+        self.generation_control: GenerationControl | None = None
+        self.local_voices: set[str] | None = None
+        self.asset_transfer.connect(self.show_asset_transfer)
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(LOGO_PATH)))
         self.setObjectName('main')
@@ -143,7 +169,7 @@ class Window(QWidget):
         navigation = QVBoxLayout(sidebar)
         self.pages = QStackedWidget()
         self.nav_buttons = {}
-        for name in ('Studio', 'Projects', 'New project', 'Settings', 'Help'):
+        for name in ('Studio', 'Projects', 'New project', 'Voices', 'Settings', 'Help'):
             action = (
                 self.new_project
                 if name == 'New project'
@@ -161,24 +187,30 @@ class Window(QWidget):
         layout.addLayout(body, 1)
 
         self.editor_page = self.build_editor()
+        self.editor_page.installEventFilter(self)
         self.projects_page = self.build_projects()
+        self.voices_page = self.build_voices()
         self.settings_page = self.build_settings()
         self.help_page = self.build_help()
         self.page_by_name = {
             'Studio': self.editor_page,
             'Projects': self.projects_page,
+            'Voices': self.voices_page,
             'Settings': self.settings_page,
             'Help': self.help_page,
         }
         for page in self.page_by_name.values():
             self.pages.addWidget(page)
-        self.progress = QProgressBar()
-        self.progress.setValue(0)
-        layout.addWidget(self.progress)
+        footer = QHBoxLayout()
+        layout.addLayout(footer)
         self.status = self.label('Ready')
         self.status.setObjectName('status')
         self.status.setWordWrap(True)
-        layout.addWidget(self.status)
+        footer.addWidget(self.status, 1)
+        self.progress = QProgressBar()
+        self.progress.setFixedWidth(160)
+        self.progress.setValue(0)
+        footer.addWidget(self.progress)
         self.apply_language()
         self.reset_editor()
         self.show_page('Studio')
@@ -202,8 +234,23 @@ class Window(QWidget):
 
     def build_editor(self) -> QWidget:
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.addWidget(self.label('Your listening script', heading=True))
+        workspace = QHBoxLayout(page)
+        workspace.setContentsMargins(10, 0, 0, 0)
+        workspace.setSpacing(10)
+        self.script_workspace = QWidget()
+        layout = QVBoxLayout(self.script_workspace)
+        layout.setContentsMargins(0, 0, 0, 0)
+        workspace.addWidget(self.script_workspace, 1)
+        toolbar = QHBoxLayout()
+        script_heading = self.label('Your listening script', heading=True)
+        script_heading.setWordWrap(True)
+        toolbar.addWidget(script_heading, 1)
+        self.character_toggle = QPushButton()
+        self.character_toggle.setCheckable(True)
+        self.labels.append((self.character_toggle, 'Characters'))
+        self.character_toggle.toggled.connect(self.set_character_panel)
+        toolbar.addWidget(self.character_toggle)
+        layout.addLayout(toolbar)
         name_row = QHBoxLayout()
         self.project_name = QLineEdit()
         name_label = self.label('Project name')
@@ -214,32 +261,117 @@ class Window(QWidget):
         name_row.addWidget(self.save_project_button)
         layout.addLayout(name_row)
         self.script = QPlainTextEdit()
+        self.script.setMinimumHeight(155)
         layout.addWidget(self.script, 1)
-        speakers = QGridLayout()
-        speakers.setColumnStretch(1, 1)
-        speakers.setColumnStretch(2, 1)
-        for column, key in enumerate(('Speaker', 'Name', 'Voice', 'Pitch')):
-            speakers.addWidget(self.label(key, heading=True), 0, column)
-        layout.addLayout(speakers)
-        self.roles = []
-        self.speaker_labels = []
-        for index in range(4):
-            row = index + 1
-            role = QLineEdit()
-            voice = QComboBox()
-            for display in VOICES:
-                voice.addItem(display, display)
-            voice.setCurrentIndex(index)
-            pitch = QSpinBox()
-            pitch.setRange(-6, 6)
-            speaker_label = QLabel()
-            speaker_label.setBuddy(role)
-            for column, widget in enumerate((speaker_label, role, voice, pitch)):
-                speakers.addWidget(widget, row, column)
-            self.speaker_labels.append(speaker_label)
-            self.roles.append((role, voice, pitch))
+        self.cue_controls = QWidget()
+        cue_row = QHBoxLayout(self.cue_controls)
+        cue_row.setContentsMargins(0, 0, 0, 0)
+        self.cues = QComboBox()
+        self.cues.addItem('', 'pause')
+        for cue in EMOTIONS:
+            self.cues.addItem('', cue)
+        cue_row.addWidget(self.cues)
+        cue_row.addWidget(self.button('Insert cue', self.insert_cue))
+        cue_row.addStretch()
+        layout.addWidget(self.cue_controls)
 
-        timing = QHBoxLayout()
+        self.generate = self.button('Generate audio', self.start_generation)
+        self.generate.setObjectName('generate')
+        generate_actions = QHBoxLayout()
+        generate_actions.addWidget(self.generate, 1)
+        self.stop_generation_button = self.button(
+            'Stop generating', self.stop_generation
+        )
+        generate_actions.addWidget(self.stop_generation_button)
+        layout.addLayout(generate_actions)
+
+        preview = QFrame()
+        preview.setObjectName('preview')
+        audio_layout = QVBoxLayout(preview)
+        layout.addWidget(preview)
+        self.player = QMediaPlayer(self)
+        self.output = QAudioOutput(self)
+        self.player.setAudioOutput(self.output)
+        self.player.errorOccurred.connect(self.playback_error)
+        self.seek = QSlider(Qt.Orientation.Horizontal)
+        self.seek.setRange(0, 0)
+        self.seek.setSingleStep(1000)
+        self.seek.setPageStep(5000)
+        self.seek.valueChanged.connect(self.player.setPosition)
+        self.player.durationChanged.connect(self.update_duration)
+        self.player.positionChanged.connect(self.update_position)
+        audio_layout.addWidget(self.seek)
+
+        self.actions = []
+        for actions in (
+            (
+                ('Play', self.player.play),
+                ('Pause', self.player.pause),
+                ('Stop', self.player.stop),
+            ),
+            (
+                ('Save WAV', lambda: self.save(False)),
+                ('Save MP3', lambda: self.save(True)),
+            ),
+        ):
+            buttons = QHBoxLayout()
+            audio_layout.addLayout(buttons)
+            for label, action in actions:
+                button = self.button(label, action)
+                buttons.addWidget(button, 1)
+                self.actions.append(button)
+        self.character_panel = self.build_character_panel()
+        workspace.addWidget(self.character_panel)
+        self.character_panel.setFixedWidth(0)
+        self.character_panel.hide()
+        self.character_slide = QVariantAnimation(self.character_panel)
+        self.character_slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.character_slide.valueChanged.connect(self.set_character_panel_width)
+        self.character_slide.finished.connect(self.finish_character_slide)
+        self.close_characters = QShortcut(QKeySequence(Qt.Key.Key_Escape), page)
+        self.close_characters.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self.close_characters.activated.connect(lambda: self.set_character_panel(False))
+        self.close_characters.setEnabled(False)
+        self.show_directions(False)
+        return page
+
+    def build_character_panel(self) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName('characters')
+        layout = QVBoxLayout(panel)
+        header = QHBoxLayout()
+        header.addWidget(self.label('Characters', heading=True), 1)
+        self.character_close = self.button(
+            'Close panel', lambda: self.set_character_panel(False)
+        )
+        header.addWidget(self.character_close)
+        layout.addLayout(header)
+
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        layout.addWidget(scroll, 1)
+        content = QWidget()
+        controls = QVBoxLayout(content)
+        controls.setContentsMargins(0, 0, 6, 0)
+        self.use_expressive = QCheckBox()
+        self.labels.append((self.use_expressive, 'Expressive speech (preview)'))
+        self.use_expressive.toggled.connect(self.show_directions)
+        controls.addWidget(self.use_expressive)
+        self.direction_editor = DirectionEditor()
+        self.roles = self.direction_editor.roles
+        controls.addWidget(self.direction_editor)
+        self.cue_hint = self.label(
+            'Try [angry=strong], [laugh], [sob] or [pause=0.5]. '
+            'Emotion cues change the delivery of the following words.'
+        )
+        self.cue_hint.setWordWrap(True)
+        controls.addWidget(self.cue_hint)
+        controls.addSpacing(8)
+        controls.addWidget(self.label('Dialogue timing', heading=True))
+        timing = QFormLayout()
+        timing.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        controls.addLayout(timing)
         self.speed = QDoubleSpinBox()
         self.speed.setRange(0.7, 1.2)
         self.speed.setSingleStep(0.05)
@@ -253,42 +385,66 @@ class Window(QWidget):
         ):
             label = self.label(key)
             label.setBuddy(field)
-            timing.addWidget(label)
-            timing.addWidget(field)
-        timing.addStretch()
-        layout.addLayout(timing)
+            timing.addRow(label, field)
+        self.balance_speakers = QCheckBox()
+        self.labels.append((self.balance_speakers, 'Balance speaker volume'))
+        controls.addWidget(self.balance_speakers)
+        controls.addStretch()
+        scroll.setWidget(content)
+        return panel
 
-        self.generate = self.button('Generate audio', self.start_generation)
-        self.generate.setObjectName('generate')
-        layout.addWidget(self.generate)
+    def set_character_panel(self, opened: bool, *, animated: bool = True) -> None:
+        self.character_slide.stop()
+        panel = self.character_panel
+        with QSignalBlocker(self.character_toggle):
+            self.character_toggle.setChecked(opened)
+        self.close_characters.setEnabled(opened)
+        if opened:
+            panel.show()
+        elif panel.isAncestorOf(QApplication.focusWidget()):
+            self.character_toggle.setFocus()
+        panel.setEnabled(opened)
+        target = CHARACTER_PANEL_WIDTH if opened else 0
+        duration = self.style().styleHint(QStyle.StyleHint.SH_Widget_Animation_Duration)
+        if not animated or not self.editor_page.isVisible() or not duration:
+            self.set_character_panel_width(target)
+            self.finish_character_slide()
+            return
+        self.character_slide.setStartValue(panel.width())
+        self.character_slide.setEndValue(target)
+        self.character_slide.setDuration(duration)
+        self.character_slide.start()
 
-        self.player = QMediaPlayer(self)
-        self.output = QAudioOutput(self)
-        self.player.setAudioOutput(self.output)
-        self.player.errorOccurred.connect(self.playback_error)
-        self.seek = QSlider(Qt.Orientation.Horizontal)
-        self.seek.setRange(0, 0)
-        self.seek.setSingleStep(1000)
-        self.seek.setPageStep(5000)
-        self.seek.valueChanged.connect(self.player.setPosition)
-        self.player.durationChanged.connect(self.update_duration)
-        self.player.positionChanged.connect(self.update_position)
-        layout.addWidget(self.seek)
+    def set_character_panel_width(self, width: int) -> None:
+        layout = self.editor_page.layout()
+        margins = layout.contentsMargins()
+        remaining = (
+            self.editor_page.width()
+            - margins.left()
+            - margins.right()
+            - layout.spacing()
+            - self.script_workspace.minimumSizeHint().width()
+        )
+        self.character_panel.setFixedWidth(max(0, min(width, remaining)))
 
-        buttons = QHBoxLayout()
-        layout.addLayout(buttons)
-        self.actions = []
-        for label, action in [
-            ('Play', self.player.play),
-            ('Pause', self.player.pause),
-            ('Stop', self.player.stop),
-            ('Save WAV', lambda: self.save(False)),
-            ('Save MP3', lambda: self.save(True)),
-        ]:
-            button = self.button(label, action)
-            buttons.addWidget(button)
-            self.actions.append(button)
-        return page
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.editor_page and event.type() == QEvent.Type.Resize:
+            if self.character_toggle.isChecked():
+                self.set_character_panel_width(
+                    int(self.character_slide.currentValue() or 0)
+                    if self.character_slide.state() == QVariantAnimation.State.Running
+                    else CHARACTER_PANEL_WIDTH
+                )
+            elif self.character_panel.isVisible():
+                self.set_character_panel_width(self.character_panel.width())
+        return super().eventFilter(watched, event)
+
+    def finish_character_slide(self) -> None:
+        if not self.character_toggle.isChecked():
+            self.character_panel.hide()
+            self.character_panel.setEnabled(self.thread is None)
+        elif self.character_toggle.hasFocus():
+            self.direction_editor.selector.setFocus()
 
     def build_projects(self) -> QWidget:
         page = QWidget()
@@ -316,6 +472,126 @@ class Window(QWidget):
         layout.addLayout(actions)
         return page
 
+    def build_voices(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(self.label('Voices', heading=True))
+        hint = self.label(
+            'Kokoro downloads missing voices when you generate audio. '
+            'Download a voice here to prepare it for offline use.'
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.voice_offline_hint = self.label(
+            'Downloads are off. Allow model downloads in Settings to add a voice.'
+        )
+        self.voice_offline_hint.setWordWrap(True)
+        layout.addWidget(self.voice_offline_hint)
+        self.voice_list = QTreeWidget()
+        self.voice_list.setRootIsDecorated(False)
+        self.voice_list.setAlternatingRowColors(True)
+        self.voice_list.setColumnCount(2)
+        self.voice_list.setColumnWidth(0, 240)
+        self.voice_rows = {}
+        for name, code in VOICES.items():
+            item = QTreeWidgetItem(self.voice_list)
+            item.setData(0, Qt.ItemDataRole.UserRole, (name, code))
+            self.voice_rows[code] = item
+        self.voice_list.itemSelectionChanged.connect(self.refresh)
+        layout.addWidget(self.voice_list, 1)
+        actions = QHBoxLayout()
+        self.download_voice_button = self.button(
+            'Download voice', lambda: self.change_voice_download(download=True)
+        )
+        self.remove_voice_button = self.button(
+            'Remove download', lambda: self.change_voice_download(download=False)
+        )
+        self.reload_voices_button = self.button('Refresh', self.refresh_voice_list)
+        for button in (
+            self.download_voice_button,
+            self.remove_voice_button,
+            self.reload_voices_button,
+        ):
+            actions.addWidget(button)
+        actions.addStretch()
+        layout.addLayout(actions)
+        return page
+
+    def selected_voice(self) -> tuple[str, str] | None:
+        items = self.voice_list.selectedItems()
+        return items[0].data(0, Qt.ItemDataRole.UserRole) if items else None
+
+    def render_voices(self) -> None:
+        for name, code in VOICES.items():
+            item = self.voice_rows[code]
+            item.setText(0, voice_caption(name, self.tr_text))
+            status = 'Checking voice files…'
+            if self.local_voices is not None:
+                status = (
+                    'Downloaded'
+                    if code in self.local_voices
+                    else 'Available to download'
+                )
+            item.setText(1, self.tr_text(status))
+
+    def refresh_voice_list(self) -> None:
+        def updated(local: set[str]) -> None:
+            self.local_voices = local
+            self.render_voices()
+            self.status.setText(self.tr_text('Voice list updated.'))
+
+        self.launch(
+            lambda _: available_voices(), updated, self.tr_text('Checking voice files…')
+        )
+
+    def change_voice_download(self, *, download: bool) -> None:
+        selected = self.selected_voice()
+        if selected is None or self.thread is not None:
+            return
+        name, code = selected
+        voice = voice_caption(name, self.tr_text)
+        cache_only = self.cache_only.isChecked()
+        if download and cache_only:
+            return
+        if not download and not self.confirm(
+            self.tr_text('Remove download'),
+            self.tr_text(
+                'Remove the downloaded copy of {voice}? Your saved projects and audio will be kept.',
+                voice=voice,
+            ),
+        ):
+            return
+
+        def job(_) -> set[str]:
+            if download:
+                download_voice(code, cache_only=cache_only)
+            else:
+                remove_voice(code)
+            return available_voices()
+
+        def updated(local: set[str]) -> None:
+            self.local_voices = local
+            self.render_voices()
+            self.status.setText(
+                self.tr_text(
+                    '{voice} is ready to use.'
+                    if download
+                    else 'Removed the download for {voice}.',
+                    voice=voice,
+                )
+            )
+
+        self.launch(
+            job,
+            updated,
+            self.tr_text(
+                'Downloading {voice} and saving it on this computer…'
+                if download
+                else 'Removing the download for {voice}…',
+                voice=voice,
+            ),
+        )
+
     def build_settings(self) -> QWidget:
         page = QWidget()
         layout = QFormLayout(page)
@@ -325,20 +601,71 @@ class Window(QWidget):
         self.language_choice.setCurrentIndex(int(self.language == 'vi'))
         self.language_choice.currentIndexChanged.connect(self.change_language)
         layout.addRow(self.label('Display language'), self.language_choice)
+        self.cache_only = QCheckBox()
+        self.labels.append((self.cache_only, 'Use downloaded Kokoro assets only'))
+        self.cache_only.setChecked(
+            self.settings.value('kokoro/cache_only', False, type=bool)
+        )
+        self.cache_only.toggled.connect(
+            lambda checked: self.settings.setValue('kokoro/cache_only', checked)
+        )
+        self.cache_only.toggled.connect(self.refresh)
+        layout.addRow(self.cache_only)
+        hint = self.label(
+            'Expressive speech uses English scripts and two separate local files. '
+            'See the user guide for the approved downloads.'
+        )
+        hint.setWordWrap(True)
+        layout.addRow(hint)
+        for key, caption, pattern in (
+            ('expressive/archive', 'Runtime ZIP', '*.zip'),
+            ('expressive/model', 'Expressive model', '*.gguf'),
+        ):
+            row = QHBoxLayout()
+            path = QLineEdit(self.settings.value(key, '', type=str))
+            path.setReadOnly(True)
+            label = self.label(caption)
+            label.setBuddy(path)
+            row.addWidget(path, 1)
+            action = self.button(
+                'Browse…',
+                lambda k=key, c=caption, p=pattern, field=path: self.choose_asset(
+                    k, c, p, field
+                ),
+            )
+            action.setEnabled(supported())
+            row.addWidget(action)
+            layout.addRow(label, row)
         return page
+
+    def choose_asset(
+        self, key: str, caption: str, pattern: str, field: QLineEdit
+    ) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            self.tr_text(caption),
+            field.text(),
+            f'{self.tr_text(caption)} ({pattern})',
+        )
+        if path:
+            self.settings.setValue(key, path)
+            field.setText(path)
 
     def build_help(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.addWidget(self.label('Help', heading=True))
         self.help_text = QTextBrowser()
+        self.help_text.setOpenLinks(False)
         layout.addWidget(self.help_text, 1)
-        links = QHBoxLayout()
-        links.addWidget(self.button('Help', self.show_guide))
-        for name, path in DOCUMENTS:
-            links.addWidget(
-                self.button(name, lambda path=path: self.show_document(path))
-            )
+        links = QGridLayout()
+        buttons = [self.button('Help', self.show_guide)]
+        buttons.extend(
+            self.button(name, lambda path=path: self.show_document(path))
+            for name, path in DOCUMENTS
+        )
+        for index, button in enumerate(buttons):
+            links.addWidget(button, index // 3, index % 3)
         layout.addLayout(links)
         return page
 
@@ -346,38 +673,35 @@ class Window(QWidget):
         self.help_text.setHtml(VI['guide'] if self.language == 'vi' else GUIDE)
 
     def show_document(self, path: str) -> None:
-        for root in (
-            Path(__file__).resolve().parents[3],
-            LOGO_PATH.parent / 'help',
-        ):
-            document = root / path
-            if document.is_file():
-                self.help_text.setMarkdown(document.read_text(encoding='utf-8-sig'))
-                return
-        QDesktopServices.openUrl(QUrl(PUBLIC_SOURCE + path))
+        text = read_help_document(path)
+        if text is None:
+            self.help_text.setPlainText(
+                self.tr_text('This help document is missing from this installation.')
+            )
+            return
+        self.help_text.setMarkdown(text)
 
     def apply_language(self) -> None:
         for widget, key in self.labels:
             widget.setText(self.tr_text(key))
-        for number, label in enumerate(self.speaker_labels, 1):
-            label.setText(self.tr_text('Speaker {number}', number=number))
-        for number, (role, voice, pitch) in enumerate(self.roles, 1):
-            role.setAccessibleName(self.tr_text('Speaker {number}', number=number))
-            voice.setAccessibleName(
-                self.tr_text('Voice for speaker {number}', number=number)
+        self.script.setAccessibleName(self.tr_text('Your listening script'))
+        self.character_panel.setAccessibleName(self.tr_text('Characters'))
+        self.direction_editor.translate(self.tr_text)
+        for index in range(self.cues.count()):
+            cue = self.cues.itemData(index)
+            self.cues.setItemText(
+                index, self.tr_text('Short pause' if cue == 'pause' else cue.title())
             )
-            pitch.setAccessibleName(
-                self.tr_text('Pitch for speaker {number}', number=number)
-            )
-            pitch.setSuffix(self.tr_text(' semitones'))
-            pitch.setToolTip(self.tr_text('Zero keeps the original pitch.'))
-            for index in range(voice.count()):
-                display = voice.itemData(index)
-                category, separator, speaker = display.partition(' · ')
-                voice.setItemText(index, self.tr_text(category) + separator + speaker)
+            self.cues.setItemData(index, f'[{cue}]', Qt.ItemDataRole.ToolTipRole)
+        self.cues.setAccessibleName(self.tr_text('Script cue'))
+        self.show_directions(self.use_expressive.isChecked())
         self.project_list.setHeaderLabels(
             [self.tr_text(key) for key in ('Project name', 'Last saved', 'Local size')]
         )
+        self.voice_list.setHeaderLabels(
+            [self.tr_text(key) for key in ('Voice', 'Voice status')]
+        )
+        self.render_voices()
         self.storage_label.setText(
             self.tr_text('Local storage: {path}', path=self.store.database.parent)
         )
@@ -389,13 +713,19 @@ class Window(QWidget):
         self.apply_language()
 
     def show_page(self, name: str) -> None:
+        if name != 'Studio':
+            self.set_character_panel(False, animated=False)
         self.pages.setCurrentWidget(self.page_by_name[name])
         for key, button in self.nav_buttons.items():
             button.setChecked(key == name)
         if name == 'Projects':
             self.list_projects()
+        elif name == 'Voices':
+            self.refresh_voice_list()
 
     def draft(self) -> Draft:
+        expressive = self.use_expressive.isChecked()
+        directions = self.direction_editor.directions()
         return Draft(
             self.project_name.text().strip(),
             self.script.toPlainText(),
@@ -403,10 +733,32 @@ class Window(QWidget):
             self.speed.value(),
             self.pause.value(),
             [pitch.value() for _, _, pitch in self.roles],
+            self.balance_speakers.isChecked(),
+            expressive,
+            directions if expressive or directions != DEFAULT_DIRECTIONS else (),
         )
+
+    def show_directions(self, enabled: bool) -> None:
+        self.direction_editor.set_mode(enabled)
+        self.cue_controls.setVisible(enabled)
+        self.cue_hint.setVisible(enabled)
+        self.speed.setEnabled(not enabled)
+        self.speed.setToolTip(
+            self.tr_text('The expressive model sets speech speed.') if enabled else ''
+        )
+        if self.character_toggle.isChecked():
+            self.set_character_panel_width(self.character_panel.width())
+
+    def insert_cue(self) -> None:
+        cursor = self.script.textCursor()
+        cursor.setPosition(cursor.selectionStart())
+        cursor.insertText(f'[{self.cues.currentData()}] ')
+        self.script.setTextCursor(cursor)
+        self.script.setFocus()
 
     def reset_editor(self) -> None:
         self.project = None
+        self.set_character_panel(False, animated=False)
         self.project_name.setText(self.tr_text('Untitled exercise'))
         self.script.setPlainText(EXAMPLE)
         for i, (role, voice, pitch) in enumerate(self.roles):
@@ -415,6 +767,10 @@ class Window(QWidget):
             pitch.setValue(0)
         self.speed.setValue(0.9)
         self.pause.setValue(0.6)
+        self.balance_speakers.setChecked(False)
+        self.direction_editor.set_directions(())
+        self.direction_editor.selector.setCurrentIndex(0)
+        self.use_expressive.setChecked(False)
         self.set_preview(None)
         self.saved_draft = self.draft()
         self.status.setText(self.tr_text('Ready'))
@@ -445,13 +801,44 @@ class Window(QWidget):
         except (OSError, RuntimeError, sqlite3.Error) as error:
             self.error(str(error))
             return
-        self.project_list.clear()
-        for project in projects:
-            updated = datetime.fromisoformat(project.updated).astimezone()
-            size = f'{project.bytes / (1024 * 1024):.2f} MiB'
-            item = QTreeWidgetItem([project.title, f'{updated:%Y-%m-%d %H:%M}', size])
-            item.setData(0, Qt.ItemDataRole.UserRole, project)
-            self.project_list.addTopLevelItem(item)
+        tree = self.project_list
+        selected = self.selection()
+        role = Qt.ItemDataRole.UserRole
+        wanted = {project.id for project in projects}
+        items = {}
+        # Keep unaffected rows alive for accessibility clients holding their handles.
+        with QSignalBlocker(tree):
+            for row in range(tree.topLevelItemCount() - 1, -1, -1):
+                item = tree.topLevelItem(row)
+                project_id = item.data(0, role).id
+                if project_id in wanted:
+                    items[project_id] = item
+                else:
+                    tree.takeTopLevelItem(row)
+
+            for row, project in enumerate(projects):
+                item = items.get(project.id)
+                if item is None:
+                    item = QTreeWidgetItem()
+                if item.data(0, role) != project:
+                    updated = datetime.fromisoformat(project.updated).astimezone()
+                    size = f'{project.bytes / (1024 * 1024):.2f} MiB'
+                    item.setText(0, project.title)
+                    item.setText(1, f'{updated:%Y-%m-%d %H:%M}')
+                    item.setText(2, size)
+                    item.setData(0, role, project)
+                index = tree.indexOfTopLevelItem(item)
+                if index != row:
+                    if index >= 0:
+                        tree.takeTopLevelItem(index)
+                    tree.insertTopLevelItem(row, item)
+
+            if selected is not None:
+                item = items.get(selected.id)
+                if item is None:
+                    tree.clearSelection()
+                elif not item.isSelected():
+                    tree.setCurrentItem(item)
         self.refresh()
 
     def selection(self) -> Project | None:
@@ -486,9 +873,14 @@ class Window(QWidget):
             )
         self.speed.setValue(draft.speed)
         self.pause.setValue(draft.pause)
+        self.balance_speakers.setChecked(draft.balance_speakers)
+        self.direction_editor.set_directions(draft.directions)
+        self.direction_editor.selector.setCurrentIndex(0)
+        self.use_expressive.setChecked(draft.expressive)
         self.set_preview(wav)
         self.saved_draft = self.draft()
         self.show_page('Studio')
+        self.set_character_panel(draft.expressive, animated=False)
         self.status.setText(self.tr_text('Project opened.'))
 
     def delete_selected(self) -> None:
@@ -545,8 +937,27 @@ class Window(QWidget):
 
     def refresh(self) -> None:
         busy = self.thread is not None
-        self.editor_page.setEnabled(not busy)
-        self.generate.setEnabled(not busy)
+        self.progress.setVisible(busy)
+        for control in (
+            self.project_name,
+            self.save_project_button,
+            self.script,
+            self.cue_controls,
+            self.character_toggle,
+            self.generate,
+        ):
+            control.setEnabled(not busy)
+        if not busy:
+            self.character_panel.setEnabled(
+                self.character_toggle.isChecked() or self.character_panel.isHidden()
+            )
+        else:
+            self.character_panel.setEnabled(False)
+        control = self.generation_control
+        self.stop_generation_button.setVisible(control is not None)
+        self.stop_generation_button.setEnabled(
+            control is not None and not control.stopped
+        )
         has_audio = not busy and self.wav is not None
         for button in self.actions:
             button.setEnabled(has_audio)
@@ -557,6 +968,17 @@ class Window(QWidget):
         self.open_button.setEnabled(has_selection)
         self.delete_button.setEnabled(has_selection)
         self.reload_button.setEnabled(not busy)
+        selected = self.selected_voice()
+        has_voice = not busy and selected is not None and self.local_voices is not None
+        downloaded = has_voice and selected[1] in self.local_voices
+        cache_only = self.cache_only.isChecked()
+        self.download_voice_button.setEnabled(
+            has_voice and not downloaded and not cache_only
+        )
+        self.remove_voice_button.setEnabled(downloaded)
+        self.reload_voices_button.setEnabled(not busy)
+        self.voice_list.setEnabled(not busy)
+        self.voice_offline_hint.setVisible(cache_only)
 
     def launch(self, job: Callable, success: Callable, message: str) -> None:
         if self.thread is not None:
@@ -570,6 +992,7 @@ class Window(QWidget):
         self.complete_job = success
         self.worker.done.connect(self.job_result)
         self.worker.failed.connect(self.error)
+        self.worker.cancelled.connect(self.generation_stopped)
         self.worker.progress.connect(self.update_progress)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
@@ -584,11 +1007,26 @@ class Window(QWidget):
 
     @Slot(int, int)
     def update_progress(self, index: int, total: int) -> None:
+        if self.generation_control is not None and self.generation_control.stopped:
+            return
         self.progress.setRange(0, total)
         self.progress.setValue(index)
         self.status.setText(
             self.tr_text(
                 'Generating turn {index} of {total}…', index=index + 1, total=total
+            )
+        )
+
+    @Slot(str, bool)
+    def show_asset_transfer(self, label: str, ready: bool) -> None:
+        if self.generation_control is not None and self.generation_control.stopped:
+            return
+        self.status.setText(
+            self.tr_text(
+                '{voice} is ready. Generating audio…'
+                if ready
+                else 'Downloading {voice} and saving it on this computer…',
+                voice=voice_caption(label, self.tr_text),
             )
         )
 
@@ -606,36 +1044,95 @@ class Window(QWidget):
         self.thread = None
         self.worker = None
         self.complete_job = None
+        self.generation_control = None
         self.refresh()
 
     @Slot()
+    def stop_generation(self) -> None:
+        if self.generation_control is None:
+            return
+        self.stop_generation_button.setEnabled(False)
+        if self.generation_control.stop():
+            self.status.setText(self.tr_text('Stopping audio generation…'))
+            self.progress.setRange(0, 0)
+        else:
+            self.status.setText(self.tr_text('Saving the completed audio…'))
+
+    @Slot()
+    def generation_stopped(self) -> None:
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.status.setText(self.tr_text('Audio generation stopped.'))
+
+    @Slot()
     def start_generation(self) -> None:
+        if self.thread is not None:
+            return
+        control = GenerationControl()
+        self.generation_control = control
         self.player.stop()
         draft, current = self.draft(), self.project
         output_dir = self.session.path
+        engine = partial(
+            synthesize,
+            cache_only=self.cache_only.isChecked(),
+            on_asset_transfer=self.asset_transfer.emit,
+            control=control,
+        )
+        archive = self.settings.value('expressive/archive', '', type=str)
+        model = self.settings.value('expressive/model', '', type=str)
 
         def job(progress):
+            control.check()
             if not draft.title:
                 raise ValueError('Enter a project name.')
-            result = generate_audio(
-                draft.text,
-                draft.speakers,
-                draft.speed,
-                draft.pause,
-                output_dir,
-                engine=synthesize,
-                progress=progress,
-                speaker_pitches={
-                    name.strip(): pitch
-                    for (name, _), pitch in zip(
-                        draft.speakers, draft.speaker_pitches, strict=True
+            directions = (
+                {
+                    name.strip(): profile
+                    for (name, _), profile in zip(
+                        draft.speakers, draft.directions, strict=True
                     )
-                },
+                    if name.strip()
+                }
+                if draft.expressive
+                else None
             )
+            runtime = (
+                expressive_engine(archive, model, control=control)
+                if draft.expressive
+                else nullcontext()
+            )
+            with runtime as director:
+                result = generate_audio(
+                    draft.text,
+                    draft.speakers,
+                    draft.speed,
+                    draft.pause,
+                    output_dir,
+                    engine=engine,
+                    progress=progress,
+                    balance_speakers=draft.balance_speakers,
+                    speaker_pitches={
+                        name.strip(): pitch
+                        for (name, _), pitch in zip(
+                            draft.speakers, draft.speaker_pitches, strict=True
+                        )
+                    },
+                    directions=directions,
+                    directed_engine=director,
+                    control=control,
+                )
             path = Path(result.wav_path)
             try:
+                control.begin_save()
                 project = self.store.save(draft, current, path)
-            except (OSError, RuntimeError, ValueError, sqlite3.Error):
+            except (
+                GenerationCancelled,
+                OSError,
+                RuntimeError,
+                ValueError,
+                sqlite3.Error,
+            ):
                 path.unlink(missing_ok=True)
                 raise
             return project, result
@@ -755,8 +1252,11 @@ class Window(QWidget):
         if not self.can_replace_draft():
             event.ignore()
             return
-        self.player.stop()
-        self.player.setSource(QUrl())
+        if isValid(self.player):
+            self.player.stop()
+            self.player.setSource(QUrl())
+            # The native player can otherwise hold the WAV until the window is deleted.
+            delete(self.player)
         try:
             self.session.close()
         except (OSError, RuntimeError):

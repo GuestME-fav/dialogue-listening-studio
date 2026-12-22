@@ -16,6 +16,11 @@ def test_project_storage_reclaims_deleted_audio_and_preserves_exports(tmp_path):
     wav = tmp_path / 'user-export.wav'
     wav.write_bytes(b'local audio' * 100_000)
     saved = store.save(draft, wav=wav)
+    with closing(sqlite3.connect(database)) as db:
+        (stored,) = db.execute(
+            'SELECT draft FROM projects WHERE id = ?', (saved.id,)
+        ).fetchone()
+    assert 'balance_speakers' not in json.loads(stored)
     occupied = database.stat().st_size
     second = ProjectStore(database)
     opened, restored, preview = second.open(saved.id, tmp_path)

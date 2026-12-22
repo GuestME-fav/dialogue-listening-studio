@@ -9,6 +9,8 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kokoro_studio.core.direction import Direction
+
 
 class ProjectConflict(RuntimeError):
     """The project was updated or removed in another window."""
@@ -22,6 +24,9 @@ class Draft:
     speed: float
     pause: float
     speaker_pitches: list[int]
+    balance_speakers: bool = False
+    expressive: bool = False
+    directions: tuple[Direction, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -66,7 +71,14 @@ class ProjectStore:
         if not title:
             raise ValueError('Enter a project name.')
         updated = datetime.now(UTC).isoformat(timespec='microseconds')
-        data = json.dumps(asdict(draft), ensure_ascii=False)
+        settings = asdict(draft)
+        if not draft.balance_speakers:
+            settings.pop('balance_speakers')
+        if not draft.expressive:
+            settings.pop('expressive')
+        if not draft.directions:
+            settings.pop('directions')
+        data = json.dumps(settings, ensure_ascii=False)
         with closing(self._connect()) as db, db:
             if current is None:
                 row = db.execute(
@@ -122,6 +134,10 @@ class ProjectStore:
                 raise ProjectConflict('The project was deleted.')
             revision, title, updated, data, size = row
             settings = json.loads(data)
+            if 'directions' in settings:
+                settings['directions'] = tuple(
+                    Direction(**direction) for direction in settings['directions']
+                )
             if 'pitch' in settings:
                 legacy_pitch = settings.pop('pitch')
                 settings.setdefault(

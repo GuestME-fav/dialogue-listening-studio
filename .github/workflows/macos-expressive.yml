@@ -1,0 +1,41 @@
+name: Native expressive speech QA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Download the two pinned test assets
+        run: |
+          test "$(uname -m)" = arm64
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --max-time 90 --output "$RUNNER_TEMP/runtime.zip" \
+            'https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-macos-arm64-metal.zip'
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --max-time 360 --output "$RUNNER_TEMP/model.gguf" \
+            'https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/resolve/a72e6c6575d67652488cdffc1c863215a9899978/Qwen3-TTS-12Hz-1.7B-CustomVoice-Q4_K.gguf'
+      - name: Test the real model, Qt project and exports on Apple silicon
+        run: |
+          python scripts/ci.py expressive --runtime-zip "$RUNNER_TEMP/runtime.zip" \
+            --model "$RUNNER_TEMP/model.gguf" --report expressive-macos.xml
+      - name: Save the native test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: expressive-macos-tests
+          path: expressive-macos.xml
+          retention-days: 1
+          if-no-files-found: ignore

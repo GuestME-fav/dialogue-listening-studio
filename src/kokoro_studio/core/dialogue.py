@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 LINE = re.compile(r'^\s*(?:\*\*([^:\n]{1,50}):\*\*|([^:\n]{1,50}):)\s*(.*)$')
+PAUSE_CUE = re.compile(r'\[(?:pause(?:=([^\]\r\n]*))?|ngừng nhẹ)\]', re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -55,3 +56,28 @@ def has_speaker_label(source: str, speaker: str) -> bool:
         if match and (match.group(1) or match.group(2)).strip() == speaker:
             return True
     return False
+
+
+def split_inline_pauses(text: str) -> list[str | float]:
+    """Return spoken fragments and durations for explicit inline pauses."""
+    parts: list[str | float] = []
+    cursor = 0
+    for match in PAUSE_CUE.finditer(text):
+        spoken = text[cursor : match.start()].strip()
+        if spoken:
+            parts.append(spoken)
+        try:
+            duration = 0.25 if match[1] is None else float(match[1])
+        except ValueError:
+            duration = -1.0
+        if not 0 <= duration <= 3:
+            raise ValueError('An inline pause must be between 0 and 3 seconds.')
+        parts.append(duration)
+        cursor = match.end()
+    if not parts:
+        return [text]
+    if spoken := text[cursor:].strip():
+        parts.append(spoken)
+    if not any(isinstance(part, str) for part in parts):
+        raise ValueError('Add spoken text to each line that uses a pause cue.')
+    return parts

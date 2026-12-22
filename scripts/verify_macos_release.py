@@ -1,14 +1,18 @@
-"""Verify that a macOS preview ZIP matches its arm64 runner evidence."""
+"""Verify the macOS preview ZIP, disk image and optional Finder copy."""
 
 import argparse
 import json
+import os
+import platform
 import plistlib
 import re
 import struct
+import subprocess
+import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from inventory_macos import digest, inventory
+from inventory_macos import check_app_copy, digest, inventory
 
 APP_NAME = 'Dialogue Listening Studio'
 EXECUTABLE = 'KokoroListeningStudio'
@@ -71,6 +75,64 @@ def verify_acceptance(evidence: dict, checksum: str) -> None:
             raise ValueError(f'Missing or invalid {name}.')
 
 
+def verify_disk_image(
+    image: Path, checksum: str, build_report: dict, app: dict, version: str
+) -> str:
+    """Bind the disk image to the accepted ZIP and the runner's copy check."""
+    actual = digest(image)
+    if actual != checksum.lower() or actual != build_report.get('image_sha256'):
+        raise ValueError('The disk image differs from its expected SHA-256.')
+    count = build_report.get('verified_app_files')
+    if (
+        build_report.get('version') != version
+        or build_report.get('source_zip_sha256') != app['archive_sha256']
+        or type(count) is not int
+        or count != len(app['files'])
+    ):
+        raise ValueError('The disk image report identifies a different app ZIP.')
+    if (
+        build_report.get('applications_shortcut') != '/Applications'
+        or build_report.get('copied_app_signature_verified') is not True
+    ):
+        raise ValueError('The disk image is missing the native copy checks.')
+    return actual
+
+
+def is_quarantined(path: Path) -> bool:
+    attributes = subprocess.check_output(
+        ['/usr/bin/xattr', path], text=True, timeout=30
+    )
+    return 'com.apple.quarantine' in attributes.splitlines()
+
+
+def verify_finder_copy(
+    image: Path, app: Path, files: list[dict], observation: str | None
+) -> dict:
+    """Verify an existing copy without launching it or changing its attributes."""
+    if sys.platform != 'darwin' or platform.machine() != 'arm64':
+        raise ValueError('Verify the Finder copy on an Apple silicon Mac.')
+    if app.name != f'{APP_NAME}.app' or app.is_symlink():
+        raise ValueError('Select the app copied from the verified disk image.')
+    app = app.resolve(strict=True)
+    check_app_copy(app, files)
+    if not os.access(app / 'Contents/MacOS' / EXECUTABLE, os.X_OK):
+        raise ValueError('The copied app executable has lost execute access.')
+    subprocess.run(
+        ['/usr/bin/codesign', '--verify', '--deep', '--strict', app],
+        check=True,
+        timeout=60,
+    )
+    return {
+        'architecture': 'arm64',
+        'macos_version': platform.mac_ver()[0],
+        'copied_files_verified': len(files),
+        'copied_signature_verified': True,
+        'disk_image_has_quarantine': is_quarantined(image.resolve(strict=True)),
+        'copied_app_has_quarantine': is_quarantined(app),
+        'operator_reported_first_open': observation,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path)
@@ -78,7 +140,24 @@ def main() -> None:
     parser.add_argument('runner_inventory', type=Path)
     parser.add_argument('runner_acceptance', type=Path)
     parser.add_argument('--version', required=True)
+    parser.add_argument('--dmg', type=Path)
+    parser.add_argument('--dmg-sha256')
+    parser.add_argument('--dmg-build-report', type=Path)
+    parser.add_argument('--copied-app', type=Path, help='App already copied in Finder.')
+    parser.add_argument(
+        '--finder-result',
+        choices=('opened', 'blocked'),
+        help='Observed first attempt in Finder, supplied by the tester.',
+    )
+    parser.add_argument('--report', type=Path, help='New JSON evidence file.')
     args = parser.parse_args()
+    image_args = (args.dmg, args.dmg_sha256, args.dmg_build_report)
+    if any(image_args) and not all(image_args):
+        parser.error('Supply --dmg, --dmg-sha256 and --dmg-build-report together.')
+    if args.copied_app and (not args.dmg or not args.report):
+        parser.error('Provide the disk image and report when verifying a Finder copy.')
+    if args.finder_result and not args.copied_app:
+        parser.error('Provide the copied app when recording a Finder result.')
 
     try:
         checksum = digest(args.archive)
@@ -92,6 +171,26 @@ def main() -> None:
         if not isinstance(evidence, dict):
             raise ValueError('Native acceptance evidence must be a JSON object.')
         verify_acceptance(evidence, checksum)
+        report = {
+            'version': args.version,
+            'app_zip_sha256': checksum,
+            'verified_app_files': len(actual['files']),
+        }
+        if args.dmg:
+            disk_report = json.loads(args.dmg_build_report.read_text(encoding='utf-8'))
+            if not isinstance(disk_report, dict):
+                raise ValueError('The disk image build report must be a JSON object.')
+            report['dmg_sha256'] = verify_disk_image(
+                args.dmg, args.dmg_sha256, disk_report, actual, args.version
+            )
+        if args.copied_app:
+            report['finder_copy'] = verify_finder_copy(
+                args.dmg, args.copied_app, actual['files'], args.finder_result
+            )
+        if args.report:
+            with args.report.open('x', encoding='utf-8', newline='\n') as stream:
+                json.dump(report, stream, indent=2)
+                stream.write('\n')
     except (
         OSError,
         KeyError,
@@ -99,10 +198,18 @@ def main() -> None:
         BadZipFile,
         struct.error,
         plistlib.InvalidFileException,
+        subprocess.SubprocessError,
     ) as error:
         parser.exit(1, f'{error}\n')
-    print(f'Verified {len(actual["files"])} macOS arm64 files and native acceptance.')
+    print(
+        f'Verified {len(actual["files"])} app files and Apple silicon runner acceptance.'
+    )
     print(f'SHA-256 {checksum}')
+    if args.dmg:
+        print(f'DMG SHA-256 {report["dmg_sha256"]}')
+    if args.copied_app:
+        observation = args.finder_result or 'pending'
+        print(f'Verified the copied app. Tester-reported first open: {observation}.')
 
 
 if __name__ == '__main__':

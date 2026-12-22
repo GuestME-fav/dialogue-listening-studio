@@ -4,7 +4,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from kokoro_studio.core.cancellation import GenerationCancelled, GenerationControl
+from kokoro_studio.core.direction import Direction
 from kokoro_studio.core.generation import generate_audio
+from kokoro_studio.core.voices import VOICES
 
 
 def test_four_speakers(tmp_path):
@@ -38,6 +41,38 @@ def test_four_speakers(tmp_path):
     assert len(data) == 7600 and sr == 24000
     assert result.duration == len(data) / sr
     assert result.turn_count == result.speaker_count == 4
+
+
+def test_cancelling_later_turn_cleans_the_partial_wav(tmp_path):
+    control = GenerationControl()
+    earlier = tmp_path / 'earlier.wav'
+    earlier.write_bytes(b'previous result')
+    calls = []
+
+    def engine(text, *_):
+        calls.append(text)
+        if len(calls) == 2:
+            assert control.stop()
+        return np.ones(100, dtype=np.float32)
+
+    with pytest.raises(GenerationCancelled):
+        generate_audio(
+            'A: First.\nA: Second.\nA: Third.',
+            [('A', 'US female · Heart')],
+            1,
+            0,
+            tmp_path,
+            engine=engine,
+            control=control,
+        )
+    assert calls == ['First.', 'Second.']
+    assert list(tmp_path.iterdir()) == [earlier]
+    assert earlier.read_bytes() == b'previous result'
+    with pytest.raises(GenerationCancelled):
+        control.begin_save()
+    new_control = GenerationControl()
+    new_control.begin_save()
+    assert not new_control.stop()
 
 
 def test_pitch_follows_speaker_when_using_the_same_voice(tmp_path):
@@ -89,6 +124,67 @@ def test_single(tmp_path):
         engine=lambda *_: np.ones(20),
     )
     assert Path(result.wav_path).exists()
+
+
+def test_inline_pauses_are_silent_and_keep_turn_order(tmp_path):
+    spoken = []
+
+    def engine(text, voice, _speed):
+        spoken.append((text, voice))
+        return np.full(24, 0.25, np.float32)
+
+    result = generate_audio(
+        'A: Hello. [pause] Stay. [ngừng nhẹ]\nB: Please wait. [pause=0.5] Thanks.',
+        [('A', 'US female · Heart'), ('B', 'UK male · George')],
+        1,
+        0.1,
+        tmp_path,
+        engine=engine,
+    )
+    samples, sample_rate = sf.read(result.wav_path)
+    assert spoken == [
+        ('Hello.', 'af_heart'),
+        ('Stay.', 'af_heart'),
+        ('Please wait.', 'bm_george'),
+        ('Thanks.', 'bm_george'),
+    ]
+    assert result.turn_count == result.speaker_count == 2
+    assert len(samples) == 96 + int(1.1 * sample_rate)
+    assert not np.any(samples[24 : 24 + sample_rate // 4])
+    assert np.count_nonzero(samples) == 96
+
+
+@pytest.mark.parametrize(
+    'text', ['Hello. [pause=3.1]', 'Hello. [pause=nan]', '[pause]']
+)
+def test_invalid_pause_cue_fails_before_synthesis(tmp_path, text):
+    with pytest.raises(ValueError, match='pause'):
+        generate_audio(
+            text,
+            [('A', 'US female · Heart')],
+            1,
+            0,
+            tmp_path,
+            engine=lambda *_: pytest.fail('Invalid cue reached the engine'),
+        )
+    assert not list(tmp_path.iterdir())
+
+
+def test_balance_applies_one_gain_per_speaker_with_peak_headroom(tmp_path):
+    levels = {'Hello.': 0.08, 'Hello again.': 0.24, 'Quietly.': 0.04, 'Loudly.': 0.9}
+    result = generate_audio(
+        'A: Hello.\nB: Hello again.\nA: Quietly.\nA: Loudly.',
+        [('A', 'US female · Heart'), ('B', 'UK male · George')],
+        1,
+        0,
+        tmp_path,
+        engine=lambda text, *_: np.full(24, levels[text], np.float32),
+        balance_speakers=True,
+    )
+    samples, _ = sf.read(result.wav_path)
+    assert samples.reshape(4, 24).mean(axis=1) == pytest.approx(
+        [0.12, 0.12, 0.06, 0.89], abs=1 / 32768
+    )
 
 
 def test_invalid(tmp_path):
@@ -156,3 +252,54 @@ def test_failed_later_turn_removes_partial_wav_and_keeps_previous_result(tmp_pat
 
     assert list(tmp_path.iterdir()) == [previous]
     assert previous.read_bytes() == saved_audio
+
+
+def test_inline_directions_keep_character_identity_and_reset_each_turn(tmp_path):
+    calls = []
+
+    def directed(text, direction):
+        calls.append((text, direction))
+        return np.full(48, 0.1, dtype=np.float32)
+
+    alex = Direction('aiden', 'Warm', 'calm', 'Subtle')
+    morgan = Direction('ryan', 'Measured')
+    voice = next(iter(VOICES))
+    result = generate_audio(
+        'Alex: Hello. [angry=strong][pause=0.25]Wait. [neutral] All right.\n'
+        'Morgan: [sob] It is fine.\nAlex: We can go.',
+        [('Alex', voice), ('Morgan', voice)],
+        1,
+        0,
+        tmp_path,
+        engine=lambda *_: pytest.fail('unexpected Kokoro call'),
+        directions={'Alex': alex, 'Morgan': morgan},
+        directed_engine=directed,
+    )
+    assert calls == [
+        ('Hello.', alex),
+        ('Wait.', Direction('aiden', 'Warm', 'angry', 'Strong')),
+        ('All right.', Direction('aiden', 'Warm', 'neutral', 'Subtle')),
+        ('It is fine.', Direction('ryan', 'Measured', 'sob')),
+        ('We can go.', alex),
+    ]
+    audio, rate = sf.read(result.wav_path)
+    assert rate == 24000
+    assert len(audio) == 48 * 5 + 6000
+    assert not audio[48:6048].any()
+
+
+def test_invalid_direction_on_later_turn_prevents_synthesis(tmp_path):
+    speaker = 'Alex'
+    for line in ('Hello [angry=maximum] there.', 'Hello [laugh]'):
+        with pytest.raises(ValueError):
+            generate_audio(
+                f'Alex: Ready.\nAlex: {line}',
+                [(speaker, next(iter(VOICES)))],
+                1,
+                0,
+                tmp_path,
+                engine=lambda *_: pytest.fail('unexpected Kokoro call'),
+                directed_engine=lambda *_: pytest.fail('unexpected expressive call'),
+                directions={speaker: Direction()},
+            )
+    assert not list(tmp_path.iterdir())

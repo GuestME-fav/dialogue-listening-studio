@@ -27,6 +27,18 @@ PIXELS = {
         '          ',
         '          ',
     ),
+    'Voices': (
+        '          ',
+        '    x     ',
+        '  xxx  x  ',
+        'xxxxx   x ',
+        'xxxxx x x ',
+        'xxxxx x x ',
+        'xxxxx   x ',
+        '  xxx  x  ',
+        '    x     ',
+        '          ',
+    ),
     'New project': (
         '          ',
         '    xx    ',
@@ -79,6 +91,8 @@ QFrame#sidebar {
   background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #d9ebff,stop:1 #bbd1f1);
   border: 1px solid #8da9d5; border-radius: 5px;
 }
+QFrame#characters { background: #f0f5fc; border: 1px solid #8da9d5; border-radius: 5px; }
+QFrame#preview { background: #f7f5e9; border: 1px solid #b8b2a0; border-radius: 5px; }
 QLabel[heading="1"] { font-size: 18px; color: #123f7f; font-weight: 700; }
 QLabel#status { background: #f7f5e9; border: 1px solid #b8b2a0; padding: 4px 8px; }
 QPushButton {
@@ -88,7 +102,8 @@ QPushButton {
 }
 QPushButton:hover { border-color: #417dcb; background: #f7fbff; }
 QPushButton:pressed, QPushButton:checked { background: #c4dbfb; border-color: #5a85c0; }
-QPushButton:focus, QLineEdit:focus, QPlainTextEdit:focus { border: 2px solid #3477c8; }
+QPushButton:focus, QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus,
+QCheckBox::indicator:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3477c8; }
 QPushButton:disabled { color: #777e88; background: #e7e6dc; border-color: #b7b9bb; }
 QPushButton#generate { font-weight: 700; color: #174623; border-color: #57905d; background: #dff0d7; }
 QPushButton#generate:disabled { color: #777e88; background: #e7e6dc; border-color: #b7b9bb; }

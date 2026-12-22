@@ -13,7 +13,7 @@ The handoff at `release/handoff-0.1.5/KokoroListeningStudio-0.1.5-Windows-x64.zi
 
 ## Open-source publication on GitHub
 
-The application is named Dialogue Listening Studio. The public repository is `GuestME-fav/kokoro-listening-studio`. The README credits Kokoro-82M as the model. [Windows portable preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview)
+The application is named Dialogue Listening Studio. The public repository is `GuestME-fav/kokoro-listening-studio`. The README credits Kokoro-82M as the model. [Windows preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview)
 
 - The project code uses the [MIT License](../LICENSE). Publish the [privacy policy](PRIVACY.md), [dependency references](PUBLIC_DEPENDENCIES.md), and [signing policy](SIGNING_WINDOWS.md) alongside the user guide.
 - Run `python scripts/ci.py source-release --release-root release/source` to build a source ZIP from the explicit allowlist. Verify the accompanying SHA-256 and the internal `SOURCE-MANIFEST.sha256`. Keep `.tools`, `release`, caches, QA artifacts, and user files outside the public repository.
@@ -22,6 +22,7 @@ The application is named Dialogue Listening Studio. The public repository is `Gu
 - Use the directory containing `pyproject.toml` as the repository root. Check the file list and sizes before importing source or attaching an installer.
 - Check the portable inventory and version report for local filesystem URLs. PyInstaller excludes local `direct_url.json` entries. The version report lists package versions. Keep the pinned wheel hashes and source provenance separately.
 - Document how to report issues, run tests, and identify a supported configuration. Local CI is the main build path. The `Windows portable QA` workflow produces test artifacts.
+- Keep optional expressive-model downloads and listening samples outside both distribution packages and the source ZIP. Record native acceptance for each platform before advertising it for expressive speech. [Optional model and runtime sources](PUBLIC_DEPENDENCIES.md#optional-expressive-preview)
 
 ### Repository and release file sizes
 
@@ -32,8 +33,24 @@ The application is named Dialogue Listening Studio. The public repository is `Gu
 
 Synthesis runs on the local CPU. The Kokoro model and voices are public downloads and require no account, token, or paid inference service. Run builds and tests locally with `scripts/ci.py`. [Kokoro-82M model](https://huggingface.co/hexgrad/Kokoro-82M)
 
-PyInstaller builds the default Windows portable package, which is the target for [free open-source signing](SIGNING_WINDOWS.md). Inno Setup is optional for installer testing. Check the applicable compiler version's commercial terms before using it for distribution. macOS QA builds use ad hoc signing. Apple handles Developer ID signing and notarization through its distribution program. [Inno Setup terms](https://jrsoftware.org/inno-setup/order) · [Apple Developer Program](https://developer.apple.com/programs/)
+PyInstaller builds the default Windows portable package, which is the target for [free open-source signing](SIGNING_WINDOWS.md). Use the verified [NSIS recipe](../BUILD_DESKTOP.md#build-the-per-user-windows-setup) to prepare the Windows Setup. macOS QA builds use ad hoc signing. Apple handles Developer ID signing and notarization through its distribution program. [Apple Developer Program](https://developer.apple.com/programs/)
+
+### 0.2.4 package identities
+
+| Package | Recorded acceptance and release status |
+| --- | --- |
+| Windows 0.2.4 original local Setup | Unsigned NSIS build with its own verified portable payload. Its Setup SHA-256 starts with `ab975e10`. Install, offline use, uninstall and reinstall passed. [Setup acceptance](WINDOWS_ACCEPTANCE.md#024-windows-x64-setup-payload-verification) |
+| Windows 0.2.4 historical signing input | The hosted ZIP with SHA-256 starting `28285316` reproduced the intermittent project-list freeze. Use the accepted source to build a fresh hosted input when the owner resumes signing. Verify the signed result and test a Setup built with that signed app. [Signing input and verification](SIGNING_WINDOWS.md#build-the-unsigned-signing-input) · [Project-list QA](WINDOWS_ACCEPTANCE.md#024-project-list-accessibility-qa) |
+| Windows 0.2.4 project-list QA | The portable ZIP starts with SHA-256 `766ff150` and the unsigned Setup starts with `26d4a1a3`. These local artifacts record the project-list fix and its native verification. [Project-list QA](WINDOWS_ACCEPTANCE.md#024-project-list-accessibility-qa) |
+| Windows 0.2.4 character panel candidate | The portable ZIP starts with SHA-256 `63b89bbd` and the unsigned Setup starts with `de9a216e`. These local artifacts contain the right-side character controls and matching Windows inventory. [Character panel acceptance](WINDOWS_ACCEPTANCE.md#024-character-panel-candidate) |
+| macOS 0.2.4 public preview | The DMG wraps the accepted arm64 ZIP. The Apple silicon runner verified the copied app and matching inventory. First open from Finder on a user's Mac is pending. [Public package and reports](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview) |
+
+The Windows download on the published README points to the 0.2.0 preview. Use the full SHA-256 from each handoff when identifying packages for a future publication.
 
 ## macOS arm64
 
 Build an arm64 candidate on Apple silicon or a macOS runner using the [macOS build instructions](../BUILD_MACOS.md). Verify CPU inference first. Before promoting the ZIP to a release, confirm the platform's native dependency sources and notices, test playback and export with the packaged app, and establish the minimum macOS version and signature status. [macOS binary release review](../BUILD_MACOS.md#binary-release-review)
+
+For the Apple silicon preview, tie the release tag and source archive to the commit that produced the ZIP. Run the [preview verifier](../BUILD_MACOS.md#use-a-macos-runner-from-windows) against the completed job's SHA-256, inventory, and acceptance report. Upload the exact app ZIP, matching source, checksum manifest, Qt notices, and results to a prerelease. Keep the verified ZIP when adding a DMG and validate the published downloads against the runner's native copy report. Record the first Finder attempt, the macOS version and the preview's signature status. [DMG and installed copy verification](../BUILD_MACOS.md#verify-the-dmg-and-a-finder-copy) · [Finder checklist](MACOS_FINDER_QA.md) · [Published macOS preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview)
+
+For a fresh runner build, keep `macos-build-source.txt` and `SHA256SUMS-HANDOFF.txt` with the downloaded artifact. Confirm the commit and run attempt on GitHub and check all of the handoff hashes before attaching the binaries. The job builds the app from the same extracted source ZIP that it uploads.

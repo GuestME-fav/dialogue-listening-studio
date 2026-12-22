@@ -10,24 +10,35 @@
   <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.0-preview/DialogueListeningStudio-Windows-x64-Setup.exe">
     <img src="https://img.shields.io/badge/Windows_x64-Download_Setup_.exe-215db0?style=for-the-badge" alt="Download Windows x64 Setup EXE">
   </a>
+  <a href="https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.4-macos-preview/DialogueListeningStudio-0.2.4-macos-arm64.dmg">
+    <img src="https://img.shields.io/badge/macOS_Apple_silicon-Download_Preview_.dmg-454b58?style=for-the-badge" alt="Download macOS Apple silicon preview DMG">
+  </a>
 </p>
 
-[Release notes and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
+[Windows release notes and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) · [macOS preview notes and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
 
 ## Features
 
 - Turn English prose or a dialogue with up to four speakers into audio. Choose US and UK voices and adjust pitch, speed, and pauses.
 - Preview audio and export WAV or MP3. Save, reopen, and delete local projects from the Projects page.
 - Switch between English and Vietnamese in the desktop settings. Use the Help page to view the guide, license, and privacy policy.
-- Generate and store audio locally. The app downloads the Kokoro model and selected voices on first use. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
+- Generate and store audio locally. When you generate audio, DLS downloads the shared Kokoro model and any voice files the script needs that are missing. It reuses downloaded assets offline. [Model source](https://huggingface.co/hexgrad/Kokoro-82M)
 
-Windows x64 is the primary tested platform. The same source includes an Apple silicon build recipe. [macOS build guide](BUILD_MACOS.md)
+Windows x64 and the macOS 15 preview for Apple silicon are tested. [macOS build guide](BUILD_MACOS.md)
 
 ## Install on Windows
 
 Download and run the setup EXE, then open **Dialogue Listening Studio 0.2.0** from Start. This unsigned preview uses the installed Microsoft Visual C++ v14 Redistributable x64. MP3 export uses local FFmpeg with `libmp3lame` on PATH. First generation downloads the Kokoro model and selected voices. [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine) · [Code signing policy](docs/SIGNING_WINDOWS.md)
 
 The release also provides a portable ZIP. Verify its SHA-256 against `SHA256SUMS.txt`, extract it, and open `KokoroListeningStudio.exe`. Use Windows Settings to uninstall the setup version, or close the portable app and delete its extracted folder. Projects, exported audio, and model caches are stored separately. [Portable ZIP and checksums](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.0-preview) · [Storage and network activity](docs/PRIVACY.md)
+
+## Try the macOS preview
+
+1. On an Apple silicon Mac running macOS 15, use the macOS download button and double-click the `.dmg` in **Downloads**.
+2. In the disk image window, drag **Dialogue Listening Studio.app** onto the **Applications** shortcut. Open the copied app from **Applications** in Finder. The preview uses an ad hoc signature. If macOS prompts you, follow [Apple's instructions for reviewing the Gatekeeper alert](https://support.apple.com/en-us/102445).
+3. Connect to the internet for the first generation so the app can download the selected Kokoro assets. Later runs can use the downloaded voices offline. WAV export is built in. For MP3 export, make [FFmpeg with `libmp3lame`](https://ffmpeg.org/download.html) available on PATH or at `/opt/homebrew/bin/ffmpeg`.
+
+The preview release also includes the ZIP and SHA-256 checksums for both downloads. [macOS preview assets](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview) · [Finder preview testing](docs/MACOS_FINDER_QA.md)
 
 ## Run the desktop app from source on Windows
 

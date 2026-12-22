@@ -31,3 +31,11 @@ def desktop_log_dir() -> Path:
         return Path.home() / 'Library' / 'Logs' / _APP_DIR
     base = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local' / 'state')
     return base / _APP_DIR / 'logs'
+
+
+def voice_cache_path() -> Path:
+    if override := os.environ.get('KOKORO_VOICE_CACHE_PATH'):
+        return Path(override).expanduser()
+    if sys.platform == 'win32':
+        return desktop_log_dir().parent / 'kokoro-voices.sqlite3'
+    return next(espeak_cache_candidates()) / 'kokoro-voices.sqlite3'

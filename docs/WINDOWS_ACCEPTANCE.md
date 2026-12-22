@@ -1,5 +1,15 @@
 # Windows x64 acceptance testing
 
+## 0.2.4 character panel candidate
+
+The right-side Characters panel moves with the workspace layout. It groups voice, pitch, and expressive direction for the selected character. The script keeps its full width when the panel is closed. Native Windows tests exercised keyboard opening and closing, intermediate animation frames, rapid reversal, resizing with the panel in motion, page changes, and preservation of the edited draft in English and Vietnamese. Screenshots and interface test reports are under `.build/local-ci/`.
+
+The unsigned Setup has SHA-256 `de9a216e5da3a994ed9a1deabdfb36ee6113383de47c817cd9d7c3495ea1bc5f`. The corresponding portable ZIP has SHA-256 `63b89bbd27615de724b14133ef3bf8363a27b74e6096d845fa917c257ef5f3b1`. Its 155 third-party native files match the reviewed hosted 0.2.4 input. The portable inventory also verifies the project license, the matching eSpeak build record, and 101 notice files. The archive excludes model weights, audio samples, SQLite projects, the FFmpeg executable, and local package-installation URLs.
+
+Local CI validated six workflows and passed 53 offline tests and 14 interface tests. Ten Qt tests also ran with the Windows platform backend at high display scaling. Two integration tests used the approved local expressive model to compare delivery and generate, reopen, play, and export a four-character project.
+
+The Windows user's installed copy matched all 4,094 portable files. The owner's three existing projects remained identical after the old Setup was removed and the new one installed. Windows UI Automation verified the four-character demo opened, the script stayed clear of the panel, and its width returned when the panel closed.
+
 ## 0.2.4 Windows x64 Setup payload verification
 
 - Local CI built the per-user NSIS 3.13 Setup using the reviewed 0.2.4 portable bundle. The Setup SHA-256 is `ab975e1016545bf023378788756d1bdd31ea049902fcc8ac5c9d41063d602723`. Windows reports Dialogue Listening Studio 0.2.4 and Authenticode `NotSigned` for the Setup.
@@ -8,6 +18,7 @@
 - A standard account in the disconnected Windows 11 guest installed the exact Setup, verified all 4,086 installed app files, and checked the versioned Start menu shortcut and uninstall registration. The installed app passed offline playback and WAV/MP3 export. Setup refused a duplicate installation. The accessibility check reopened and regenerated a project, queried the project list during deletion, and observed the database shrink from 253,952 to 16,384 bytes. The earlier freeze did not recur in this run.
 - Uninstall removed the app folder, shortcut and registration. Reinstall restored them, and the final uninstall removed them again. The saved fixture database and both exported files retained their hashes after each operation. The local handoff and guest reports are in `release/windows-x64-0.2.4-setup-qa/`.
 - A separate first-run test installed the same Setup with an empty cache. The application log recorded unauthenticated download requests for the pinned ONNX model, configuration, Heart and Bella voices. The probe verified all four file hashes. After disconnecting the guest network, restarting and regenerating produced the same WAV SHA-256 with no additional logged requests. An independent decoder accepted four exports, and uninstall preserved the fixture data. The handoff includes `vm-acceptance/setup-cold-first-use.json`. The VM shut down after the tests when free space on its host drive fell to about 121 MiB.
+- The exact Setup installed 0.2.4 alongside earlier versions on the local Windows host. The Start Menu shortcut, per-user uninstall entry and installed app passed verification. The packaged probe used the cached model and an isolated project database. It generated and reopened audio, played and sought to 3.4 seconds, exported WAV and MP3, and deleted the test project while preserving the exports. The handoff includes `local-installation-acceptance.json`.
 
 ## 0.2.4 Windows x64 local bundle verification
 
@@ -21,6 +32,16 @@
 - The unsigned hosted ZIP has SHA-256 `28285316cb3ade132a4fbcaeff59653a18235ef196786eb46300d0b14913a149`. A standard Windows 11 guest verified all 4,086 extracted files. All 155 third-party native files matched the reviewed 0.2.2 candidate. [Hosted Windows run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50819461127) · [Component provenance](WINDOWS_NOTICES.md#024-hosted-signing-input-provenance)
 - From an empty cache, first use fetched the four pinned model and voice files. The guest played the WAV, reopened the project, and generated the same dialogue after disconnecting its network adapter. Independent FFmpeg decoded the MP3 and all three WAV exports. The first generated, reopened, and regenerated WAVs shared SHA-256 `82e641d4225954ddb815a595a644591cd364ac158fe317a4efbb1fa7e8c27117`.
 - During the first deletion, SQLite reclaimed the space and the application window stopped responding while the automation queried the project list. An isolated offline retry waited for the database update before querying the list. The database shrank from 389,120 to 16,384 bytes, the list refreshed, and the application closed normally. Further investigation is required before closing the intermittent Windows UI issue. The original run and follow-up records are in `release/windows-x64-0.2.4-signing-qa/`.
+
+## 0.2.4 project-list accessibility QA
+
+A clean linked Windows 11 x64 guest on build 26300 used Visual C++ Runtime 14.52.37025.0 and had no network adapter. The probe verified the portable ZIP SHA-256 and every file against its inventory. It opened and played a stored WAV, alternated active and paused playback during deletion, and queried the project row through Windows UI Automation while the app updated. Synthetic project data, settings paths and exports were isolated from the installed app.
+
+- The historical hosted ZIP `28285316cb3ade132a4fbcaeff59653a18235ef196786eb46300d0b14913a149` reproduced the freeze in round eight. After confirmation through UI Automation, the database shrank from 7,077,888 to 2,367,488 bytes. A separate SQLite read verified that eight deletes had committed and four projects remained. The window stopped responding before it displayed the completion status.
+- The Desktop update keeps existing project rows available to accessibility clients. The project list removes only deleted items, updates changed rows in place, and moves an existing row when its sort position changes. Local tests cover row identity and selection across navigation, updates and deletion.
+- The rebuilt portable ZIP `766ff150a677a238a062ae14b2d582329be443ce58b1842a56f17fedbb400079` passed 36 delete rounds across three clean app sessions and 215 external accessibility queries. One session synthesized its first project with the pinned Kokoro cache before playback and deletion. Every session closed normally with zero projects left in its test database. The preserved WAV retained its hash.
+- The portable EXE passed offline WAV and MP3 export, independent decoding, and the bundled Help check. All 155 third-party native file hashes matched the reviewed Windows 0.2.4 package. The new NSIS Setup payload matched all 4,094 portable files and three reviewed NSIS resources.
+- The unsigned Setup SHA-256 is `26d4a1a3e9d2dcae5edee60ff7ea33722af8f85deb2d67be0757c4b21cf81d46`. An unelevated install verified all 4,094 files, the Start Menu shortcut, and the uninstall entry. The installed EXE opened all five Help documents and passed cached Kokoro synthesis, playback, project reopening and deletion, and decodable WAV and MP3 export. Uninstall preserved the fixture project database and separate export. Local reports are in `release/windows-x64-0.2.4-project-list-qa/evidence/`.
 
 ## 0.2.2 Windows x64 release candidate
 

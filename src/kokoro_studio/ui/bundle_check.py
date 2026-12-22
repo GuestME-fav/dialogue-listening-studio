@@ -14,6 +14,7 @@ from kokoro_studio.runtime.projects import ProjectStore
 from kokoro_studio.runtime.session import AudioSession
 
 from .desktop import Window
+from .desktop_text import DOCUMENTS
 
 
 class VerificationWindow(Window):
@@ -24,7 +25,7 @@ class VerificationWindow(Window):
         self.task_error = message
 
     def confirm(self, title: str, message: str) -> bool:
-        if title == self.tr_text('Delete project'):
+        if title in (self.tr_text('Delete project'), self.tr_text('Remove download')):
             return True
         raise RuntimeError(f'Unexpected verification prompt: {title}')
 
@@ -33,6 +34,7 @@ def verify_bundle(output: Path) -> None:
     """Run against a fresh evidence directory prepared by the launcher."""
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['KOKORO_ESPEAK_DATA_DIR'] = str(output / 'espeak')
+    os.environ['KOKORO_VOICE_CACHE_PATH'] = str(output / 'kokoro-voices.sqlite3')
 
     app = QApplication([])
     session = AudioSession(output / 'sessions')
@@ -56,6 +58,16 @@ def verify_bundle(output: Path) -> None:
         raise TimeoutError(f'{description}: {window.status.text()}')
 
     try:
+        missing = window.tr_text(
+            'This help document is missing from this installation.'
+        )
+        for _, document in DOCUMENTS:
+            window.show_document(document)
+            if window.help_text.toPlainText().strip() in ('', missing):
+                raise ValueError(
+                    f'The bundle could not open the help document {document}.'
+                )
+
         window.project_name.setText('Packaged audio check')
         speakers = (
             ('Rosy', 'US female · Heart', -2, 'We are ready to read the story.'),
@@ -120,6 +132,31 @@ def verify_bundle(output: Path) -> None:
         if not window.wav or Path(window.wav).read_bytes() != wav.read_bytes():
             raise ValueError('The reopened WAV differs from the export.')
 
+        project_before_stop = store.list()
+        preview_before_stop = window.wav
+        window.generate.click()
+        window.stop_generation_button.click()
+        wait_for(lambda: window.thread is None, 'Stop generation')
+        if (
+            store.list() != project_before_stop
+            or window.wav != preview_before_stop
+            or window.status.text() != window.tr_text('Audio generation stopped.')
+            or not window.generate.isEnabled()
+        ):
+            raise ValueError('Stopping generation changed the previous result.')
+
+        window.show_page('Voices')
+        wait_for(lambda: window.thread is None, 'List downloaded voices')
+        if not {'af_heart', 'bm_george'} <= window.local_voices:
+            raise ValueError('The voices used to generate the dialogue are missing.')
+        window.voice_list.setCurrentItem(window.voice_rows['bm_george'])
+        window.remove_voice_button.click()
+        wait_for(lambda: window.thread is None, 'Remove downloaded voice')
+        if 'bm_george' in window.local_voices or 'af_heart' not in window.local_voices:
+            raise ValueError('Removing a voice did not update the local voice list.')
+        if window.draft() != draft or not window.wav or not Path(window.wav).is_file():
+            raise ValueError('Removing a voice changed the current project audio.')
+
         exported_hashes = {
             path: hashlib.sha256(path.read_bytes()).hexdigest() for path in (wav, mp3)
         }
@@ -148,6 +185,7 @@ def verify_bundle(output: Path) -> None:
 
         report = {
             'offline': True,
+            'help_documents_opened': len(DOCUMENTS),
             'generated_and_reopened': True,
             'speaker_pitches': speaker_pitches,
             'playback_advanced': True,
@@ -156,6 +194,8 @@ def verify_bundle(output: Path) -> None:
             'database_bytes_before_delete': bytes_before_delete,
             'database_bytes_after_delete': bytes_after_delete,
             'exports_preserved': True,
+            'generation_stopped_safely': True,
+            'voice_download_removed': True,
             'wav_sha256': exported_hashes[wav],
             'mp3_sha256': exported_hashes[mp3],
         }

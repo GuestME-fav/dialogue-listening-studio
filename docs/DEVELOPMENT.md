@@ -27,11 +27,53 @@ US and UK voices share one ONNX Runtime CPU session. Misaki and eSpeak convert t
 
 The display name comes from `src/kokoro_studio/branding.py`. Qt, Gradio, and packaged builds use the same DLS logo. Regenerate the PNG, ICO, and ICNS with `python scripts/generate_studio_icons.py` in an environment with Pillow.
 
+Desktop Help uses the same Markdown and license files in the checkout, Python wheel, and standalone app. Add each new Help document to `DOCUMENTS` in `ui/desktop_text.py` and the wheel data list in `pyproject.toml`. PyInstaller uses `DOCUMENTS` directly. The Qt tests cover local display and missing files. The packaged acceptance report records the number of Help documents opened.
+
+Projects keeps the existing Qt tree items across refreshes. Update the displayed metadata for a changed project and remove only the affected row after deletion. The Qt test also checks selection when a saved project moves to a new sort position. [Native Windows project-list QA](WINDOWS_ACCEPTANCE.md#024-project-list-accessibility-qa)
+
 For multi-turn scripts, the app writes each turn to a temporary WAV and publishes the file after the final turn. If a turn fails, the partially written file is cleaned up and the previous preview remains playable. When generation succeeds, Desktop replaces the preview and removes the previous temporary WAV and MP3. If Qt still holds a file open, the app tries again on exit. Gradio passes the PCM WAV directly to its local player as file data, bypassing codec probing. MP3 encoding runs on demand. Exports are written through a temporary file in the destination directory. Qt uses one background worker per task and updates widgets through signals.
 
 Desktop passes speaker pitch to the shared generation service by speaker name. Different speakers can use the same model voice at different pitches. Zero passes the clips through unchanged. For a nonzero semitone setting, the NumPy transform changes pitch while preserving the PCM sample count for each turn. The dialogue pause and duration accounting use the same frame counts as the unshifted generation. A 0.2.0 project inherits its original shared pitch in each saved speaker row when opened.
 
+Explicit inline pause cues insert silence after the voice and pitch transforms. The service validates cues before synthesis and retains the surrounding speaker and turn count. Optional speaker leveling calibrates one gain per speaker from that speaker's first audible turn. It limits gain and output peaks while preserving the difference between louder and quieter lines. Older projects open with speaker leveling disabled and keep their existing settings format when saved with leveling disabled.
+
 Desktop stores each project draft and latest WAV in the user data SQLite database. A successful generation commits the new draft and WAV together. A revision check prevents an older editor from overwriting or deleting a changed project. Opening a saved project streams its WAV into the current audio session for playback and export. Deleting a project reclaims database pages. External exports and the model cache have separate lifetimes. [Project workflow](USER_GUIDE.md#manage-projects-and-space)
+
+### Evaluate expressive speech
+
+Keep speaker identity, default delivery, and line-level cues as separate data. A character can retain the same voice across a scene while an inline cue changes the delivery of one line. Preserve Kokoro as the local baseline and represent added model support explicitly in the editor. Keep pauses deterministic in the shared audio service. [Speaker profiles and audio tags in Google AI Studio](https://deepmind.google/models/gemini-audio/speech-generation/)
+
+Evaluate audible events such as laughter separately from speaking styles such as anger. Chatterbox Nano and Turbo document vocal events, and their implementation ignores the exaggeration control in those models. Nano's published code also constrains NumPy below 2 on Python 3.11. Evaluate it in a separate environment before adding an option to the app. Qwen3-TTS 1.7B CustomVoice documents instruction-based style control and is a separate candidate for speaking style. [Chatterbox implementation](https://github.com/resemble-ai/chatterbox/blob/master/src/chatterbox/tts_turbo.py) · [Chatterbox dependency constraints](https://github.com/resemble-ai/chatterbox/blob/master/pyproject.toml) · [Qwen3-TTS model capabilities](https://github.com/QwenLM/Qwen3-TTS#overview)
+
+The experimental Qwen3-TTS path uses the Apache-2.0 CustomVoice Q4_K weights and an independent MIT-licensed `speech.cpp` executable. The 1.33 GB checkpoint stays outside the installer. The Windows CPU comparison used a local file path, fixed seed, and the same named voice and sentence for calm, mildly annoyed, angry, and tearful reads. Repeating the calm read produced the same WAV hash. A two-character prototype kept each speaker's voice ID and delivery notes across turns, mapped the anger and sadness cues to individual lines, and inserted a half-second pause. Its 12.68-second scene rendered in 43.62 seconds using four CPU threads, and both WAV and MP3 decoded. Listening evaluation and Apple silicon validation remain open. [Model revision and checksums](https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/tree/a72e6c6575d67652488cdffc1c863215a9899978) · [Local speech runtime](https://github.com/nyosegawa/speech.cpp)
+
+Use the same synthetic English script and supported voices when comparing models. Check whether listeners can distinguish the requested expression and still recognize the same character, whether the words remain clear, and whether a change introduces clipping or unexplained pauses. Record generation time, RAM or VRAM, required download size, and package licenses for Windows x64 and Apple silicon. Confirm that the selected model can run with local text and audio after its checked assets are available.
+
+Desktop stores an optional expressive mode and directions for the four speaker rows. Legacy projects inherit Kokoro settings. The shared generation service validates line cues before synthesis, resets the emotion at each turn, and handles pitch, pauses, leveling, and WAV writing for both engines. The Windows adapter verifies the downloaded archives at generation time, extracts the approved runtime into a temporary directory and sends spoken text through standard input. The interface suite substitutes a local engine to check the editor, persistence and generation wiring. A separate real-model smoke check uses all four voices and an independent MP3 decoder. [Set up the Windows preview](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+
+Run `python scripts/ci.py expressive --runtime-zip <local-zip> --model <local-gguf>` on a native supported host. The command compares two performances of the same sentence, voice and seed. It also opens the Qt editor, renders four characters, reopens the project, seeks in the preview and decodes both exports. Supply the approved assets separately. The real-model tests run in a dedicated manual workflow on Apple silicon. [Apple silicon native QA](../BUILD_MACOS.md#test-the-expressive-preview-on-apple-silicon)
+
+## Design for first-time users
+
+Start with what the person wants to accomplish. For Dialogue Listening Studio, a first session should lead from opening the app to hearing a sample and saving the result through the regular interface.
+
+### Frontend
+
+- Use familiar verbs and label buttons with their result, such as **Generate audio**, **Save WAV**, and **Open project**. Give related actions the same names in the interface, help, and tests. Translate instructions, progress, and recoverable errors together.
+- Give each screen one clear primary action and useful defaults. Present advanced controls where they apply and reveal them when the user chooses that feature. In Studio, the Characters panel leaves the script visible and groups the controls for the selected character. Choosing expressive speech reveals the local model's delivery controls.
+- Show when work is running, what completed, and what to do if an action fails. For a first download, identify what is being fetched and how to use the app offline later. Keep the previous preview playable after a failed generation.
+- Use keyboard navigation, visible focus, accessible control names, and readable status text. A confirmation should name the exact project and describe what the app removes. Prefer reversible actions for routine mistakes.
+
+### Backend
+
+- Validate input at the boundary and return an error the interface can translate into a next step. Keep diagnostic details in local logs. Keep script text, generated audio, and credentials out of routine diagnostics.
+- Use the existing local synthesis and project APIs for both interfaces. Keep model and codec work off the interface thread. Report progress at meaningful stages and make retries safe.
+- Preserve the last successful project and export on error. Use transactions or atomic writes for new results, check revisions when saving or deleting, and keep existing project formats readable.
+- Fetch approved model assets only when needed. Keep asset selection and local-only settings explicit. Keep text, audio, and project processing on the device.
+
+### Review the complete task
+
+Test first launch, sample generation, playback, saving, reopening, and offline use through the normal interface. Exercise a missing asset, a failed export and an action the user cancels. Verify recovery through the visible controls in English and Vietnamese, by mouse and keyboard. Use a copy or a synthetic project for destructive QA.
 
 ## Checks and tests
 

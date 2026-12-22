@@ -13,6 +13,11 @@ from kokoro_studio.runtime.kokoro import _ensure_espeak_data, synthesize
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture(autouse=True)
+def isolated_voice_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv('KOKORO_VOICE_CACHE_PATH', str(tmp_path / 'voices.sqlite3'))
+
+
 def test_real_espeak_phonemization_and_kokoro_wav(tmp_path):
     data_dir = _ensure_espeak_data()
     assert str(data_dir).isascii()
@@ -66,15 +71,77 @@ def test_cached_model_and_voice_do_not_call_hub(monkeypatch):
         pytest.fail(f'Kokoro attempted a Hub lookup for {kwargs["filename"]}')
 
     monkeypatch.setattr(huggingface_hub, 'hf_hub_download', unexpected_download)
-    cache_loaders = (runtime._get_model, runtime._get_voice, runtime._get_vocab)
+    cache_loaders = (runtime._get_model, runtime._get_vocab)
     for load in cache_loaders:
         load.cache_clear()
     try:
-        audio = synthesize('Hello from the cache.', 'af_heart', 1.0)
+        audio = synthesize('Hello from the cache.', 'af_heart', 1.0, cache_only=True)
         assert np.max(np.abs(audio)) > 1e-3
     finally:
         for load in cache_loaders:
             load.cache_clear()
+
+
+def test_voice_download_and_removal_keep_the_shared_cache(tmp_path, monkeypatch):
+    import huggingface_hub
+    from huggingface_hub import constants
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    heart = b'verified Heart bytes'
+    george = b'original shared George bytes'
+    shared = tmp_path / 'shared-george.bin'
+    shared.write_bytes(george)
+    for code, data in (('af_heart', heart), ('bm_george', george)):
+        monkeypatch.setitem(
+            runtime._ASSET_SHA256,
+            f'voices/{code}.bin',
+            hashlib.sha256(data).hexdigest(),
+        )
+    monkeypatch.setattr(constants, 'HF_HUB_OFFLINE', False)
+    monkeypatch.setattr(
+        huggingface_hub,
+        'try_to_load_from_cache',
+        lambda _repo, filename, **_: (
+            str(shared) if filename == 'voices/bm_george.bin' else None
+        ),
+    )
+    requests = []
+
+    def download(**options):
+        requests.append(options)
+        target = Path(options['cache_dir']) / 'test-voice.bin'
+        target.write_bytes(heart)
+        return str(target)
+
+    monkeypatch.setattr(huggingface_hub, 'hf_hub_download', download)
+    assert runtime.available_voices() == {'bm_george'}
+    assert not requests
+    runtime.remove_voice('bm_george')
+    assert runtime.available_voices() == set()
+    assert shared.read_bytes() == george
+    with pytest.raises(LocalEntryNotFoundError):
+        runtime._voice_content('bm_george', cache_only=True)
+    with pytest.raises(RuntimeError, match='download settings'):
+        runtime.download_voice('af_heart', cache_only=True)
+    assert not requests
+    events = []
+    assert (
+        runtime._voice_content(
+            'af_heart', cache_only=False, on_transfer=lambda *args: events.append(args)
+        )
+        == heart
+    )
+    assert events == [('US female · Heart', False), ('US female · Heart', True)]
+    assert len(requests) == 1
+    request = requests[0]
+    assert request['filename'] == 'voices/af_heart.bin'
+    assert request['revision'] == '1939ad2a8e416c0acfeecc08a694d14ef25f2231'
+    assert request['token'] is False
+    assert request['endpoint'] == 'https://huggingface.co'
+    assert not Path(request['cache_dir']).exists()
+    runtime.download_voice('af_heart')
+    assert runtime.available_voices() == {'af_heart'}
+    assert len(requests) == 1
 
 
 def test_missing_model_is_reported_separately(monkeypatch):
@@ -149,3 +216,36 @@ def test_missing_asset_uses_only_public_pinned_request(monkeypatch, tmp_path):
     fixture.write_bytes(b'corrupted voice')
     with pytest.raises(RuntimeError, match='expected SHA-256'):
         runtime._asset_path('voices/af_heart.bin')
+
+
+def test_cache_only_request_stops_at_missing_asset_and_resets_policy(
+    monkeypatch, tmp_path
+):
+    import huggingface_hub
+
+    fixture = tmp_path / 'model.onnx'
+    fixture.write_bytes(b'fake Kokoro model')
+    monkeypatch.setitem(
+        runtime._ASSET_SHA256,
+        'onnx/model.onnx',
+        hashlib.sha256(fixture.read_bytes()).hexdigest(),
+    )
+    calls = []
+
+    def download(**options):
+        calls.append(options['filename'])
+        return str(fixture)
+
+    monkeypatch.setattr(
+        huggingface_hub, 'try_to_load_from_cache', lambda *a, **kw: None
+    )
+    monkeypatch.setattr(huggingface_hub, 'hf_hub_download', download)
+    monkeypatch.setattr(
+        runtime, '_get_model', lambda: runtime._asset_path('onnx/model.onnx')
+    )
+
+    with pytest.raises(RuntimeError, match='required Kokoro asset is missing'):
+        synthesize('Hello.', 'af_heart', 1.0, cache_only=True)
+    assert not calls
+    assert runtime._asset_path('onnx/model.onnx') == fixture
+    assert calls == ['onnx/model.onnx']

@@ -6,16 +6,21 @@ import json
 import os
 import shutil
 import uuid
+from collections.abc import Callable
+from contextvars import ContextVar
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Lock
 
 import numpy as np
 
+from kokoro_studio.core.cancellation import GenerationControl
 from kokoro_studio.core.voices import VOICES
 
-from .paths import espeak_cache_candidates
+from .paths import espeak_cache_candidates, voice_cache_path
+from .voice_cache import VoiceCache
 
 _REPO_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX'
 _MODEL_REVISION = '1939ad2a8e416c0acfeecc08a694d14ef25f2231'
@@ -41,12 +46,22 @@ _ASSET_SHA256 = {
 }
 _HUB_ENDPOINT = 'https://huggingface.co'
 _SYNTHESIS_LOCK = Lock()
+_USE_CACHED_ASSETS = ContextVar('use_cached_kokoro_assets', default=False)
+_ASSET_TRANSFER: ContextVar[Callable[[str, bool], None] | None] = ContextVar(
+    'kokoro_asset_transfer', default=None
+)
+_GENERATION: ContextVar[GenerationControl | None] = ContextVar(
+    'kokoro_generation', default=None
+)
 _CACHE_NAME = 'espeakng-cache'
 _MANIFEST_NAME = 'manifest.json'
 _REQUIRED_DATA = ('phontab', 'phondata', 'phonindex', 'en_dict')
+_VOICE_LABELS = {code: label for label, code in VOICES.items()}
+_VOICE_CHANGED = 'The voice download changed in another window. Refresh and try again.'
 
 # Hugging Face and its native transfer client read these flags at import time.
 os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
+os.environ['HF_HUB_DISABLE_UPDATE_CHECK'] = '1'
 os.environ['HF_HUB_DISABLE_XET'] = '1'
 os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'] = '1'
 
@@ -227,32 +242,73 @@ def _espeak_data_for_process() -> Path:
     return _ensure_espeak_data()
 
 
-def _asset_path(filename: str) -> Path:
-    from huggingface_hub import hf_hub_download, try_to_load_from_cache
-
-    expected = _ASSET_SHA256[filename]
-    repo, revision = (
+def _asset_location(filename: str) -> tuple[str, str]:
+    return (
         (_VOCAB_REPO, _VOCAB_REVISION)
         if filename == 'config.json'
         else (_REPO_ID, _MODEL_REVISION)
     )
+
+
+def _shared_asset(filename: str) -> Path | None:
+    from huggingface_hub import try_to_load_from_cache
+
+    repo, revision = _asset_location(filename)
     cached = try_to_load_from_cache(repo, filename, revision=revision)
+    return Path(cached) if isinstance(cached, str) else None
+
+
+def _download_asset(filename: str, **options: object) -> Path:
+    from huggingface_hub import hf_hub_download
+
+    repo, revision = _asset_location(filename)
+    control = _GENERATION.get()
+    if control is not None:
+        from huggingface_hub.utils import tqdm
+
+        control.check()
+
+        class DownloadProgress(tqdm):
+            def update(self, n=1):
+                control.check()
+                return super().update(n)
+
+        options['tqdm_class'] = DownloadProgress
     path = Path(
-        cached
-        if isinstance(cached, str)
-        else hf_hub_download(
+        hf_hub_download(
             repo_id=repo,
             filename=filename,
             revision=revision,
             endpoint=_HUB_ENDPOINT,
             token=False,
+            **options,
         )
     )
+    if control is not None:
+        control.check()
+    return path
+
+
+def _asset_path(filename: str) -> Path:
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    expected = _ASSET_SHA256[filename]
+    cached = _shared_asset(filename)
+    if _USE_CACHED_ASSETS.get() and cached is None:
+        raise LocalEntryNotFoundError(f'Missing cached Kokoro asset {filename}.')
+    transfer = (
+        _ASSET_TRANSFER.get() if cached is None and filename == _WEIGHTS else None
+    )
+    if transfer is not None:
+        transfer('Kokoro model', False)
+    path = cached or _download_asset(filename)
     with path.open('rb') as file:
         if hashlib.file_digest(file, 'sha256').hexdigest() != expected:
             raise RuntimeError(
                 f'The cached Kokoro file {filename} does not match its expected SHA-256.'
             )
+    if transfer is not None:
+        transfer('Kokoro model', True)
     return path
 
 
@@ -282,9 +338,91 @@ def _get_vocab() -> dict[str, int]:
     return json.loads(_asset_path('config.json').read_text(encoding='utf-8'))['vocab']
 
 
-@lru_cache(maxsize=len(VOICES))
+@lru_cache(maxsize=1)
+def _voice_cache(database: Path) -> VoiceCache:
+    return VoiceCache(database)
+
+
+def _voice_content(
+    voice: str,
+    *,
+    cache_only: bool,
+    on_transfer: Callable[[str, bool], None] | None = None,
+) -> bytes:
+    from huggingface_hub.constants import HF_HUB_OFFLINE
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    label = _VOICE_LABELS[voice]
+    filename = f'voices/{voice}.bin'
+    expected = _ASSET_SHA256[filename]
+    cache = _voice_cache(voice_cache_path())
+    revision, content = cache.lookup(voice)
+    if content and hashlib.sha256(content).hexdigest() == expected:
+        return content
+    if revision is None and (shared := _shared_asset(filename)) is not None:
+        try:
+            content = shared.read_bytes()
+        except FileNotFoundError:
+            content = None
+    downloaded = not content or hashlib.sha256(content).hexdigest() != expected
+    if downloaded:
+        if cache_only or HF_HUB_OFFLINE:
+            raise LocalEntryNotFoundError(f'Missing cached Kokoro voice {voice}.')
+        if on_transfer is not None:
+            on_transfer(label, False)
+        with TemporaryDirectory(prefix='dls-voice-') as staging:
+            content = _download_asset(filename, cache_dir=staging).read_bytes()
+        if hashlib.sha256(content).hexdigest() != expected:
+            raise RuntimeError('The downloaded voice failed its integrity check.')
+    if not cache.save(voice, revision, content):
+        _, content = cache.lookup(voice)
+        if not content or hashlib.sha256(content).hexdigest() != expected:
+            raise RuntimeError(_VOICE_CHANGED)
+    if downloaded and on_transfer is not None:
+        on_transfer(label, True)
+    return content
+
+
+def available_voices() -> set[str]:
+    """Find verified local voices, including those from an earlier installation."""
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    available = set()
+    for voice in _VOICE_LABELS:
+        try:
+            _voice_content(voice, cache_only=True)
+        except LocalEntryNotFoundError:
+            continue
+        available.add(voice)
+    return available
+
+
+def download_voice(voice: str, *, cache_only: bool = False) -> None:
+    from huggingface_hub.errors import (
+        HfHubHTTPError,
+        LocalEntryNotFoundError,
+        OfflineModeIsEnabled,
+    )
+
+    try:
+        _voice_content(voice, cache_only=cache_only)
+    except (HfHubHTTPError, LocalEntryNotFoundError, OfflineModeIsEnabled) as exc:
+        raise RuntimeError(
+            'Could not download this voice. Check your connection and download settings.'
+        ) from exc
+
+
+def remove_voice(voice: str) -> None:
+    if voice not in _VOICE_LABELS:
+        raise ValueError('Select a supported Kokoro voice.')
+    _voice_cache(voice_cache_path()).remove(voice)
+
+
 def _get_voice(voice: str) -> np.ndarray:
-    style = np.fromfile(_asset_path(f'voices/{voice}.bin'), dtype='<f4')
+    content = _voice_content(
+        voice, cache_only=_USE_CACHED_ASSETS.get(), on_transfer=_ASSET_TRANSFER.get()
+    )
+    style = np.frombuffer(content, dtype='<f4')
     return style.reshape(_MAX_PHONEMES, _STYLE_SIZE)
 
 
@@ -300,12 +438,20 @@ def _split_phonemes(phonemes: str):
         yield remaining
 
 
-def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
+def synthesize(
+    text: str,
+    voice: str,
+    speed: float,
+    *,
+    cache_only: bool = False,
+    on_asset_transfer: Callable[[str, bool], None] | None = None,
+    control: GenerationControl | None = None,
+) -> np.ndarray:
     if not text.strip():
         raise ValueError('The dialogue is empty.')
     if not 0.7 <= speed <= 1.2:
         raise ValueError('Speech speed must be between 0.7 and 1.2.')
-    voice_label = next((label for label, code in VOICES.items() if code == voice), None)
+    voice_label = _VOICE_LABELS.get(voice)
     if voice_label is None:
         raise ValueError(f'Unsupported voice {voice}.')
     try:
@@ -322,14 +468,35 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
     asset = 'the Kokoro model'
     next_step = 'Connect to the internet to download the model, then try again.'
     with _SYNTHESIS_LOCK:
+        # Scope the cache policy to this request while reusing loaded models and voices.
+        policy = _USE_CACHED_ASSETS.set(cache_only)
+        transfer = _ASSET_TRANSFER.set(on_asset_transfer)
+        generation = _GENERATION.set(control)
         try:
+            if control is not None:
+                control.check()
             model = _get_model()
+            if control is not None:
+                control.check()
             vocab = _get_vocab()
+            if control is not None:
+                control.check()
             asset = f'the {voice_label} voice'
             next_step = 'Connect to the internet to download it, or choose a voice you have already downloaded.'
             style = _get_voice(voice)
         except (HfHubHTTPError, LocalEntryNotFoundError, OfflineModeIsEnabled) as exc:
+            if cache_only:
+                raise RuntimeError(
+                    'A required Kokoro asset is missing. Use a downloaded voice '
+                    'or allow model downloads in Settings.'
+                ) from exc
             raise RuntimeError(f'Could not download {asset}. {next_step}') from exc
+        finally:
+            _USE_CACHED_ASSETS.reset(policy)
+            _ASSET_TRANSFER.reset(transfer)
+            _GENERATION.reset(generation)
+        if control is not None:
+            control.check()
         phonemize = _get_phonemizer(voice.startswith(('bf_', 'bm_')))
         speed_input = np.asarray([speed], dtype=np.float32)
         for line in text.splitlines():
@@ -337,6 +504,8 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
                 continue
             phonemes, _ = phonemize(line)
             for chunk in _split_phonemes(phonemes):
+                if control is not None:
+                    control.check()
                 tokens = [vocab[phone] for phone in chunk if phone in vocab]
                 if not tokens:
                     continue
@@ -348,6 +517,8 @@ def synthesize(text: str, voice: str, speed: float) -> np.ndarray:
                         'speed': speed_input,
                     },
                 )
+                if control is not None:
+                    control.check()
                 samples = np.asarray(audio, dtype=np.float32).reshape(-1)
                 if samples.size:
                     chunks.append(samples)
