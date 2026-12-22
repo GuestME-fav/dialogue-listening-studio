@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -12,6 +13,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def nsis_path(path: Path) -> str:
     return str(path).replace('$', '$$')
+
+
+def windows_version(version: str) -> str:
+    release = re.match(r'\s*v?(?:\d+!)?(\d+(?:\.\d+)*)', version, flags=re.I | re.ASCII)
+    parts = [int(value) for value in release[1].split('.')] if release else []
+    if not parts or len(parts) > 4 or any(value > 65535 for value in parts):
+        raise ValueError(
+            'Setup needs one to four Windows version numbers from 0 to 65535.'
+        )
+    return '.'.join(str(value) for value in parts + [0] * (4 - len(parts)))
 
 
 def build(compiler: Path, bundle: Path, output: Path) -> None:
@@ -65,6 +76,7 @@ def build(compiler: Path, bundle: Path, output: Path) -> None:
                 str(compiler),
                 '/V2',
                 f'/DDLS_VERSION={version}',
+                f'/DDLS_WINDOWS_VERSION={windows_version(version)}',
                 f'/DDLS_PAYLOAD={nsis_path(bundle)}',
                 f'/DDLS_SETUP={nsis_path(exe)}',
                 f'/DDLS_ICON={nsis_path(ROOT / "src/kokoro_studio/assets/studio.ico")}',

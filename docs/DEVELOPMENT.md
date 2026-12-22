@@ -37,7 +37,13 @@ Desktop stores each project draft and latest WAV in the user data SQLite databas
 
 ### Run CI locally
 
-Run the relevant job with Python 3.11 from the directory containing `pyproject.toml`.
+Run the Windows GitHub test suite locally with Python 3.11 from the directory containing `pyproject.toml`.
+
+```powershell
+py -3.11 scripts/ci.py verify
+```
+
+Run this command against the source you intend to commit or push. It validates the workflow files and runs both test jobs in separate environments. The command returns a failure status when a check fails. The interface job writes `.build/local-ci/interface-tests.xml`. GitHub calls the same entry points, which can also be invoked individually.
 
 ```text
 python scripts/ci.py check
@@ -47,6 +53,8 @@ python scripts/ci.py build
 
 | Job | Output and prerequisites |
 | --- | --- |
+| `verify` | Runs `workflow`, `check`, and `interfaces` in sequence. Use `--work-dir` for the tool cache and test environments and `--report` for the interface JUnit XML. |
+| `workflow` | Validates all `.github/workflows/` YAML files with the pinned upstream actionlint release. The first run fetches the tool and verifies its SHA-256. |
 | `check` | Creates a test venv, installs `dev`, and runs Ruff, offline pytest, and checkpoint validation. |
 | `interfaces` | Creates an interface venv, tests Qt, FFmpeg, and Gradio, and writes `.build/local-ci/interface-tests.xml`. Use `--report` to choose another file. |
 | `build` | Runs the packaging recipe for the current OS. See [Windows x64](../BUILD_DESKTOP.md) and [macOS arm64](../BUILD_MACOS.md). |
@@ -70,6 +78,8 @@ Install `python -m pip install -e ".[dev]"` in a Python 3.11 venv and run the te
 Set `HF_HUB_CACHE` and `KOKORO_ESPEAK_DATA_DIR` to test directories before running acceptance tests with isolated caches. After caching the model and the Heart and George voices, run the integration tests with `HF_HUB_OFFLINE=1`. The cache regression test blocks Kokoro's download calls to exercise a cache-only first generation in a fresh process. Add a focused test when an existing test misses a specific regression. For interface or installer changes, exercise the user flows in the [Windows guide](../BUILD_DESKTOP.md).
 
 The `Repository checks` workflow runs offline checks on Windows x64 and macOS arm64. Windows also tests Qt/FFmpeg and Gradio. Ruff annotates files and lines on GitHub, the check script writes a pass/fail summary, and the interface tests emit JUnit XML. These reports use read-only workflow permissions. Inspect the annotation or log and rerun the corresponding test after a failure. [GitHub Actions workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
+
+For a workflow change, validate GitHub Actions syntax and expressions locally. Check the current GitHub documentation and the inputs of each action version the workflow references. Update the actionlint version and pinned archive hashes when adopting workflow syntax that needs a newer validator. Run platform-specific packaging and acceptance jobs on their target systems and record the corresponding artifact and results. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) · [actionlint releases](https://github.com/rhysd/actionlint/releases)
 
 ## Comments and review
 

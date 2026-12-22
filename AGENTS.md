@@ -30,4 +30,5 @@
 
 - Keep Desktop and Gradio on the shared audio generation service. Follow the `core`, `runtime`, and `ui` boundaries in the development guide.
 - Use comments to explain decisions, platform constraints, and invariants next to the code they affect. Add docstrings for APIs whose inputs, side effects, or errors need explanation. See the [comment and review guidelines](docs/DEVELOPMENT.md#comments-and-review).
-- Before handing off, run `python scripts/check.py` and the test groups relevant to the change. Distinguish tests that use real assets from tests that use fakes.
+- Run `python scripts/ci.py verify` against the version being committed or pushed. Run it again when the changes under review move to a different version. Keep the console results and the interface JUnit report with the QA evidence. Use the same checks when handing off changes locally.
+- Check the current GitHub Actions documentation and the referenced action inputs for workflow edits. Run the affected build, integration, or release acceptance tests on the appropriate platform. Record any native-platform verification that remains pending. Distinguish tests that use real assets from tests that use fakes.

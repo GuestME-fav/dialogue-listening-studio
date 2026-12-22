@@ -20,6 +20,12 @@ UninstallIcon "${DLS_ICON}"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+VIProductVersion "${DLS_WINDOWS_VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "Dialogue Listening Studio"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${DLS_VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "Dialogue Listening Studio Setup"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${DLS_VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright (c) 2026 Kokoro Listening Studio contributors"
 !include "${DLS_REMOVE_INCLUDE}"
 
 Function .onInit

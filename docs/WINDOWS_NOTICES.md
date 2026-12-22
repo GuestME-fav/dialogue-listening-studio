@@ -1,5 +1,15 @@
 # Windows component licenses and sources
 
+## 0.2.4 NSIS Setup provenance
+
+The per-user Setup uses the reviewed NSIS 3.13 compiler archive, SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8`, and the recipe selects its zlib compressor. The Setup's extracted `System.dll`, `nsDialogs.dll` and wizard bitmap match the x86 Unicode plugins and bitmap in that archive. Its application payload matches the reviewed portable ZIP byte for byte. [Windows Setup QA](WINDOWS_ACCEPTANCE.md#024-windows-x64-setup-payload-verification)
+
+The local handoff includes the NSIS license text and the official 3.13 source tarball with SHA-256 `a8ffe024602d46b6d766f9e1ce30c324ad2a24daeacd3efc2642d436a0c157ac`. The compiler and source archives contain matching `COPYING` text. [NSIS 3.13 upstream files](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/) · [NSIS licenses](https://nsis.sourceforge.io/License)
+
+## 0.2.4 hosted signing input provenance
+
+The reviewed GitHub build used the pinned CPython 3.11.18 standalone archive and reproduced the verified eSpeak NG 1.52.0 payload from the pinned UCRT64 toolchain. All 155 third-party DLLs and native Python extensions matched the reviewed 0.2.2 bundle by SHA-256. The unused `safetensors` extension was absent. The build excluded Windows API-set DLLs, UCRT and the shared Visual C++ runtime. The corresponding source references from the 0.2.2 review cover the retained components. [Hosted workflow run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50819461127) · [CPython distribution](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211) · [0.2.2 candidate provenance](#022-candidate-provenance)
+
 ## 0.2.2 candidate provenance
 
 The 0.2.2 portable ZIP contains 4,090 inventoried files. The 156 third-party native files match the hashes in the 0.2.0 public inventory. The project EXE, compiled Python standard library archive, bundled help pages, and NumPy installation metadata account for the changes. PyInstaller excludes metadata that records local wheel paths, while the public spaCy model wheel URL is retained. The new dependency version reports use `pip list --format freeze` to omit build-host paths. [Public 0.2.0 inventory](https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.0-preview/windows-inventory.json)

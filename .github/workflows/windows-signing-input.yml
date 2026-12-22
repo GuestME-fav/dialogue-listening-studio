@@ -1,0 +1,66 @@
+name: Windows unsigned signing input
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/windows-signing-input]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up the reviewed CPython build
+        env:
+          PYTHON_ARCHIVE_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.11.18%2B20261211-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+          PYTHON_ARCHIVE_SHA256: 75454ad2bff6ccd362b42fef35fce26edcd49716d8df47fb68ef0161c579da91
+        run: |
+          $root = New-Item -ItemType Directory "$env:RUNNER_TEMP/dls-python"
+          $archive = Join-Path $root 'python.tar.gz'
+          curl.exe --fail --silent --show-error --location --retry 2 --output $archive $env:PYTHON_ARCHIVE_URL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $env:PYTHON_ARCHIVE_SHA256) {
+            throw 'CPython archive SHA-256 mismatch.'
+          }
+          tar.exe -xf $archive -C $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          (Join-Path $root 'python') >> $env:GITHUB_PATH
+      - name: Verify inputs and build eSpeak NG from source
+        run: python scripts/prepare_windows_espeak.py "$env:RUNNER_TEMP/dls-espeak"
+      - name: Test and build the Windows x64 portable app
+        run: |
+          # Resolve bundled DLLs from the reviewed Python distribution and wheels.
+          $env:PATH = "$env:RUNNER_TEMP/dls-python/python;$env:SystemRoot/System32;$env:SystemRoot/System32/WindowsPowerShell/v1.0;$env:SystemRoot"
+          python scripts/ci.py build --portable-only --espeak-payload "$env:RUNNER_TEMP/dls-espeak/espeak/payload" --build-root "$env:RUNNER_TEMP/dls-win"
+      - name: Archive the unsigned signing input
+        id: archive
+        run: |
+          python scripts/ci.py windows-signing-input "$env:RUNNER_TEMP/dls-win/dist/KokoroListeningStudio" --release-root "$env:RUNNER_TEMP/dls-signing"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = @(Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dls-signing" -Filter '*-signing-input.zip' -File)
+          if ($zip.Count -ne 1) { throw 'Expected one unsigned signing input ZIP.' }
+          "path=$($zip[0].FullName)" >> $env:GITHUB_OUTPUT
+      - name: Upload the unsigned ZIP directly
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ steps.archive.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload verification records
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Windows-signing-input-evidence
+          path: |
+            ${{ runner.temp }}/dls-signing/SHA256.txt
+            ${{ runner.temp }}/dls-signing/windows-inventory.json
+            ${{ runner.temp }}/dls-win/validated-environment.txt
+            ${{ runner.temp }}/dls-espeak/espeak/payload/build-info.json
+          if-no-files-found: error
+          retention-days: 14

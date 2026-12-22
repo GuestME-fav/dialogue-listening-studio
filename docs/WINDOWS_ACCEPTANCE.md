@@ -1,5 +1,27 @@
 # Windows x64 acceptance testing
 
+## 0.2.4 Windows x64 Setup payload verification
+
+- Local CI built the per-user NSIS 3.13 Setup using the reviewed 0.2.4 portable bundle. The Setup SHA-256 is `ab975e1016545bf023378788756d1bdd31ea049902fcc8ac5c9d41063d602723`. Windows reports Dialogue Listening Studio 0.2.4 and Authenticode `NotSigned` for the Setup.
+- All 4,086 extracted app files matched the portable ZIP inventory. The three installer resources matched the official NSIS compiler archive. The verifier rejected an incorrect SHA-256 and an earlier Setup with missing version metadata. [NSIS provenance](WINDOWS_NOTICES.md#024-nsis-setup-provenance)
+- The EXE extracted from the exact Setup passed offline synthesis, playback, seek, project reopening and deletion. Independent FFmpeg decoded the WAV and MP3, and both hashes matched the portable QA outputs.
+- A standard account in the disconnected Windows 11 guest installed the exact Setup, verified all 4,086 installed app files, and checked the versioned Start menu shortcut and uninstall registration. The installed app passed offline playback and WAV/MP3 export. Setup refused a duplicate installation. The accessibility check reopened and regenerated a project, queried the project list during deletion, and observed the database shrink from 253,952 to 16,384 bytes. The earlier freeze did not recur in this run.
+- Uninstall removed the app folder, shortcut and registration. Reinstall restored them, and the final uninstall removed them again. The saved fixture database and both exported files retained their hashes after each operation. The local handoff and guest reports are in `release/windows-x64-0.2.4-setup-qa/`.
+- A separate first-run test installed the same Setup with an empty cache. The application log recorded unauthenticated download requests for the pinned ONNX model, configuration, Heart and Bella voices. The probe verified all four file hashes. After disconnecting the guest network, restarting and regenerating produced the same WAV SHA-256 with no additional logged requests. An independent decoder accepted four exports, and uninstall preserved the fixture data. The handoff includes `vm-acceptance/setup-cold-first-use.json`. The VM shut down after the tests when free space on its host drive fell to about 121 MiB.
+
+## 0.2.4 Windows x64 local bundle verification
+
+- Local CI built the unsigned ZIP from the matching source archive. The portable SHA-256 is `04462eb9e7d41dadd174a1270043cdd7cf26c63570344de87bfe7c0b62b321fe`. All 4,086 extracted files matched the inventory and all 155 third-party native files matched the reviewed hosted build.
+- The extracted EXE completed three tests with the pinned Heart and George assets in the local cache. Each test used the native Windows WAV backend with the Qt offscreen display platform. It played and sought the audio, reopened the project, and exported WAV and MP3. Each delete reduced the SQLite file from 339,968 to 16,384 bytes while preserving both exports. Independent FFmpeg decoding passed for all six files. Each WAV had SHA-256 `653126324b25e4db6a0f0701fd90f14c44648406ee162bf5b11a1fbb93865c10`.
+- The EXE rejected an existing evidence folder and preserved its contents. With an empty cache in offline mode, generation failed and reported the missing asset in the isolated QA log. The package, matching source and evidence are in `release/windows-x64-0.2.4-bundle-qa/`.
+- A separate source diagnostic ran 92 Windows delete cycles with the native media backend and 234 external Windows UI Automation lookups. The intermittent freeze from the earlier VM run did not recur in this diagnostic. The earlier VM freeze remains unverified on the rebuilt ZIP.
+
+## 0.2.4 Windows x64 signing QA
+
+- The unsigned hosted ZIP has SHA-256 `28285316cb3ade132a4fbcaeff59653a18235ef196786eb46300d0b14913a149`. A standard Windows 11 guest verified all 4,086 extracted files. All 155 third-party native files matched the reviewed 0.2.2 candidate. [Hosted Windows run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50819461127) · [Component provenance](WINDOWS_NOTICES.md#024-hosted-signing-input-provenance)
+- From an empty cache, first use fetched the four pinned model and voice files. The guest played the WAV, reopened the project, and generated the same dialogue after disconnecting its network adapter. Independent FFmpeg decoded the MP3 and all three WAV exports. The first generated, reopened, and regenerated WAVs shared SHA-256 `82e641d4225954ddb815a595a644591cd364ac158fe317a4efbb1fa7e8c27117`.
+- During the first deletion, SQLite reclaimed the space and the application window stopped responding while the automation queried the project list. An isolated offline retry waited for the database update before querying the list. The database shrank from 389,120 to 16,384 bytes, the list refreshed, and the application closed normally. Further investigation is required before closing the intermittent Windows UI issue. The original run and follow-up records are in `release/windows-x64-0.2.4-signing-qa/`.
+
 ## 0.2.2 Windows x64 release candidate
 
 - Source ZIP SHA-256 `525bf15efec9f7620c3860bb0e3f0a4beb89b24f1f3a005c4ea33e174e34ac76`. Its 172-file manifest validated. The Windows build passed Ruff, the offline suite, and Qt. The complete source verification passed 46 tests across offline, Qt, Kokoro integration, and optional Gradio groups.

@@ -1,5 +1,25 @@
 # Technical history
 
+## 2026-12-21 · Windows 0.2.4 Setup QA
+
+- Built the per-user NSIS Setup from the accepted portable ZIP and supplied Windows product version information. The static verifier matched the 4,086 app files and three NSIS resources, and rejected the earlier unversioned trial installer.
+- The extracted application passed an offline synthesis and export run. The disconnected Windows 11 guest verified the exact installer, reopened and deleted a project under accessibility automation, and preserved the project database and exports through uninstall, reinstall and final uninstall. The handoff contains the Setup source snapshot, NSIS license and upstream source, checksums, CI and guest reports. [Setup QA](WINDOWS_ACCEPTANCE.md#024-windows-x64-setup-payload-verification)
+- A fresh-cache installation downloaded four pinned assets. The WAV regenerated after disconnecting the guest matched the first export byte for byte. A separate decoder accepted four exports, and uninstall preserved the fixture data. The guest shut down with about 121 MiB free on the host drive.
+
+## 2026-12-21 · Windows packaged offline verification
+
+- Enabled the existing bundle verification mode on Windows and added a project deletion check for reclaimed SQLite space and unchanged exports. The first exact EXE test found that the Windows PyInstaller recipe still excluded the verifier module. The corrected build includes it and writes verifier diagnostics under the isolated evidence directory.
+- The corrected local ZIP passed three exact-EXE offline runs and an empty-cache failure check. Local tests and packaged audio results are recorded alongside the matching source and inventory. The earlier intermittent Windows VM freeze remains open. [Windows local bundle verification](WINDOWS_ACCEPTANCE.md#024-windows-x64-local-bundle-verification)
+
+## 2026-12-21 · GitHub test jobs on local Windows
+
+- Added `scripts/ci.py verify` to run workflow validation, the offline checks, and the Qt/FFmpeg and Gradio tests. GitHub calls the same jobs. The latest actionlint release available during the review was 1.7.12. Its SHA-256-pinned archive validated four workflows, and local CI passed 32 offline and nine interface tests. `AGENTS.md` records the test requirement before committing or pushing. [Local CI](DEVELOPMENT.md#run-ci-locally) · [GitHub Actions syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+
+## 2026-12-21 · Windows 0.2.4 hosted signing input
+
+- The initial hosted run selected public CPython 3.11.9 and collected additional Windows CRT DLLs. The signing workflow now verifies the CPython 3.11.18 standalone archive, limits binary lookup on `PATH` to the reviewed Python distribution and Windows directories, and excludes Windows API-set, UCRT and Visual C++ runtime DLLs from the ZIP. All 155 retained third-party native files matched the reviewed local candidate. The source archive also includes the workflow and the checked eSpeak compiler inputs. [Reviewed Windows run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50819461127) · [Windows provenance](WINDOWS_NOTICES.md#024-hosted-signing-input-provenance)
+- The VM reproduced byte-identical WAV output after disconnecting the network. The first delete made the window unresponsive during an accessibility lookup after SQLite had removed the project. An isolated offline retry completed deletion, refreshed the list, and closed the app. Both observations are preserved with the exact ZIP. [Windows acceptance](WINDOWS_ACCEPTANCE.md#024-windows-x64-signing-qa)
+
 ## 2026-12-21 · macOS 0.2.4 exact-bundle acceptance
 
 - The extracted release ZIP generated a US and UK dialogue with cached assets, advanced and sought the native player, exported WAV and MP3 to Unicode paths, and reopened the same WAV from a saved local project. An external FFmpeg decoded the MP3. The verifier wrote the evidence alongside the exact bundle SHA-256. [Apple silicon run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50814269915)

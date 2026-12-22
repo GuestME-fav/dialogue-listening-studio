@@ -44,7 +44,7 @@ def verify_signing_changes(original: dict, result: dict) -> None:
         raise ValueError(f'Expected only {EXE_NAME} to change. Changed: {summary}.')
 
 
-def verify_authenticode(exe: Path, version: str, thumbprint: str) -> dict:
+def read_executable_info(exe: Path) -> dict:
     output = subprocess.check_output(
         [
             'powershell.exe',
@@ -57,7 +57,11 @@ def verify_authenticode(exe: Path, version: str, thumbprint: str) -> dict:
         encoding='utf-8',
         timeout=60,
     )
-    signature = json.loads(output)
+    return json.loads(output)
+
+
+def verify_authenticode(exe: Path, version: str, thumbprint: str) -> dict:
+    signature = read_executable_info(exe)
     if signature['status'] != 'Valid' or signature['signature_type'] != 'Authenticode':
         raise ValueError(
             f'Expected valid embedded Authenticode: {signature["status"]}.'

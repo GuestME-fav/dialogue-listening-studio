@@ -35,7 +35,7 @@ PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64
 
 ## Acceptance on a Mac
 
-The build extracts the finished ZIP, verifies its ad hoc signature, and runs the extracted `.app` with `--verify-bundle` and a new temporary test directory. The fixed US and UK dialogue uses the preloaded Kokoro cache in offline mode. The check verifies playback progress and seeking, Unicode WAV and MP3 exports, and the WAV from a reopened project. It checks audio session cleanup and decodes the MP3 with the external encoder. `macos-bundle-acceptance.json` records the results and the exact ZIP's SHA-256.
+The build extracts the finished ZIP, verifies its ad hoc signature, and runs the extracted `.app` with `--verify-bundle` and a new temporary test directory. Four speakers share two preloaded US and UK voice presets and use distinct pitches in offline mode. The check verifies playback progress and seeking, Unicode WAV and MP3 exports, and the names, voices, pitches and WAV from a reopened project. It confirms that deletion reclaims database space while preserving the exports. It checks audio session cleanup and decodes the MP3 with the external encoder. `macos-bundle-acceptance.json` records the results and the exact ZIP's SHA-256.
 
 Open the app from Finder. Generate a dialogue with US and UK voices and four different speaker pitch values. Save and reopen the project, then confirm the values are restored. Listen, seek with the mouse and keyboard, and save WAV and MP3 to Unicode paths. Disconnect the network and repeat with downloaded voices. Check the eSpeak cache, logs in `~/Library/Logs/KokoroListeningStudio/`, and temporary audio cleanup after exit. Establish the minimum macOS version from tested systems.
 

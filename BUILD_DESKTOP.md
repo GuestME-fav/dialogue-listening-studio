@@ -33,6 +33,12 @@ py -3.11 scripts/build_windows_setup.py $makensis $portableDirectory release/win
 
 Setup installs for the current Windows user, creates a Start Menu shortcut and checks the system Visual C++ runtime. Each preview version has a separate app directory. Uninstall removes the packaged files and shortcut. Saved projects, exported audio, and model caches are stored separately. Windows recognizes `/S` for unattended testing.
 
+Use 7-Zip to verify the built Setup against the portable ZIP and the pinned NSIS archive. The check validates the two package hashes, each app file, the three embedded NSIS resources, and the Windows product name and version. Keep its report, the NSIS `COPYING` notice, and the upstream source reference with the installer. Run installation and uninstall acceptance in a Windows QA account. [7-Zip archive support](https://www.7-zip.org/) · [NSIS 3.13 source](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13-src.tar.bz2/download)
+
+```powershell
+py -3.11 scripts/verify_windows_setup.py $setup $setupSha256 $portableZip $portableSha256 $nsisZip $sevenZip $newReport
+```
+
 ## Bundled license notices
 
 The build copies reviewed licenses and records to `ThirdPartyNotices`. For Qt 6.12.1 it checks SHA-256 for the exact DLL and binding set listed in `Qt/PROVENANCE.json`. The portable app uses Qt's Windows Media Foundation backend for WAV playback. MP3 export needs FFmpeg with `libmp3lame` on PATH. The recipe checks that the Windows backend is present and excludes the unused media libraries. When updating Windows wheels, verify their binaries, sources, and notices again. [Windows notices](docs/WINDOWS_NOTICES.md)
@@ -80,6 +86,17 @@ For unattended installation, use `/VERYSILENT /SP- /NORESTART /LOG="C:\path\koko
 - Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
 The bundle includes the Python runtime, native libraries, and English spaCy model. Kokoro downloads model weights and voices to the user cache on first use. Review the [release guide](docs/RELEASING.md) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
+
+### Verify the portable bundle offline
+
+Use the exact extracted release ZIP, a cache containing the pinned model, vocabulary, Heart and George voices, and a local FFmpeg installation on `PATH`. Choose a new evidence folder. The verification command uses a separate project database and performs local synthesis, playback and seek, WAV and MP3 export, project reopening and project deletion. It checks that deletion reclaims database space and preserves both exports. Keep `bundle-acceptance.json` with the SHA-256 of the tested ZIP.
+
+```powershell
+$env:HF_HUB_CACHE = $verifiedModelCache
+$arguments = @('--verify-bundle', ('"{0}"' -f $newEvidenceDirectory))
+$check = Start-Process -FilePath $portableExe -ArgumentList $arguments -Wait -PassThru
+if ($check.ExitCode -ne 0) { throw "Bundle verification exited with $($check.ExitCode)." }
+```
 
 ### Collect evidence for the 0.1.5 installer on clean Windows
 

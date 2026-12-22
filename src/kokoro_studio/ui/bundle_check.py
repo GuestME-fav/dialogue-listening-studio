@@ -23,17 +23,22 @@ class VerificationWindow(Window):
     def error(self, message: str) -> None:
         self.task_error = message
 
+    def confirm(self, title: str, message: str) -> bool:
+        if title == self.tr_text('Delete project'):
+            return True
+        raise RuntimeError(f'Unexpected verification prompt: {title}')
+
 
 def verify_bundle(output: Path) -> None:
-    output = output.resolve()
-    output.mkdir(mode=0o700)
+    """Run against a fresh evidence directory prepared by the launcher."""
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['KOKORO_ESPEAK_DATA_DIR'] = str(output / 'espeak')
 
     app = QApplication([])
     session = AudioSession(output / 'sessions')
+    store = ProjectStore(output / 'projects.sqlite3')
     window = VerificationWindow(
-        ProjectStore(output / 'projects.sqlite3'),
+        store,
         session=session,
         settings=QSettings(str(output / 'settings.ini'), QSettings.Format.IniFormat),
     )
@@ -52,15 +57,22 @@ def verify_bundle(output: Path) -> None:
 
     try:
         window.project_name.setText('Packaged audio check')
+        speakers = (
+            ('Rosy', 'US female · Heart', -2, 'We are ready to read the story.'),
+            ('Emily', 'UK male · George', 3, 'Please leave a short pause.'),
+            ('Sam', 'US female · Heart', 0, 'Mark the end of each sentence.'),
+            ('Lee', 'UK male · George', 5, 'Read the last line again.'),
+        )
         window.script.setPlainText(
-            'Rosy: We are ready to read the story.\n'
-            'Emily: Please leave a pause between the two speakers.'
+            '\n'.join(f'{name}: {line}' for name, _, _, line in speakers)
         )
-        window.roles[1][1].setCurrentIndex(
-            window.roles[1][1].findData('UK male · George')
-        )
-        window.roles[0][2].setValue(-2)
-        window.roles[1][2].setValue(3)
+        speaker_pitches = [semitones for _, _, semitones, _ in speakers]
+        for (role, voice, pitch), (name, preset, semitones, _) in zip(
+            window.roles, speakers, strict=True
+        ):
+            role.setText(name)
+            voice.setCurrentIndex(voice.findData(preset))
+            pitch.setValue(semitones)
         window.generate.click()
         wait_for(lambda: window.thread is None and window.wav, 'Generate WAV', 120)
         wait_for(lambda: window.player.isSeekable(), 'Load the WAV preview')
@@ -100,17 +112,52 @@ def verify_bundle(output: Path) -> None:
             lambda: window.thread is None and window.wav != preview,
             'Reopen the saved project',
         )
-        if window.draft().speaker_pitches[:2] != [-2, 3]:
+        draft = window.draft()
+        if draft.speaker_pitches != speaker_pitches:
             raise ValueError('The saved speaker pitches changed.')
+        if draft.speakers != [[name, preset] for name, preset, _, _ in speakers]:
+            raise ValueError('The saved speaker names or voices changed.')
         if not window.wav or Path(window.wav).read_bytes() != wav.read_bytes():
             raise ValueError('The reopened WAV differs from the export.')
+
+        exported_hashes = {
+            path: hashlib.sha256(path.read_bytes()).hexdigest() for path in (wav, mp3)
+        }
+        bytes_before_delete = store.database.stat().st_size
+        window.show_page('Projects')
+        window.project_list.setCurrentItem(window.project_list.topLevelItem(0))
+        window.delete_button.click()
+        wait_for(
+            lambda: (
+                window.thread is None and window.project_list.topLevelItemCount() == 0
+            ),
+            'Delete the saved project',
+        )
+        bytes_after_delete = store.database.stat().st_size
+        if store.list() or window.project is not None or window.wav is not None:
+            raise ValueError('Deleting the project left data in the store or editor.')
+        if bytes_after_delete >= bytes_before_delete:
+            raise ValueError(
+                'The project database did not reclaim the deleted WAV space.'
+            )
+        if any(
+            hashlib.sha256(path.read_bytes()).hexdigest() != checksum
+            for path, checksum in exported_hashes.items()
+        ):
+            raise ValueError('Deleting the project changed an exported audio file.')
+
         report = {
             'offline': True,
             'generated_and_reopened': True,
+            'speaker_pitches': speaker_pitches,
             'playback_advanced': True,
             'seek_ms': seek_ms,
-            'wav_sha256': hashlib.sha256(wav.read_bytes()).hexdigest(),
-            'mp3_sha256': hashlib.sha256(mp3.read_bytes()).hexdigest(),
+            'project_deleted': True,
+            'database_bytes_before_delete': bytes_before_delete,
+            'database_bytes_after_delete': bytes_after_delete,
+            'exports_preserved': True,
+            'wav_sha256': exported_hashes[wav],
+            'mp3_sha256': exported_hashes[mp3],
         }
     finally:
         if window.thread is None and window.draft() == window.saved_draft:

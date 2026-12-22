@@ -1,0 +1,53 @@
+name: Repository checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Offline (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate GitHub Actions workflows
+        if: runner.os == 'Windows'
+        run: python scripts/ci.py workflow
+      - name: Run repository checks
+        run: python scripts/ci.py check
+
+  desktop-windows:
+    name: Qt and Gradio (Windows x64)
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Test Qt, FFmpeg and Gradio
+        run: python scripts/ci.py interfaces --report interface-tests.xml
+      - name: Save test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interface-tests-windows
+          path: interface-tests.xml
+          if-no-files-found: ignore

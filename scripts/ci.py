@@ -12,14 +12,18 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_espeak_windows import BUILD_INFO, verify_payload
+from check_workflows import check_workflows
 from inventory_windows import ROOT as WINDOWS_ZIP_PREFIX
 from inventory_windows import digest, inventory
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_CI_DIR = ROOT / '.build' / 'local-ci'
+WORKFLOWS = Path('.github/workflows')
 SOURCE_FILES = (
     '.gitattributes',
     '.gitignore',
+    '.github/workflows/*.yaml',
+    '.github/workflows/*.yml',
     'AGENTS.md',
     'BUILD_DESKTOP.md',
     'BUILD_MACOS.md',
@@ -36,6 +40,7 @@ SOURCE_FILES = (
     'packaging/windows-installer.nsi',
     'packaging/signpath-portable.xml',
     'packaging/studio.spec',
+    'packaging/windows-espeak-toolchain.json',
     'packaging/windows-*.txt',
     'packaging/macos/build.sh',
     'packaging/macos/requirements-arm64.txt',
@@ -81,9 +86,10 @@ def source_release(output: Path) -> None:
             if not path.is_file() or path.resolve() != path.absolute():
                 raise ValueError(f'Expected a regular project file at {path}')
             relative = path.relative_to(ROOT)
-            if any(
-                part.startswith('.') for part in relative.parts
-            ) and relative.name not in ('.gitignore', '.gitattributes'):
+            if any(part.startswith('.') for part in relative.parts) and (
+                relative.as_posix() not in ('.gitignore', '.gitattributes')
+                and relative.parent != WORKFLOWS
+            ):
                 raise ValueError(f'Unexpected hidden source file at {relative}')
             files.add(relative)
     for required in ('LICENSE', 'README.md', 'pyproject.toml', 'desktop.py'):
@@ -176,19 +182,24 @@ def windows_signing_input(bundle: Path, output: Path) -> None:
     print(f'{output / name}\nSHA-256 {sha}')
 
 
-def test_job(args: argparse.Namespace) -> None:
-    venv = (args.work_dir or default_work_dir()).resolve() / args.job
+def test_job(job: str, work_dir: Path | None, report: Path | None) -> None:
+    workspace = (work_dir or default_work_dir()).resolve()
+    if job == 'workflow':
+        check_workflows(workspace / 'workflow-tools')
+        return
+
+    venv = workspace / job
     venv_executable = 'Scripts/python.exe' if sys.platform == 'win32' else 'bin/python'
     python = venv / venv_executable
     run(sys.executable, '-m', 'venv', venv)
-    extras = 'desktop,legacy,dev' if args.job == 'interfaces' else 'dev'
+    extras = 'desktop,legacy,dev' if job == 'interfaces' else 'dev'
     run(python, '-m', 'pip', 'install', '-e', f'.[{extras}]')
 
-    if args.job == 'check':
+    if job == 'check':
         run(python, ROOT / 'scripts/check.py')
         return
 
-    report = (args.report or (LOCAL_CI_DIR / 'interface-tests.xml')).resolve()
+    report = (report or (LOCAL_CI_DIR / 'interface-tests.xml')).resolve()
     report.parent.mkdir(parents=True, exist_ok=True)
     run(python, '-m', 'pytest', '-q', '-m', 'gui or legacy', '--junitxml', report)
 
@@ -254,9 +265,16 @@ def main() -> int:
         'check', help='Run Ruff, offline tests and checkpoint checks.'
     )
     interfaces = jobs.add_parser('interfaces', help='Test Qt, FFmpeg and Gradio.')
-    for job in (check, interfaces):
+    workflow = jobs.add_parser('workflow', help='Validate GitHub Actions workflows.')
+    verify = jobs.add_parser(
+        'verify', help='Run workflow validation and the GitHub test jobs locally.'
+    )
+    for job in (check, interfaces, workflow, verify):
         job.add_argument('--work-dir', type=Path, help='Override the CI venv parent.')
-    interfaces.add_argument('--report', type=Path, help='Override the JUnit XML path.')
+    for job in (interfaces, verify):
+        job.add_argument(
+            '--report', type=Path, help='Override the interface JUnit XML path.'
+        )
 
     sources = jobs.add_parser('source-release', help='Make the reviewed source ZIP.')
     sources.add_argument('--release-root', type=Path, default=ROOT / 'release/source')
@@ -298,7 +316,21 @@ def main() -> int:
         elif args.job == 'windows-signing-input':
             windows_signing_input(args.bundle.resolve(), args.release_root.resolve())
         else:
-            test_job(args)
+            selected = (
+                ('workflow', 'check', 'interfaces')
+                if args.job == 'verify'
+                else (args.job,)
+            )
+            result = 0
+            for job in selected:
+                try:
+                    test_job(job, args.work_dir, getattr(args, 'report', None))
+                except subprocess.CalledProcessError as error:
+                    print(
+                        f'{job} exited with status {error.returncode}', file=sys.stderr
+                    )
+                    result = result or error.returncode
+            return result
     except subprocess.CalledProcessError as error:
         return error.returncode
     except (OSError, ValueError) as error:

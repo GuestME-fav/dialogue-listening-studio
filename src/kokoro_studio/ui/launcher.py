@@ -10,8 +10,9 @@ from pathlib import Path
 from kokoro_studio.runtime.paths import desktop_log_dir
 
 
-def configure_logging() -> None:
-    log_dir = desktop_log_dir()
+def configure_logging(log_dir: Path | None = None) -> None:
+    if log_dir is None:
+        log_dir = desktop_log_dir()
     stream_path = log_dir / 'runtime.log'
     try:
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -46,12 +47,15 @@ def main() -> int:
         if backend is not None:
             os.environ['QT_MEDIA_BACKEND'] = backend
     try:
-        if sys.platform == 'darwin' and sys.argv[1:2] == ['--verify-bundle']:
+        if sys.platform in {'darwin', 'win32'} and sys.argv[1:2] == ['--verify-bundle']:
             if len(sys.argv) != 3:
                 raise ValueError('Use --verify-bundle with a new output directory.')
+            output = Path(sys.argv[2]).resolve()
+            output.mkdir(mode=0o700)
+            configure_logging(output / 'logs')
             from .bundle_check import verify_bundle
 
-            verify_bundle(Path(sys.argv[2]))
+            verify_bundle(output)
             return 0
         configure_logging()
         from .desktop import run
