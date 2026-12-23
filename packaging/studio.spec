@@ -23,6 +23,7 @@ for _, name in help_documents:
     datas.append((str(root / name), str(Path('kokoro_studio/assets/help') / Path(name).parent)))
 if is_macos:
     datas.append((str(root / 'docs/MACOS_NOTICES.md'), 'ThirdPartyNotices'))
+    datas.extend(copy_metadata('truststore'))
     for name in ('LGPL-3.0-only.txt', 'GPL-3.0-only.txt', 'GPL-2.0-only.txt'):
         datas.append((str(root / 'packaging/windows-notices/Qt' / name), 'ThirdPartyNotices/Qt'))
 excluded_modules = [

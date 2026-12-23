@@ -59,6 +59,7 @@ from kokoro_studio.core.generation import GeneratedAudio
 from kokoro_studio.core.voices import VOICES
 from kokoro_studio.runtime.export import export_mp3, save_export
 from kokoro_studio.runtime.expressive import supported
+from kokoro_studio.runtime.expressive_assets import download_voice_files, voice_files
 from kokoro_studio.runtime.kokoro import (
     available_voices,
     download_voice,
@@ -76,6 +77,7 @@ from kokoro_studio.ui.help_documents import read_help_document
 logger = logging.getLogger(__name__)
 EXAMPLE = 'Rosy: Hello, Emily!\nEmily: Hi, Rosy! How are you?'
 CHARACTER_PANEL_WIDTH = 310
+EXPRESSIVE_PATH_KEYS = ('expressive/archive', 'expressive/model')
 
 
 class Worker(QObject):
@@ -111,8 +113,11 @@ class Window(QWidget):
         *,
         session: AudioSession | None = None,
         settings: QSettings | None = None,
+        expressive_only: bool = False,
     ):
         super().__init__()
+        self.expressive_only = expressive_only
+        self.expressive_cache = desktop_log_dir().parent / 'expressive-voices'
         self.session = AudioSession() if session is None else session
         self.store = store or ProjectStore(
             desktop_log_dir().parent / 'projects.sqlite3'
@@ -131,6 +136,7 @@ class Window(QWidget):
         self.complete_job: Callable | None = None
         self.after_save: Callable | None = None
         self.generation_control: GenerationControl | None = None
+        self.download_control: GenerationControl | None = None
         self.local_voices: set[str] | None = None
         self.asset_transfer.connect(self.show_asset_transfer)
         self.setWindowTitle(APP_NAME)
@@ -363,8 +369,11 @@ class Window(QWidget):
         mode_label.setBuddy(self.voice_mode)
         controls.addWidget(mode_label)
         controls.addWidget(self.voice_mode)
+        mode_label.setVisible(not self.expressive_only)
+        self.voice_mode.setVisible(not self.expressive_only)
         self.character_expressive_setup = self.button(
-            'Set up expressive voices', lambda: self.show_page('Settings')
+            'Set up expressive voices',
+            lambda: self.show_page('Voices' if self.expressive_only else 'Settings'),
         )
         controls.addWidget(self.character_expressive_setup)
         self.direction_editor = DirectionEditor()
@@ -398,6 +407,9 @@ class Window(QWidget):
             label = self.label(key)
             label.setBuddy(field)
             timing.addRow(label, field)
+            if field is self.speed and self.expressive_only:
+                label.hide()
+                field.hide()
         self.balance_speakers = QCheckBox()
         self.labels.append((self.balance_speakers, 'Balance speaker volume'))
         controls.addWidget(self.balance_speakers)
@@ -536,7 +548,10 @@ class Window(QWidget):
         expressive = QWidget()
         expressive_layout = QVBoxLayout(expressive)
         expressive_hint = self.label(
-            'These four voices share one expressive model. Choose the voice mode in '
+            'All four voices share a one-time download of about 1.35 GB. '
+            'Once ready, they generate audio offline.'
+            if self.expressive_only
+            else 'These four voices share one expressive model. Choose the voice mode in '
             'Studio and assign a voice to each character. Character names stay the same.'
         )
         expressive_hint.setWordWrap(True)
@@ -552,11 +567,24 @@ class Window(QWidget):
         self.expressive_voice_status.setWordWrap(True)
         expressive_status_row.addWidget(self.expressive_voice_status, 1)
         self.expressive_setup_button = self.button(
-            'Set up expressive voices', lambda: self.show_page('Settings')
+            'Download voice files'
+            if self.expressive_only
+            else 'Set up expressive voices',
+            self.download_expressive_voices
+            if self.expressive_only
+            else lambda: self.show_page('Settings'),
         )
         expressive_status_row.addWidget(self.expressive_setup_button)
+        self.cancel_voice_download = self.button(
+            'Cancel download', self.stop_voice_download
+        )
+        self.cancel_voice_download.hide()
+        expressive_status_row.addWidget(self.cancel_voice_download)
         expressive_layout.addLayout(expressive_status_row)
         self.voice_tabs.addTab(expressive, '')
+        if self.expressive_only:
+            self.voice_tabs.setTabVisible(0, False)
+            self.voice_tabs.setCurrentIndex(1)
         self.voice_tabs.currentChanged.connect(self.voice_tab_changed)
         return page
 
@@ -567,20 +595,73 @@ class Window(QWidget):
             self.refresh_expressive_voice_status()
 
     def refresh_expressive_voice_status(self) -> None:
+        ready = self.has_expressive_files()
         if not supported():
             message = 'Expressive voices are unavailable on this build.'
-        elif self.has_expressive_files():
+        elif ready:
             message = 'Both files are selected. DLS checks them when you generate.'
+        elif self.expressive_only:
+            message = 'Download the voice files to generate audio.'
         else:
             message = 'Select the runtime ZIP and model file in Settings.'
         self.expressive_voice_status.setText(self.tr_text(message))
-        self.expressive_setup_button.setEnabled(supported())
+        self.expressive_setup_button.setEnabled(supported() and self.thread is None)
+        if self.expressive_only:
+            self.expressive_setup_button.setText(
+                self.tr_text('Verify voice files' if ready else 'Download voice files')
+            )
+            self.generate.setText(
+                self.tr_text('Generate audio' if ready else 'Set up voices…')
+            )
+
+    def configured_voice_files(self) -> tuple[str, str]:
+        archive, model = (
+            self.settings.value(key, '', type=str).strip()
+            for key in EXPRESSIVE_PATH_KEYS
+        )
+        return archive, model
+
+    def expressive_files(self) -> tuple[str, ...]:
+        configured = self.configured_voice_files()
+        return (
+            voice_files(self.expressive_cache, configured)
+            if self.expressive_only
+            else configured
+        )
 
     def has_expressive_files(self) -> bool:
-        return all(
-            self.settings.value(key, '', type=str).strip()
-            for key in ('expressive/archive', 'expressive/model')
+        return all(self.expressive_files())
+
+    def download_expressive_voices(self) -> None:
+        if self.thread is not None:
+            return
+        control = GenerationControl()
+        self.download_control = control
+        configured = self.configured_voice_files()
+
+        def downloaded(paths):
+            for key, path in zip(EXPRESSIVE_PATH_KEYS, paths, strict=True):
+                self.settings.setValue(key, path)
+                self.expressive_fields[key].setText(path)
+            self.show_directions(self.voice_mode.currentData())
+            self.show_page('Studio')
+            self.status.setText(
+                self.tr_text('Voice files are ready. Generate audio in Studio.')
+            )
+
+        self.launch(
+            lambda progress: download_voice_files(
+                self.expressive_cache, configured, control, progress
+            ),
+            downloaded,
+            self.tr_text('Checking voice files…'),
         )
+
+    def stop_voice_download(self) -> None:
+        if self.download_control is not None:
+            self.download_control.stop()
+            self.cancel_voice_download.setEnabled(False)
+            self.status.setText(self.tr_text('Stopping the voice download…'))
 
     def selected_voice(self) -> tuple[str, str] | None:
         items = self.voice_list.selectedItems()
@@ -676,18 +757,23 @@ class Window(QWidget):
         )
         self.cache_only.toggled.connect(self.refresh)
         layout.addRow(self.cache_only)
+        self.cache_only.setVisible(not self.expressive_only)
         hint = self.label(
-            'Expressive speech uses English scripts and two separate local files. '
-            'See the user guide for the approved downloads.'
+            'Download the voice files in Voices. If you already have both files, select them here.'
+            if self.expressive_only
+            else 'Expressive voices read English scripts. Download the runtime ZIP and Qwen3-TTS '
+            'model once using the user guide. Select both files to use all four voices offline.'
         )
         hint.setWordWrap(True)
         layout.addRow(hint)
+        self.expressive_fields = {}
         for key, caption, pattern in (
             ('expressive/archive', 'Runtime ZIP', '*.zip'),
             ('expressive/model', 'Expressive model', '*.gguf'),
         ):
             row = QHBoxLayout()
             path = QLineEdit(self.settings.value(key, '', type=str))
+            self.expressive_fields[key] = path
             path.setReadOnly(True)
             label = self.label(caption)
             label.setBuddy(path)
@@ -846,7 +932,7 @@ class Window(QWidget):
         self.balance_speakers.setChecked(False)
         self.direction_editor.set_directions(())
         self.direction_editor.selector.setCurrentIndex(0)
-        self.voice_mode.setCurrentIndex(0)
+        self.voice_mode.setCurrentIndex(int(self.expressive_only))
         self.set_preview(None)
         self.saved_draft = self.draft()
         self.status.setText(self.tr_text('Ready'))
@@ -981,11 +1067,11 @@ class Window(QWidget):
         self.balance_speakers.setChecked(draft.balance_speakers)
         self.direction_editor.set_directions(draft.directions)
         self.direction_editor.selector.setCurrentIndex(0)
-        self.voice_mode.setCurrentIndex(int(draft.expressive))
+        self.voice_mode.setCurrentIndex(int(self.expressive_only or draft.expressive))
         self.set_preview(wav)
         self.saved_draft = self.draft()
         self.show_page('Studio')
-        self.set_character_panel(draft.expressive, animated=False)
+        self.set_character_panel(self.voice_mode.currentData(), animated=False)
         self.status.setText(self.tr_text('Project opened.'))
 
     def delete_selected(self) -> None:
@@ -1088,8 +1174,13 @@ class Window(QWidget):
         self.remove_voice_button.setEnabled(downloaded)
         self.reload_voices_button.setEnabled(not busy)
         self.voice_list.setEnabled(not busy)
-        self.voice_tabs.setEnabled(not busy)
+        self.voice_tabs.setEnabled(not busy or self.download_control is not None)
         self.voice_offline_hint.setVisible(cache_only)
+        self.cancel_voice_download.setVisible(self.download_control is not None)
+        self.cancel_voice_download.setEnabled(
+            self.download_control is not None and not self.download_control.stopped
+        )
+        self.refresh_expressive_voice_status()
 
     def launch(self, job: Callable, success: Callable, message: str) -> None:
         if self.thread is not None:
@@ -1103,7 +1194,7 @@ class Window(QWidget):
         self.complete_job = success
         self.worker.done.connect(self.job_result)
         self.worker.failed.connect(self.error)
-        self.worker.cancelled.connect(self.generation_stopped)
+        self.worker.cancelled.connect(self.task_stopped)
         self.worker.progress.connect(self.update_progress)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
@@ -1118,6 +1209,15 @@ class Window(QWidget):
 
     @Slot(int, int)
     def update_progress(self, index: int, total: int) -> None:
+        if self.download_control is not None:
+            if not self.download_control.stopped:
+                percent = index * 100 // total
+                self.progress.setRange(0, 100)
+                self.progress.setValue(percent)
+                self.status.setText(
+                    self.tr_text('Downloading voice files… {percent}%', percent=percent)
+                )
+            return
         if self.generation_control is not None and self.generation_control.stopped:
             return
         self.progress.setRange(0, total)
@@ -1157,6 +1257,7 @@ class Window(QWidget):
         self.worker = None
         self.complete_job = None
         self.generation_control = None
+        self.download_control = None
         self.refresh()
         if after_save is not None:
             after_save()
@@ -1173,14 +1274,24 @@ class Window(QWidget):
             self.status.setText(self.tr_text('Saving the completed audio…'))
 
     @Slot()
-    def generation_stopped(self) -> None:
+    def task_stopped(self) -> None:
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        self.status.setText(self.tr_text('Audio generation stopped.'))
+        self.status.setText(
+            self.tr_text(
+                'Voice download cancelled.'
+                if self.download_control is not None
+                else 'Audio generation stopped.'
+            )
+        )
 
     @Slot()
     def start_generation(self) -> None:
         if self.thread is not None:
+            return
+        archive, model = self.expressive_files()
+        if self.expressive_only and not (archive and model):
+            self.show_page('Voices')
             return
         control = GenerationControl()
         self.generation_control = control
@@ -1188,8 +1299,6 @@ class Window(QWidget):
         draft, current = self.draft(), self.project
         output_dir = self.session.path
         cache_only = self.cache_only.isChecked()
-        archive = self.settings.value('expressive/archive', '', type=str)
-        model = self.settings.value('expressive/model', '', type=str)
 
         def job(progress):
             result = render_draft(
@@ -1349,6 +1458,6 @@ def run() -> int:
     app.setApplicationName('KokoroListeningStudio')
     app.setApplicationDisplayName(APP_NAME)
     app.setWindowIcon(QIcon(str(LOGO_PATH)))
-    window = Window()
+    window = Window(expressive_only=supported())
     window.show()
     return app.exec()

@@ -7,39 +7,38 @@
 <p align="center">Create and edit English listening exercises with local text-to-speech.</p>
 
 <p align="center">
-  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.0-preview/DialogueListeningStudio-Windows-x64-Setup.exe">
+  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.5-preview/DialogueListeningStudio-Windows-x64-Setup.exe">
     <img src="https://img.shields.io/badge/Windows_x64-Download_Setup_.exe-215db0?style=for-the-badge" alt="Download Windows x64 Setup EXE">
   </a>
-  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.4-macos-preview/DialogueListeningStudio-0.2.4-macos-arm64.dmg">
+  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.5-preview/DialogueListeningStudio-0.2.5-macos-arm64.dmg">
     <img src="https://img.shields.io/badge/macOS_Apple_silicon-Download_Preview_.dmg-454b58?style=for-the-badge" alt="Download macOS Apple silicon preview DMG">
   </a>
 </p>
 
-[Windows release notes and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.0-preview) · [macOS preview notes and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.4-macos-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
+[0.2.5 preview notes and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
 
 ## Features
 
-- Turn English prose or a dialogue with up to four speakers into audio. Choose US and UK voices and adjust pitch, speed, and pauses.
+- Turn English prose or a dialogue with up to four speakers into audio. Choose voices and adjust character pitch and dialogue pauses.
 - Preview audio and export WAV or MP3. Save, reopen, and delete local projects from the Projects page.
 - Switch between English and Vietnamese in the desktop settings. Use the Help page to view the guide, license, and privacy policy.
-- Generate and store audio locally. Standard voices use Kokoro-82M and download model and voice assets as needed. DLS reuses them offline. [Kokoro model source](https://huggingface.co/hexgrad/Kokoro-82M)
-- The current Windows x64 source supports an optional expressive mode with Qwen3-TTS for character directions and emotion cues. Its runtime and model are separate, verified downloads. [Expressive speech setup](docs/USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+- Generate and store audio locally. The desktop offers four expressive Qwen3-TTS voices with editable profiles and automatic pacing adjustments. Download the shared files once in **Voices**, then generate offline. [Expressive speech setup](docs/USER_GUIDE.md#expressive-voices-on-desktop)
 
-Windows x64 and the macOS 15 preview for Apple silicon are tested. [macOS build guide](BUILD_MACOS.md)
+Preview builds target Windows x64 and Apple silicon running macOS 15 or later. [macOS build guide](BUILD_MACOS.md)
 
 ## Install on Windows
 
-Download and run the setup EXE, then open **Dialogue Listening Studio 0.2.0** from Start. This unsigned preview uses the installed Microsoft Visual C++ v14 Redistributable x64. MP3 export uses local FFmpeg with `libmp3lame` on PATH. First generation downloads the Kokoro model and selected voices. [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine) · [Code signing policy](docs/SIGNING_WINDOWS.md)
+Download and run the setup EXE, then open **Dialogue Listening Studio 0.2.5** from Start. The unsigned preview uses the installed Microsoft Visual C++ v14 Redistributable x64. MP3 export uses local FFmpeg with `libmp3lame` on PATH. Open **Voices** and choose **Download voice files** to set up speech. [Windows runtime requirements](BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine) · [Code signing policy](docs/SIGNING_WINDOWS.md)
 
-The release also provides a portable ZIP. Verify its SHA-256 against `SHA256SUMS.txt`, extract it, and open `KokoroListeningStudio.exe`. Use Windows Settings to uninstall the setup version, or close the portable app and delete its extracted folder. Projects, exported audio, and model caches are stored separately. [Portable ZIP and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.0-preview) · [Storage and network activity](docs/PRIVACY.md)
+Use Windows Settings to uninstall the app. Projects, exported audio, and model caches are stored separately. [Storage and network activity](docs/PRIVACY.md)
 
 ## Try the macOS preview
 
 1. On an Apple silicon Mac running macOS 15, use the macOS download button and double-click the `.dmg` in **Downloads**.
 2. In the disk image window, drag **Dialogue Listening Studio.app** onto the **Applications** shortcut. Open the copied app from **Applications** in Finder. The preview uses an ad hoc signature. If macOS prompts you, follow [Apple's instructions for reviewing the Gatekeeper alert](https://support.apple.com/en-us/102445).
-3. Connect to the internet for the first generation so the app can download the selected Kokoro assets. Later runs can use the downloaded voices offline. WAV export is built in. For MP3 export, make [FFmpeg with `libmp3lame`](https://ffmpeg.org/download.html) available on PATH or at `/opt/homebrew/bin/ffmpeg`.
+3. Open **Voices** and choose **Download voice files**. After setup the app generates audio offline. WAV export is built in. For MP3 export, make FFmpeg with `libmp3lame` available on PATH or at `/opt/homebrew/bin/ffmpeg`. [FFmpeg downloads](https://ffmpeg.org/download.html)
 
-The preview release also includes the ZIP and SHA-256 checksums for both downloads. [macOS preview assets](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.4-macos-preview) · [Finder preview testing](docs/MACOS_FINDER_QA.md)
+The preview release includes SHA-256 checksums for the installers. [Finder preview testing](docs/MACOS_FINDER_QA.md)
 
 ## Run the desktop app from source on Windows
 
@@ -51,7 +50,7 @@ py -3.11 -m venv .venv-dev
 .\.venv-dev\Scripts\python.exe desktop.py
 ```
 
-If Python 3.11 is on PATH and the `py` launcher is unavailable, check `python --version` and run `python -m venv .venv-dev`. The first generation downloads the Kokoro ONNX model, about 326 MB, plus about 0.5 MB per selected voice. Use previously downloaded voices offline. WAV export is built in. To export MP3 from the source build, put FFmpeg with `libmp3lame` on PATH.
+If Python 3.11 is on PATH and the `py` launcher is unavailable, check `python --version` and run `python -m venv .venv-dev`. Download the shared expressive voice files in **Voices** before generating the first dialogue. WAV export is built in. To export MP3 from the source build, put FFmpeg with `libmp3lame` on PATH.
 
 ## Enter dialogue and export audio
 

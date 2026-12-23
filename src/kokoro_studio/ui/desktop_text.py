@@ -88,22 +88,37 @@ VI = {
     'Strong': 'Mạnh',
     'The expressive model sets speech speed.': 'Mô hình biểu cảm tự điều chỉnh tốc độ nói.',
     'Try [angry=strong], [laugh], [sob] or [pause=0.5]. Emotion cues change the delivery of the following words.': 'Thử [angry=strong], [laugh], [sob] hoặc [pause=0.5]. Nhãn cảm xúc đổi cách đọc phần lời phía sau.',
-    'Expressive speech uses English scripts and two separate local files. See the user guide for the approved downloads.': 'Giọng biểu cảm đọc kịch bản tiếng Anh và cần hai tệp riêng trên máy. Xem hướng dẫn sử dụng để tải đúng tệp.',
+    'Expressive voices read English scripts. Download the runtime ZIP and Qwen3-TTS model once using the user guide. Select both files to use all four voices offline.': 'Giọng biểu cảm đọc kịch bản tiếng Anh. Tải tệp ZIP bộ chạy và mô hình Qwen3-TTS một lần theo hướng dẫn sử dụng. Chọn cả hai tệp để dùng bốn giọng ngoại tuyến.',
     'Runtime ZIP': 'Tệp ZIP bộ chạy',
     'Expressive model': 'Mô hình biểu cảm',
     'Browse…': 'Chọn tệp…',
+    'All four voices share a one-time download of about 1.35 GB. Once ready, they generate audio offline.': 'Bốn giọng dùng chung một gói tải khoảng 1,35 GB. Khi đã tải xong, app tạo âm thanh ngoại tuyến.',
+    'Download voice files': 'Tải tệp giọng nói',
+    'Verify voice files': 'Kiểm tra tệp giọng nói',
+    'Set up voices…': 'Thiết lập giọng nói…',
+    'Cancel download': 'Hủy tải',
+    'Download the voice files to generate audio.': 'Tải tệp giọng nói để bắt đầu tạo âm thanh.',
+    'Downloading voice files… {percent}%': 'Đang tải tệp giọng nói… {percent}%',
+    'Stopping the voice download…': 'Đang dừng tải tệp giọng nói…',
+    'Voice download cancelled.': 'Đã hủy tải tệp giọng nói.',
+    'Voice files are ready. Generate audio in Studio.': 'Tệp giọng nói đã sẵn sàng. Bạn có thể tạo âm thanh trong Studio.',
+    'Download the voice files in Voices. If you already have both files, select them here.': 'Tải tệp giọng nói trong mục Giọng nói. Nếu đã có cả hai tệp, bạn có thể chọn tại đây.',
+    'Free up disk space before downloading expressive voices.': 'Hãy giải phóng dung lượng ổ đĩa trước khi tải giọng biểu cảm.',
+    'The voice download was interrupted. Check your connection and try again.': 'Quá trình tải giọng nói bị gián đoạn. Hãy kiểm tra kết nối và thử lại.',
+    'The downloaded voice file did not pass verification. Try again.': 'Tệp giọng nói tải về không vượt qua bước kiểm tra. Hãy thử lại.',
     'Add spoken text after each emotion cue.': 'Thêm lời thoại sau mỗi nhãn cảm xúc.',
     'Use subtle, moderate or strong after an emotion cue.': 'Dùng subtle, moderate hoặc strong sau nhãn cảm xúc.',
     'Select a supported character direction.': 'Chọn thiết lập giọng phù hợp cho nhân vật.',
     'Select the runtime ZIP and model file in Settings.': 'Chọn tệp ZIP bộ chạy và mô hình trong Cài đặt.',
     'Select expressive speech assets on a local drive.': 'Chọn tệp cho giọng biểu cảm trên ổ đĩa cục bộ.',
-    'Expressive speech is currently available on Windows x64.': 'Giọng biểu cảm hiện khả dụng trên Windows x64.',
+    'Expressive speech requires Windows x64 or macOS 15 on Apple silicon.': 'Giọng biểu cảm cần Windows x64 hoặc macOS 15 trở lên trên Apple silicon.',
     'The expressive runtime ZIP does not match the approved SHA-256.': 'Tệp ZIP bộ chạy có SHA-256 khác bản đã kiểm tra.',
     'The expressive model does not match the approved SHA-256.': 'Tệp mô hình có SHA-256 khác bản đã kiểm tra.',
     'The local expressive engine could not finish a line.': 'Bộ chạy giọng biểu cảm không hoàn thành được một dòng thoại.',
+    'The local expressive engine could not load the model.': 'Bộ chạy giọng biểu cảm không nạp được mô hình.',
+    'The local expressive engine timed out while loading the model.': 'Bộ chạy giọng biểu cảm quá thời gian nạp mô hình.',
     'The local expressive engine returned unsupported audio.': 'Bộ chạy giọng biểu cảm trả về định dạng âm thanh chưa hỗ trợ.',
     'The local expressive engine timed out on a line.': 'Bộ chạy giọng biểu cảm quá thời gian xử lý một dòng thoại.',
-    'The local expressive engine could not read or write audio.': 'Bộ chạy giọng biểu cảm không đọc hoặc ghi được âm thanh.',
     'An inline pause must be between 0 and 3 seconds.': 'Khoảng nghỉ trong câu phải từ 0 đến 3 giây.',
     'Add spoken text to each line that uses a pause cue.': 'Thêm lời thoại vào mỗi dòng có nhãn ngắt nghỉ.',
     ' semitones': ' bán âm',
@@ -170,18 +185,18 @@ VI = {
 Dùng dạng <b>Tên: Nội dung</b> khi có nhiều người nói.</li>
 <li>Mở mục Nhân vật trong Phòng thu để chọn giọng và cao độ riêng cho từng người nói.
 Chọn Đóng bảng hoặc nhấn Esc để mở rộng ô kịch bản. Mức 0 giữ nguyên cao độ.
-Tốc độ và khoảng ngắt áp dụng cho cả kịch bản.
-Tạo âm thanh để nghe thử. Lần đầu cần tải mô hình và các giọng được chọn.</li>
-<li>Mở mục Giọng nói để tải trước hoặc xóa bản tải về của từng giọng Kokoro.
-Khi đang tạo âm thanh, chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
+Chỉnh khoảng nghỉ giữa các lượt trong mục Nhịp hội thoại.</li>
+<li>Trên Windows và Mac Apple silicon, mở mục Giọng nói và chọn Tải tệp giọng nói để chuẩn bị cả bốn
+giọng cùng lúc. Sau đó chọn Tạo âm thanh để nghe thử. Bản có giọng thường sẽ tải
+tệp Kokoro khi cần. Chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
 <li>Lưu dự án để giữ kịch bản và thiết lập. Lượt tạo thành công lưu bản WAV mới nhất.
 Chọn Lưu WAV hoặc Lưu MP3 để xuất tệp ra ngoài dự án. MP3 cần FFmpeg cục bộ
 với libmp3lame trên PATH.</li>
 <li>Mở mục Dự án để xem dung lượng, mở lại hoặc xóa dự án. Tệp đã xuất và bộ nhớ
 đệm giọng được giữ riêng. Cài đặt đổi ngôn ngữ giao diện.</li></ol>
 <h2>Quyền riêng tư và giấy phép</h2>
-<p>Văn bản và âm thanh được xử lý trên máy. Khi thiếu tài nguyên, ứng dụng dùng
-HTTPS để tải mô hình và giọng đã chọn từ Hugging Face.</p>
+<p>Văn bản và âm thanh được xử lý trên máy. Ứng dụng dùng HTTPS để tải tệp mô
+hình hoặc bộ chạy đã được chỉ định từ Hugging Face và GitHub.</p>
 <p>Mã dự án phát hành theo giấy phép MIT. Các thư viện và tài nguyên mô hình
 có giấy phép riêng. Dùng các nút bên dưới để đọc tài liệu trên máy.</p>""",
     'Project license': 'Giấy phép dự án',
@@ -197,20 +212,22 @@ GUIDE = """<h2>User guide</h2>
 Use <b>Name: Text</b> for a dialogue with more than one speaker.</li>
 <li>Open Characters in Studio to choose a voice and pitch for each speaker.
 Choose Close panel or press Esc to give the script more room. Zero keeps the original pitch.
-Speech speed and pauses between turns apply to the whole script. Use <b>[pause]</b>
+Set the gap between turns under Dialogue timing. Use <b>[pause]</b>
 for a short pause within a line or <b>[pause=0.5]</b> for half a second.
 Enable Balance speaker volume to bring quieter and louder voices closer together.
-Generate audio to preview it. First use downloads the model and selected voices.</li>
-<li>Use Voices to download individual Kokoro voices ahead of time or remove their
-downloaded copies. Choose Stop generating to cancel audio generation and keep the previous preview.</li>
+</li>
+<li>On Windows and Apple silicon, open Voices and choose Download voice files to prepare all four
+voices together. Select Generate audio to preview them. Builds with standard
+voices download Kokoro assets as needed. Choose Stop generating to cancel a
+generation and keep the previous preview.</li>
 <li>Save the project to keep the script and settings. Each successful generation
 saves the latest WAV in the project. Use Save WAV or Save MP3 to export a separate
 file. MP3 requires local FFmpeg with libmp3lame on PATH.</li>
 <li>Use Projects to see sizes, reopen projects or delete them. Exports and the model
 cache are stored separately. Use Settings to change the interface language.</li></ol>
 <h2>Privacy and licensing</h2>
-<p>Text and audio are processed on your computer. When assets are missing, the app
-downloads the selected Kokoro assets from Hugging Face over HTTPS.</p>
+<p>Text and audio are processed on your computer. The app downloads approved
+model or runtime files from Hugging Face and GitHub over HTTPS.</p>
 <p>The project is MIT licensed. Libraries and model assets have their own terms.
 Use the buttons below to read the guide and notices offline.</p>"""
 

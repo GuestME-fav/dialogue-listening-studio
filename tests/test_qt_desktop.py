@@ -9,6 +9,7 @@ from time import monotonic, sleep
 import numpy as np
 import pytest
 
+from kokoro_studio.core.direction import Direction
 from kokoro_studio.runtime import rendering
 
 pytestmark = pytest.mark.gui
@@ -362,6 +363,61 @@ def test_local_project_navigation_and_language(app, tmp_path, monkeypatch):
         close_window(window, app)
 
 
+def test_expressive_only_windows_sets_up_voices_from_studio(app, tmp_path, monkeypatch):
+    from kokoro_studio.runtime.projects import Draft
+    from kokoro_studio.runtime.session import AudioSession
+    from kokoro_studio.ui import desktop
+
+    paths = (str(tmp_path / 'runtime.zip'), str(tmp_path / 'model.gguf'))
+    requests = []
+
+    def download(_cache, configured, control, progress):
+        requests.append(configured)
+        control.check()
+        progress(150, 150)
+        return paths
+
+    monkeypatch.setattr(desktop, 'supported', lambda: True)
+    monkeypatch.setattr(desktop, 'voice_files', lambda _cache, configured: configured)
+    monkeypatch.setattr(desktop, 'download_voice_files', download)
+    session = AudioSession(tmp_path / 'audio')
+    window = desktop.Window(session=session, expressive_only=True)
+    try:
+        assert window.draft().expressive
+        assert window.voice_mode.isHidden()
+        assert not window.voice_tabs.isTabVisible(0)
+        assert window.generate.text() == 'Set up voices…'
+        window.generate.click()
+        assert window.pages.currentWidget() is window.voices_page
+        assert not requests
+        window.expressive_setup_button.click()
+        deadline = monotonic() + 5
+        while window.thread is not None and monotonic() < deadline:
+            app.processEvents()
+            sleep(0.02)
+        assert window.thread is None
+        assert requests == [('', '')]
+        assert window.expressive_files() == paths
+        assert window.generate.text() == 'Generate audio'
+        assert window.pages.currentWidget() is window.editor_page
+        assert not window.stop_generation_button.isVisible()
+        legacy = Draft(
+            'Exercise',
+            'Reader: A sentence.',
+            [['Reader', next(iter(desktop.VOICES))]],
+            0.9,
+            0.6,
+            [0],
+        )
+        saved = window.store.save(legacy)
+        window.project_opened(window.store.open(saved.id, session.path))
+        assert window.draft().expressive
+        assert window.draft().text == legacy.text
+        assert window.draft().directions[0].voice == 'aiden'
+    finally:
+        close_window(window, app)
+
+
 def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
     from kokoro_studio.runtime.session import AudioSession
     from kokoro_studio.ui import desktop
@@ -388,7 +444,16 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
     window = desktop.Window()
     monkeypatch.setattr(window, 'confirm', lambda *_: True)
     monkeypatch.setattr(window, 'error', lambda message: pytest.fail(message))
+    starter_profiles = (
+        Direction('aiden', 'Warm', 'calm', 'Moderate'),
+        Direction('ryan', 'Lively', 'neutral', 'Moderate'),
+        Direction('vivian', 'Measured', 'happy', 'Subtle'),
+        Direction('serena', 'Reserved', 'calm', 'Subtle'),
+    )
     try:
+        assert window.direction_editor.directions() == starter_profiles
+        assert not window.voice_mode.currentData()
+        assert not window.has_expressive_files()
         window.settings.setValue('expressive/archive', 'runtime.zip')
         window.settings.setValue('expressive/model', 'voice.gguf')
         window.voice_mode.setCurrentIndex(1)
@@ -411,6 +476,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
         assert window.thread is None
         assert window.project and window.wav
         assert [profile.voice for _, profile in heard] == ['serena', 'ryan']
+        assert heard[1][1] == starter_profiles[1]
         assert (
             heard[0][1].personality,
             heard[0][1].emotion,
@@ -419,6 +485,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
         window.new_project()
         assert window.speed.isEnabled()
         assert not window.voice_mode.currentData()
+        assert window.direction_editor.directions() == starter_profiles
         project = window.store.list()[0]
         window.project_opened(window.store.open(project.id, window.session.path))
         assert window.draft() == draft
@@ -731,7 +798,7 @@ def test_real_expressive_project_playback_and_export(app, tmp_path, monkeypatch)
     monkeypatch.setattr(
         rendering, 'synthesize', lambda *_: pytest.fail('Unexpected Kokoro call')
     )
-    window = VerificationWindow()
+    window = VerificationWindow(expressive_only=True)
     try:
         window.settings.setValue('expressive/archive', archive)
         window.settings.setValue('expressive/model', model)
@@ -741,13 +808,18 @@ def test_real_expressive_project_playback_and_export(app, tmp_path, monkeypatch)
             window.roles, ('Alex', 'Riley', 'Kim', 'Jamie'), strict=True
         ):
             role.setText(name)
+        _, personality, emotion, intensity = window.direction_editor.rows[3]
+        personality.setCurrentIndex(personality.findData('Reserved'))
+        emotion.setCurrentIndex(emotion.findData('happy'))
+        intensity.setCurrentIndex(intensity.findData('Subtle'))
         window.script.setPlainText(
             'Alex: [angry=strong] Where is the map?\n'
             'Riley: [pause=0.5] We should ask for directions.\n'
             'Kim: I see the station.\n'
-            'Jamie: [happy] We made it!'
+            'Jamie: We made it!'
         )
         draft = window.draft()
+        assert draft.directions[3] == Direction('serena', 'Reserved', 'happy', 'Subtle')
         window.generate.click()
         wait_for(lambda: window.thread is None and window.wav)
         assert window.project is not None

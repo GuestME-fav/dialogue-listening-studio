@@ -1,9 +1,50 @@
 # Technical history
 
+## 0.2.5 desktop preview
+
+- Grouped the Windows and Apple silicon desktop installers under one preview version. Both platforms use the same four expressive profiles, local pace adjustment and verified in-app voice setup. The Apple silicon build exercises the native speech.cpp worker and the exact packaged app before creating its DMG. [Release guide](RELEASING.md)
+
+## 2026-12-23 · Expressive voice setup and steadier dialogue on Windows
+
+- Windows opens with the four expressive voices and provides a shared download in the Voices page. Existing projects keep their prior WAV and can generate again with their saved expressive choices or the starter profiles. The macOS and legacy entry points retain their existing engine configuration.
+- The downloader checks each public file's size and SHA-256 and keeps complete verified files across retries. A Windows test downloaded both files into an empty cache, verified all 1,350,711,507 bytes, and removed the temporary copies. Truststore uses the Windows certificate store for these requests. [Truststore documentation](https://truststore.readthedocs.io/en/latest/)
+- The new timing pass preserves pitch and explicit pauses while reducing extreme differences between turns. In a private 12-turn listening comparison, the longest turn changed from 18.48 to 14.78 seconds. Total duration changed from 97.80 to 93.82 seconds. The supplied dialogue and generated listening samples live outside the repository and release artifacts.
+- Local CI validated six workflows and passed 64 offline, 18 interface, and two real-model tests. The packaged Windows editor generated expressive speech offline, reopened the project, played and exported audio, and stopped generation safely. The unsigned Setup passed archive integrity and embedded EXE verification. Its SHA-256 is `dcceb2efcb51ee872dfdbd0337a2ea149e0c8edd1f627d6b7e210c5a4b525c3b`. The exact Setup has yet to complete a clean install.
+- The local source ZIP audit examined 206 entries against the 26 private sample lines. It found none of the supplied sample text or audio. The verified Windows payload also excludes the private listening artifacts.
+
+## 2026-12-23 · Editable starter profiles
+
+- The Windows editor initializes four expressive character profiles when it opens and when a new project starts. The profiles set voice, personality, emotion, and intensity per character. The editor applies the saved choices when reopening a project.
+- Settings and the local user guide explain how to obtain the shared Qwen3-TTS model and speech.cpp runtime once and select both local files. The base Windows package keeps those optional assets separate. [Expressive setup and profiles](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+- Local CI validated six workflows and passed 58 offline and 17 interface tests. Two additional real-model tests verified local expressive synthesis, project reopening, playback, and export.
+- The starter-profile Windows Setup passed archive integrity and packaged offline acceptance. Its SHA-256 is `60e84d91c1831a2428affc0035980dcfe79104aac18d57dfce4f3aec8a5ee302`.
+
+## 2026-12-23 · Conversational character presets
+
+- Expressive instructions lead with a concrete description of the selected emotion. A happy character gets a bright lift on key words. Personality guides phrasing and intensity guides emphasis. Strong expression uses conversational volume. [Character presets](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+- Windows QA compared the same 12-turn hotel dialogue before and after the preset change. Both renders used Vivian with Warm, Happy and Moderate settings and Ryan with Lively, Calm and Moderate settings. The seventh turn's estimated median pitch rose from 214.3 to 285.7 Hz. Complete audio duration changed from 94.12 to 97.80 seconds. A separate four-turn scene used Aiden and Serena, with Serena's Reserved, Happy and Subtle settings. All three WAVs decoded locally. Pitch measurements describe delivery changes. Naturalness still needs listening review.
+- A matched sentence with the Happy preset produced a higher median pitch in two of four voice and personality combinations and a lower median in the other two. The presets guide the model and the result varies with the voice and text.
+- Local CI validated six workflows and passed 58 offline and 17 interface tests. Two real-model tests passed, including a saved project with a built-in happy preset and no emotion cue in that character's line. They verified playback, project reopening, and both export formats.
+- The unsigned Windows Setup passed a 7-Zip integrity check and embedded EXE comparison. Its SHA-256 is `097163dc23a60fd6154ddf9e7fbfab13dab3a577adb180803a16749cad8ed87c`. The frozen EXE contained the revised preset and passed the offline desktop acceptance check. The Setup was prepared for local testing and has yet to run through a clean install.
+
+## 2026-12-23 · Faster expressive dialogue generation on Windows
+
+- Keep one verified speech.cpp worker for each dialogue. It loads Qwen3-TTS on the first spoken fragment and receives the voice, seed, and delivery instructions for each request. DLS decodes the worker's PCM output in memory and terminates the process when generation ends or is stopped. [Speech engine boundaries](DEVELOPMENT.md#speech-engine-boundaries)
+- On a Windows machine with an Intel Core i7-1185G7, the same six-turn script and pinned model took 70.09 seconds with the previous CLI path and 54.06 seconds with the worker. Both generated 19.81 seconds of audio. The benchmark includes asset verification, model loading, and synthesis.
+- Local CI validated six workflows and passed 58 offline and 17 interface tests. Two additional offline tests used the real Qwen3-TTS model to verify delivery changes and exercise the desktop project, playback, and WAV and MP3 export. The worker's stop test verifies that cancellation ends the child process. Native Apple silicon verification of the new worker path is pending.
+- The local unsigned Windows Setup is 134,449,956 bytes with SHA-256 `d5a2f0f5f7d0971cf1ace150545f12299f800769f8279ff90309fd25884b21b9`. The 7-Zip integrity check passed and its embedded EXE matched the frozen app used for offline desktop acceptance. The adapter extracted from that EXE produced audio with two directed Qwen3-TTS voices using the bundle's Windows DLL search path. Clean installation of this particular Setup remains pending.
+
+## 2026-12-23 · Optimized Apple silicon package
+
+- Commit `46d723e` passed native macOS 15.8.3 checks, including 12 GUI tests and eight Kokoro integration tests in each network mode. The packaged app passed offline synthesis, project reopening, playback and seeking, safe generation stop, voice management, and WAV and MP3 export. The runner mounted the disk image, copied the app, and verified its signature and all 4,041 bundle entries. [Apple silicon run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51245854456)
+- Removed 88 spaCy compilation inputs and their 88 bundle symlinks. The DMG fell from 134.38 to 134.03 MiB and the app ZIP from 122.45 to 122.14 MiB. The local handoff matches all 12 artifact hashes and 201 committed source files. Its matching license companion verifies 37 Qt SDK code sections, 45 license attributions, 63 wheel code sections, and 364 eSpeak data files. First launch from Finder on a Mac remains pending. [Package identities](RELEASING.md#024-package-identities) · [Finder checklist](MACOS_FINDER_QA.md)
+
 ## 2026-12-23 · Apple silicon retry and Windows release inventory
 
 - GitHub allocated an Apple silicon runner on attempt 2 of run 51241042574. Python exited with code 139 in the Qt GUI fixture's `QApplication.shutdown()` call during teardown. The build stopped before PyInstaller. On Cocoa, the fixture and packaged acceptance now close their windows and use the process lifetime for application teardown. Native GUI and packaged acceptance remain required. [Native job](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51241042574/job/158285719689) · [Qt for Python testing lifecycle](https://doc.qt.io/qtforpython-6/considerations.html#testing-support)
 - Added a release inventory for the unsigned Windows candidate after recomputing 11 handoff hashes and 3,961 portable entry hashes. It ties clean install and offline acceptance to the exact Setup and documents the 201-file source comparison with the Apple silicon QA commit. Eight documentation and workflow-routing files differ in content. The runtime and packaging recipes match after normalizing line endings. [Windows acceptance](WINDOWS_ACCEPTANCE.md#024-windows-package-size-candidate)
+- Ran eight Kokoro integration tests on Windows against local commit `46d723e` with the pinned cached model and US and UK voices, a separate eSpeak cache, and isolated test voice databases. The Python socket audit recorded zero address lookups or connection attempts during the test run. The disconnected VM result remains the packaged installer evidence. [Data handling](PRIVACY.md)
+- Streamed all 140,916,346 bytes of the public Apple silicon DMG without GitHub authentication and verified SHA-256 `b143879aed54960b57f9da8e590c4d206fec94d56f3b508dc242c8dd7039296b`. The newer local DMG has the same filename and a different verified SHA-256. The Finder checklist records both identities and the fields needed to tie a first-open result to the correct package. [Finder checklist](MACOS_FINDER_QA.md)
 
 ## 2026-12-23 · Windows clean installation and Apple silicon QA
 

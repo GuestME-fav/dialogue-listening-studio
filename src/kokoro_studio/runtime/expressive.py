@@ -1,17 +1,20 @@
 """Opt-in offline speech.cpp adapter for pinned local assets."""
 
+import base64
 import ctypes
 import hashlib
+import json
 import os
 import platform
 import subprocess
 import sys
-import wave
 import zipfile
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from queue import Empty, SimpleQueue
 from tempfile import TemporaryDirectory
+from threading import Thread
 from time import monotonic
 from typing import BinaryIO
 
@@ -20,6 +23,7 @@ import numpy as np
 from kokoro_studio.core.audio import SAMPLE_RATE
 from kokoro_studio.core.cancellation import GenerationControl
 from kokoro_studio.core.direction import Direction
+from kokoro_studio.core.pace import steady_pace
 
 RUNTIME_SHA256 = 'cf375bfb105aa46ec982c041cd03826d7ff8aff98e31d2cc5cb103bafa3f30c2'
 MACOS_RUNTIME_SHA256 = (
@@ -35,12 +39,7 @@ def supported() -> bool:
     if sys.platform != 'darwin' or machine != 'arm64':
         return False
     major = platform.mac_ver()[0].split('.', 1)[0]
-    # The macOS adapter stays opt-in for native QA until the smoke test passes there.
-    return (
-        os.getenv('DLS_EXPRESSIVE_MACOS_QA') == '1'
-        and major.isdigit()
-        and int(major) >= 15
-    )
+    return major.isdigit() and int(major) >= 15
 
 
 def _local_asset(value: str, suffix: str) -> Path:
@@ -84,105 +83,164 @@ def _asset_digest(source: BinaryIO, control: GenerationControl | None) -> str:
 
 
 class SpeechCpp:
-    def __init__(
-        self, executable: Path, model: Path, control: GenerationControl | None = None
-    ):
-        self.executable = executable
-        self.model = model
+    def __init__(self, process: subprocess.Popen, control: GenerationControl | None):
+        self.process = process
         self.control = control
+        self.requests = SimpleQueue()
+        self.messages = SimpleQueue()
+        # Pipe I/O can block on Windows. The generation thread must keep checking Stop.
+        self.reader = Thread(target=self._read)
+        self.writer = Thread(target=self._write)
+        self.reader.start()
+        self.writer.start()
 
-    def run(self, command: list[str], text: str) -> int:
-        if self.control is not None:
-            self.control.check()
-        pending = (' '.join(text.splitlines()) + '\n').encode('utf-8')
-        deadline = monotonic() + 300
-        with subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env={**os.environ, 'SPEECH_NO_UPDATE_CHECK': '1'},
-            cwd=self.executable.parent,
-            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
-        ) as process:
+    def _read(self) -> None:
+        try:
+            for line in self.process.stdout:
+                self.messages.put(line)
+        except OSError:
+            pass
+        finally:
+            self.messages.put(None)
+
+    def _write(self) -> None:
+        try:
+            while message := self.requests.get():
+                self.process.stdin.write(message)
+                self.process.stdin.flush()
+        except OSError:
+            self.messages.put(None)
+
+    def close(self) -> None:
+        self.requests.put(None)
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.wait()
+        self.writer.join()
+        self.reader.join()
+
+    def _receive(self, deadline: float, *, error: str, timeout: str) -> dict:
+        while True:
+            if self.control is not None:
+                self.control.check()
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise RuntimeError(timeout)
             try:
-                while True:
-                    if self.control is not None:
-                        self.control.check()
-                    remaining = deadline - monotonic()
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired(command, 300)
-                    try:
-                        process.communicate(
-                            input=pending,
-                            timeout=min(0.2, remaining) if self.control else remaining,
-                        )
-                        return process.returncode
-                    except subprocess.TimeoutExpired:
-                        # communicate() keeps ownership of the pipe after a timeout.
-                        pending = None
-            finally:
-                if process.poll() is None:
-                    process.kill()
+                line = self.messages.get(timeout=min(0.2, remaining))
+            except Empty:
+                continue
+            if line is not None:
+                try:
+                    message = json.loads(line)
+                except ValueError:
+                    raise RuntimeError(error) from None
+                if isinstance(message, dict):
+                    return message
+            raise RuntimeError(error)
+
+    def wait_ready(self) -> None:
+        error = 'The local expressive engine could not load the model.'
+        message = self._receive(
+            monotonic() + 300,
+            error=error,
+            timeout='The local expressive engine timed out while loading the model.',
+        )
+        model = message.get('model')
+        if (
+            message.get('type') != 'ready'
+            or message.get('protocol') != 4
+            or not isinstance(model, dict)
+            or model.get('sample_rate') != SAMPLE_RATE
+        ):
+            raise RuntimeError(error)
 
     def __call__(self, text: str, direction: Direction) -> np.ndarray:
-        directory = self.executable.parent
-        output = directory / 'segment.wav'
-        command = [
-            str(self.executable),
-            'tts',
-            str(self.model),
-            '-o',
-            str(output),
-            '--device',
-            'cpu',
-            '--threads',
-            str(min(4, os.cpu_count() or 1)),
-            '--voice',
-            direction.voice,
-            '--language',
-            'en',
-            '--seed',
-            '17',
-            '--instructions',
-            direction.instructions(),
-        ]
-        # Keep the script out of process arguments and runtime logs.
+        if self.control is not None:
+            self.control.check()
+        request = {
+            'type': 'synthesize',
+            'id': 'line',
+            'text': ' '.join(text.splitlines()),
+            'voice': direction.voice,
+            'language': 'en',
+            'seed': 17,
+            'instructions': direction.instructions(),
+        }
+        self.requests.put((json.dumps(request) + '\n').encode('utf-8'))
+        deadline = monotonic() + 300
+        frames = bytearray()
+        sequence = 0
+        error = 'The local expressive engine could not finish a line.'
+        invalid_audio = 'The local expressive engine returned unsupported audio.'
+        while True:
+            message = self._receive(
+                deadline,
+                error=error,
+                timeout='The local expressive engine timed out on a line.',
+            )
+            if message.get('id') != 'line':
+                raise RuntimeError(error)
+            match message.get('type'):
+                case 'chunk':
+                    if message.get('seq') != sequence:
+                        raise RuntimeError(invalid_audio)
+                    try:
+                        chunk = base64.b64decode(message['pcm'], validate=True)
+                    except (KeyError, TypeError, ValueError):
+                        raise RuntimeError(invalid_audio) from None
+                    if len(chunk) % 2:
+                        raise RuntimeError(invalid_audio)
+                    frames.extend(chunk)
+                    sequence += 1
+                case 'progress':
+                    continue
+                case 'end' if message.get('stop') == 'complete':
+                    if not frames or message.get('samples') != len(frames) // 2:
+                        raise RuntimeError(invalid_audio)
+                    break
+                case _:
+                    raise RuntimeError(error)
+        samples = np.frombuffer(frames, dtype='<i2').astype(np.float32) / 32768
+        return steady_pace(samples, text, self.control)
+
+
+@contextmanager
+def _speech_worker(
+    command: list[str], control: GenerationControl | None
+) -> Iterator[SpeechCpp]:
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, 'SPEECH_NO_UPDATE_CHECK': '1'},
+            cwd=Path(command[0]).parent,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+        )
+    except OSError:
+        raise RuntimeError(
+            'The local expressive engine could not load the model.'
+        ) from None
+    with process:
+        worker = SpeechCpp(process, control)
         try:
-            if self.run(command, text):
-                raise RuntimeError(
-                    'The local expressive engine could not finish a line.'
-                )
-            with wave.open(str(output), 'rb') as reader:
-                if (
-                    reader.getframerate() != SAMPLE_RATE
-                    or reader.getnchannels() != 1
-                    or reader.getsampwidth() != 2
-                ):
-                    raise RuntimeError(
-                        'The local expressive engine returned unsupported audio.'
-                    )
-                frames = reader.readframes(reader.getnframes())
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(
-                'The local expressive engine timed out on a line.'
-            ) from None
-        except (OSError, EOFError, wave.Error):
-            raise RuntimeError(
-                'The local expressive engine could not read or write audio.'
-            ) from None
+            worker.wait_ready()
+            yield worker
         finally:
-            output.unlink(missing_ok=True)
-        return np.frombuffer(frames, dtype='<i2').astype(np.float32) / 32768
+            worker.close()
 
 
 @contextmanager
 def expressive_engine(
     archive: str, model: str, *, control: GenerationControl | None = None
-) -> Iterator[SpeechCpp]:
+) -> Iterator[Callable[[str, Direction], np.ndarray]]:
     """Verify local assets and prepare a private runtime for one generation."""
     if not supported():
-        raise ValueError('Expressive speech is currently available on Windows x64.')
+        raise ValueError(
+            'Expressive speech requires Windows x64 or macOS 15 on Apple silicon.'
+        )
     macos = sys.platform == 'darwin'
     runtime_sha256 = MACOS_RUNTIME_SHA256 if macos else RUNTIME_SHA256
     archive_path = _local_asset(archive, '.zip')
@@ -201,4 +259,23 @@ def expressive_engine(
             executable = _extract_runtime(binary, Path(directory), macos=macos)
             if control is not None:
                 control.check()
-            yield SpeechCpp(executable, model_path, control)
+            command = [
+                str(executable),
+                'worker',
+                str(model_path),
+                '--device',
+                'cpu',
+                '--threads',
+                str(min(4, os.cpu_count() or 1)),
+                '--no-warmup',
+            ]
+            worker = None
+            with ExitStack() as cleanup:
+
+                def synthesize(text: str, direction: Direction) -> np.ndarray:
+                    nonlocal worker
+                    if worker is None:
+                        worker = cleanup.enter_context(_speech_worker(command, control))
+                    return worker(text, direction)
+
+                yield synthesize

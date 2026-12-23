@@ -11,6 +11,8 @@ import sys
 
 if sys.platform != 'darwin' or platform.machine() != 'arm64' or sys.version_info[:2] != (3, 11):
     raise SystemExit('Use native Python 3.11 on macOS Apple Silicon.')
+if int(platform.mac_ver()[0].split('.', 1)[0]) < 15:
+    raise SystemExit('The expressive runtime requires macOS 15 or later.')
 PY
 
 build_root="${KOKORO_BUILD_ROOT:-$root/.build/macos-arm64}"
@@ -52,6 +54,22 @@ for voice in ('af_heart', 'bm_george'):
 PY
 "$build_python" -m pytest -q -m integration
 HF_HUB_OFFLINE=1 "$build_python" -m pytest -q -m integration
+
+assets="$("$build_python" - "$build_root/expressive-voices" <<'PY'
+import sys
+from pathlib import Path
+
+from kokoro_studio.core.cancellation import GenerationControl
+from kokoro_studio.runtime.expressive_assets import download_voice_files
+
+paths = download_voice_files(Path(sys.argv[1]), ('', ''), GenerationControl(), lambda *_: None)
+print(*paths, sep='\t')
+PY
+)"
+IFS=$'\t' read -r DLS_EXPRESSIVE_RUNTIME_ZIP DLS_EXPRESSIVE_MODEL <<< "$assets"
+export DLS_EXPRESSIVE_RUNTIME_ZIP DLS_EXPRESSIVE_MODEL
+HF_HUB_OFFLINE=1 QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-cocoa}" QT_MEDIA_BACKEND=darwin \
+    "$build_python" -m pytest -q -m integration tests/test_expressive.py tests/test_qt_desktop.py
 
 "$build_python" -m PyInstaller --noconfirm --clean \
     --workpath "$build_root/work" --distpath "$build_root/dist" packaging/studio.spec
@@ -184,6 +202,8 @@ with tempfile.TemporaryDirectory(prefix='dls-bundle-') as directory:
         timeout=30,
     )
     evidence = json.loads((output / 'bundle-acceptance.json').read_text(encoding='utf-8'))
+    if evidence.get('expressive_only') is not True:
+        raise SystemExit('The extracted app did not exercise the expressive editor.')
     with Path(archive).open('rb') as file:
         evidence['archive_sha256'] = hashlib.file_digest(file, 'sha256').hexdigest()
     evidence['mp3_decoded'] = True

@@ -4,25 +4,25 @@ import re
 from dataclasses import dataclass, replace
 
 PERSONALITIES = {
-    'Natural': 'Speak conversationally with clear phrasing and natural cadence.',
-    'Warm': 'Sound warm, approachable, and attentive.',
-    'Measured': 'Speak thoughtfully, with precise and unhurried phrasing.',
-    'Lively': 'Sound animated and spontaneous, with varied emphasis.',
-    'Reserved': 'Sound restrained and reflective, with understated emphasis.',
+    'Natural': 'Use relaxed, everyday phrasing.',
+    'Warm': 'Make the phrasing friendly and attentive.',
+    'Measured': 'Place emphasis thoughtfully, with clear phrasing.',
+    'Lively': 'Use responsive phrasing with naturally varied emphasis.',
+    'Reserved': 'Keep the phrasing simple and understated.',
 }
 EMOTIONS = {
-    'neutral': 'Keep the delivery emotionally neutral.',
-    'happy': 'Sound genuinely happy.',
-    'calm': 'Sound calm and reassuring.',
-    'angry': 'Sound angry, with firm emphasis and clear diction.',
-    'sad': 'Sound sad, with a soft, vulnerable delivery.',
-    'laugh': 'Speak with an amused, lightly laughing delivery.',
-    'sob': 'Speak tearfully, as if holding back quiet sobs.',
+    'neutral': 'Speak in a neutral, conversational voice.',
+    'happy': 'Speak in a cheerful, smiling voice with a bright lift on key words.',
+    'calm': 'Speak in a calm, reassuring voice with even phrasing.',
+    'angry': 'Let irritation show through firm stress on key words.',
+    'sad': 'Speak with quiet sadness and gentle emphasis.',
+    'laugh': 'Sound amused, with a smile in the voice and clear words.',
+    'sob': 'Let a slight catch in the voice suggest that the speaker is tearful.',
 }
 INTENSITIES = {
-    'Subtle': 'Keep the emotion subtle and easy to understand.',
-    'Moderate': 'Make the emotion clear and conversational.',
-    'Strong': 'Make the emotion pronounced while keeping the words intelligible.',
+    'Subtle': 'Keep the expression light and the words clear.',
+    'Moderate': 'Use the pace and volume of an everyday conversation.',
+    'Strong': 'Give key words more emphasis at conversational volume.',
 }
 EXPRESSIVE_VOICES = {
     'aiden': 'Aiden',
@@ -48,7 +48,9 @@ class Direction:
             or self.intensity not in INTENSITIES
         ):
             raise ValueError('Select a supported character direction.')
-        style = PERSONALITIES[self.personality] + ' ' + EMOTIONS[self.emotion]
+        # Give emotion priority. Personality describes phrasing, while intensity
+        # changes emphasis so a gentle read can still sound bright.
+        style = EMOTIONS[self.emotion] + ' ' + PERSONALITIES[self.personality]
         return (
             style
             if self.emotion == 'neutral'

@@ -21,7 +21,7 @@ Confirm that the operating system and Python both report `arm64`. Check free spa
 
 ## Build on macOS
 
-When transferring from Windows, use the source ZIP for the same version. Run `shasum -a 256 -c kokoro-listening-studio-0.2.4-source.zip.sha256` next to the archive, or use the checksum filename supplied with the handoff. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
+When transferring from Windows, use the source ZIP for the same version. Verify the archive using the accompanying SHA-256 file. Extract the ZIP and open the directory containing `pyproject.toml`. Run the repository's local CI entry point on the Mac.
 
 ```bash
 python3.11 scripts/ci.py build --macos-dmg
@@ -37,9 +37,9 @@ PyInstaller creates `Dialogue Listening Studio.app`. The script checks its arm64
 
 ## Acceptance on a Mac
 
-The build extracts the finished ZIP, verifies its ad hoc signature, and runs the extracted `.app` with `--verify-bundle` and a new temporary test directory. Four speakers share two preloaded US and UK voice presets and use distinct pitches in offline mode. The check verifies playback progress and seeking, Unicode WAV and MP3 exports, and the names, voices, pitches and WAV from a reopened project. It confirms that deletion reclaims database space while preserving the exports. It checks audio session cleanup and decodes the MP3 with the external encoder. `macos-bundle-acceptance.json` records the results and the exact ZIP's SHA-256.
+The build verifies and downloads the published expressive runtime and model outside the installer. It extracts the finished ZIP, verifies its ad hoc signature, and runs the extracted `.app` with `--verify-bundle` and a new test directory. Four expressive profiles generate audio with distinct pitches in offline mode. The check verifies playback and seeking, WAV and MP3 exports, cancellation, and project reopening. It checks audio session cleanup and decodes the MP3 with the external encoder. `macos-bundle-acceptance.json` records the results and the exact ZIP's SHA-256.
 
-Use the first-open checklist on a Mac to record the macOS version and any Finder warning. For full acceptance, generate a dialogue with US and UK voices and four different speaker pitch values. Save and reopen the project, then confirm the values are restored. Listen, seek with the mouse and keyboard, and save WAV and MP3 to Unicode paths. Disconnect the network and repeat with downloaded voices. Check the eSpeak cache, logs in `~/Library/Logs/KokoroListeningStudio/`, and temporary audio cleanup after exit. Establish the minimum macOS version from tested systems. [Finder checklist](docs/MACOS_FINDER_QA.md)
+Use the first-open checklist on a Mac to record the macOS version and any Finder warning. From the installed app, download the expressive voice files, generate a four-speaker dialogue, and confirm the project plays after reopening. Disconnect the network and generate again with the downloaded files. Check playback, exports and temporary audio cleanup. [Finder checklist](docs/MACOS_FINDER_QA.md)
 
 The ZIP is an acceptance candidate. Gatekeeper checks Developer ID and notarization by default for apps downloaded outside the App Store. Apple Developer Program enrollment is a separate distribution decision. Building from source and running the hosted QA job use the free toolchain. [Gatekeeper](https://support.apple.com/en-us/102445) · [Apple Developer Program membership](https://developer.apple.com/programs/whats-included/)
 
@@ -85,7 +85,7 @@ After the Finder test, run the same command on the Apple silicon Mac with `--cop
 
 ## Test the expressive preview on Apple silicon
 
-Use macOS 15 or later on Apple silicon with native Python 3.11. The approved upstream `speech` executable advertises macOS 15 in its Mach-O deployment target. The adapter verifies the runtime archive and model SHA-256, extracts the standalone executable to temporary storage, and runs inference on the CPU. Use this QA procedure before offering expressive speech on macOS. The published 0.2.4 DMG uses Kokoro.
+Use macOS 15 or later on Apple silicon with native Python 3.11. The approved upstream `speech` executable declares macOS 15 in its Mach-O deployment target. The adapter verifies the runtime archive and model SHA-256, extracts the standalone executable to temporary storage, and runs inference on the CPU. The native build runs these tests before packaging.
 
 1. Download the [speech.cpp 0.20.0 macOS arm64 ZIP](https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-macos-arm64-metal.zip) and confirm SHA-256 `51a42cc2b0ad5e084de9f82d9d382af9b777bfeb4f7f058c7fcbc1607940be3a`. Put it and the [pinned Qwen3-TTS GGUF](docs/USER_GUIDE.md#direct-a-characters-voice-on-windows-x64) on a local drive.
 2. Run the same native QA entry point used by the manually started **Native expressive speech QA** workflow. The command checks that different directions produce different audio and that the Qt editor can generate and reopen a four-character project and write playable WAV and MP3. Keep the JUnit XML with the tested source revision.

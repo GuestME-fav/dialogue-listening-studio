@@ -13,7 +13,7 @@ The handoff at `release/handoff-0.1.5/KokoroListeningStudio-0.1.5-Windows-x64.zi
 
 ## Open-source publication on GitHub
 
-The application is named Dialogue Listening Studio. The public repository is `GuestME-fav/dialogue-listening-studio`. The README credits Kokoro-82M as the model. [Windows preview](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.0-preview)
+The application is named Dialogue Listening Studio. The public repository is `GuestME-fav/dialogue-listening-studio`. The 0.2.5 desktop previews use Qwen3-TTS on Windows x64 and Apple silicon. [Release assets](https://github.com/GuestME-fav/dialogue-listening-studio/releases)
 
 - The project code uses the [MIT License](../LICENSE). Publish the [privacy policy](PRIVACY.md), [dependency references](PUBLIC_DEPENDENCIES.md), and [signing policy](SIGNING_WINDOWS.md) alongside the user guide.
 - Run `python scripts/ci.py source-release --release-root release/source` to build a source ZIP from the explicit allowlist. Verify the accompanying SHA-256 and the internal `SOURCE-MANIFEST.sha256`. Keep `.tools`, `release`, caches, QA artifacts, and user files outside the public repository.
@@ -33,7 +33,7 @@ The accepted 0.2.4 baseline is 138.02 MiB for the Windows Setup, 139.29 MiB for 
 
 Before removing files from a distribution, compare both inventories, retain corresponding-source and license notices, and run the exact installed package through offline generation, project reopening, playback and WAV/MP3 export. Report the actual installer reduction after building it. The spaCy wheel ships C and Cython build inputs that account for 80.58 MiB of the installed Windows baseline and about 10.03 MiB inside the portable ZIP. The packaging recipe filters those inputs and retains the compiled extensions and NLP assets. [spaCy source](https://github.com/explosion/spaCy) · [Windows build guide](../BUILD_DESKTOP.md) · [macOS build guide](../BUILD_MACOS.md)
 
-The Apple silicon baseline has 88 spaCy build inputs totaling 1.16 MiB before compression. Measure the optimized DMG after a native rebuild. Both baselines also contain 28.50 MiB of Babel locale data. Verify the transitive users and the locale behavior before reducing that dataset.
+The optimized Apple silicon bundle removes 88 spaCy build inputs and their 88 symlinks. Its DMG is 134.03 MiB and its app ZIP is 122.14 MiB. Both baselines also contain 28.50 MiB of Babel locale data. Verify the transitive users and the locale behavior before reducing that dataset. [Apple silicon build and acceptance](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51245854456)
 
 The public GitHub repository is `GuestME-fav/dialogue-listening-studio`. The Python distribution `kokoro-listening-studio` and import package `kokoro_studio` identify source installs. Packaged app identifiers and local settings and storage paths provide upgrade compatibility across releases. When changing a download link, verify the release asset name and digest against the handoff. [Public repository](https://github.com/GuestME-fav/dialogue-listening-studio)
 
@@ -55,8 +55,9 @@ PyInstaller builds the default Windows portable package, which is the target for
 | Windows 0.2.4 package size candidate | The 128.22 MiB unsigned Setup starts with SHA-256 `528409cd` and the portable ZIP starts with `2ceab9a3`. The Setup payload matches the offline-tested portable bundle. The local handoff includes `windows-size-publication-review.json` with verified hashes, source comparison, dependency evidence, and signing status. [Windows size and acceptance](WINDOWS_ACCEPTANCE.md#024-windows-package-size-candidate) |
 | macOS 0.2.4 public preview | The DMG wraps the accepted arm64 ZIP. The Apple silicon runner verified the copied app and matching inventory. First open from Finder on a user's Mac is pending. [Public package and reports](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.4-macos-preview) |
 | macOS 0.2.4 voice library and unsaved draft candidate | The local arm64 ZIP starts with SHA-256 `27ee7387` and the DMG starts with `e8b6bc88`. The runner verified all 4,217 bundle entries after copying from the DMG. The app uses ad hoc signing. First open in Finder on a user's Mac is pending. [Native run, attempt 2](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51140733199/attempts/2) |
+| macOS 0.2.4 optimized candidate | The 134.03 MiB DMG starts with SHA-256 `bdafd7d3` and the 122.14 MiB app ZIP starts with `d08c790f`. The runner verified all 4,041 bundle entries after copying the ad hoc signed app from the disk image. First open from Finder is pending. [Apple silicon run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51245854456) |
 
-The Windows download on the published README points to the 0.2.0 preview. Use the full SHA-256 from each handoff when identifying packages for a future publication.
+Use the full SHA-256 from each handoff when identifying packages for a future publication. Keep earlier preview tags and their assets available.
 
 ## macOS arm64
 
@@ -67,3 +68,5 @@ For the Apple silicon preview, tie the release tag and source archive to the com
 For a fresh runner build, keep `macos-build-source.txt` and `SHA256SUMS-HANDOFF.txt` with the downloaded artifact. Confirm the commit and run attempt on GitHub and check all of the handoff hashes before attaching the binaries. The job builds the app from the same extracted source ZIP that it uploads.
 
 For commit `17c3c260`, the local `.build/local-ci/macos-17c3c260-handoff.txt` points to the saved artifact. The handoff audit records all 12 SHA-256 values, including `e8b6bc886651e39d83093c54bedb24c934890627dfe5e9dc71f8dd745fb843d1` for the DMG and `be28160f7bdf850d8d6cf9610245085aece971a24d1992ec49a6cca729c6b89c` for the source ZIP. Use the Qt notices under `.build/local-ci/macos-17c3c260-provenance/` for this candidate.
+
+For commit `46d723e`, the local `.build/ma-46d723e/` holds the verified Actions artifact. The DMG SHA-256 is `bdafd7d3b3a4c01ff8ed80ce1095d624cc3f8c19ddabb111072810aaee0f84a7` and the source ZIP SHA-256 is `4f9b698559c3066d0d7e00aa26ab5fdf7637a217b46b0915022b068fce9040fd`. Use the release inventory and matching Qt notices under `.build/mp-46d723e/`. [Finder checklist](MACOS_FINDER_QA.md)

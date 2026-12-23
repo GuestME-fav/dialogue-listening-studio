@@ -236,7 +236,6 @@ def expressive_job(args: argparse.Namespace) -> None:
         **os.environ,
         'DLS_EXPRESSIVE_RUNTIME_ZIP': str(archive),
         'DLS_EXPRESSIVE_MODEL': str(model),
-        'DLS_EXPRESSIVE_MACOS_QA': '1',
         'HF_HUB_OFFLINE': '1',
         'QT_MEDIA_BACKEND': 'darwin' if sys.platform == 'darwin' else 'windows',
     }

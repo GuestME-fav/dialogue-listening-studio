@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import sys
 import zipfile
@@ -38,13 +39,10 @@ def test_unapproved_assets_never_reach_extraction(tmp_path, monkeypatch, bad_ass
             pytest.fail('unapproved assets passed verification')
 
 
-def test_macos_expressive_runtime_stays_in_native_qa(monkeypatch):
+def test_macos_expressive_runtime_requires_macos_15_on_arm64(monkeypatch):
     monkeypatch.setattr(expressive, 'sys', SimpleNamespace(platform='darwin'))
     monkeypatch.setattr(expressive.platform, 'machine', lambda: 'arm64')
     monkeypatch.setattr(expressive.platform, 'mac_ver', lambda: ('15.8.3', (), 'arm64'))
-    monkeypatch.delenv('DLS_EXPRESSIVE_MACOS_QA', raising=False)
-    assert not expressive.supported()
-    monkeypatch.setenv('DLS_EXPRESSIVE_MACOS_QA', '1')
     assert expressive.supported()
     monkeypatch.setattr(expressive.platform, 'mac_ver', lambda: ('14.8.3', (), 'arm64'))
     assert not expressive.supported()
@@ -67,12 +65,22 @@ def test_cancelling_expressive_call_stops_its_child_process(tmp_path):
     control = GenerationControl()
     ready = tmp_path / 'started'
     unfinished = tmp_path / 'unfinished'
-    executable = Path(sys.executable)
     command = [
-        str(executable),
+        sys.executable,
+        '-u',
         '-c',
-        'from pathlib import Path; import sys, time; sys.stdin.read(); '
-        'Path(sys.argv[1]).touch(); time.sleep(10); Path(sys.argv[2]).touch()',
+        """
+from pathlib import Path
+import json
+import sys
+import time
+
+print(json.dumps({'type': 'ready', 'protocol': 4, 'model': {'sample_rate': 24000}}))
+json.loads(sys.stdin.readline())
+Path(sys.argv[1]).touch()
+time.sleep(10)
+Path(sys.argv[2]).touch()
+""",
         str(ready),
         str(unfinished),
     ]
@@ -86,13 +94,59 @@ def test_cancelling_expressive_call_stops_its_child_process(tmp_path):
     stopper = Thread(target=stop_after_start)
     stopper.start()
     try:
-        worker = expressive.SpeechCpp(executable, tmp_path, control)
         with pytest.raises(GenerationCancelled):
-            worker.run(command, 'Sample text.')
+            with expressive._speech_worker(command, control) as worker:
+                worker('Sample text.', Direction('ryan', 'Lively', 'calm', 'Moderate'))
     finally:
         stopper.join()
     assert ready.is_file()
     assert not unfinished.exists()
+    assert worker.process.poll() is not None
+
+
+def test_speech_worker_reuses_process_and_sends_each_direction(tmp_path):
+    records = tmp_path / 'requests.jsonl'
+    command = [
+        sys.executable,
+        '-u',
+        '-c',
+        """
+import base64
+import json
+import struct
+import sys
+
+print(json.dumps({'type': 'ready', 'protocol': 4, 'model': {'sample_rate': 24000}}))
+with open(sys.argv[1], 'w', encoding='utf-8') as log:
+    for line in sys.stdin:
+        request = json.loads(line)
+        log.write(line)
+        log.flush()
+        sample = 5000 if request['voice'] == 'ryan' else 8000
+        audio = base64.b64encode(struct.pack('<h', sample)).decode('ascii')
+        for sequence in range(2):
+            print(json.dumps({'type': 'chunk', 'id': request['id'],
+                              'seq': sequence, 'pcm': audio}))
+        print(json.dumps({'type': 'end', 'id': request['id'],
+                          'samples': 2, 'stop': 'complete'}))
+""",
+        str(records),
+    ]
+    happy = Direction('aiden', 'Reserved', 'happy', 'Subtle')
+    angry = Direction('ryan', 'Lively', 'angry', 'Strong')
+    with expressive._speech_worker(command, None) as worker:
+        assert np.array_equal(worker('One\nline.', happy), [8000 / 32768] * 2)
+        assert worker.process.poll() is None
+        assert np.array_equal(worker('Second line.', angry), [5000 / 32768] * 2)
+    first, second = map(json.loads, records.read_text(encoding='utf-8').splitlines())
+    assert first['text'] == 'One line.'
+    assert first['instructions'] == happy.instructions()
+    assert first['instructions'].startswith('Speak in a cheerful, smiling voice')
+    assert 'bright lift on key words' in first['instructions']
+    assert second['text'] == 'Second line.'
+    assert second['instructions'] == angry.instructions()
+    assert first['seed'] == second['seed'] == 17
+    assert worker.process.poll() is not None
 
 
 @pytest.mark.integration
@@ -107,10 +161,10 @@ def test_real_local_expressive_model_changes_delivery():
 
     text = 'I thought you had the map.'
     calm = Direction('aiden', 'Measured', 'calm', 'Subtle')
-    angry = Direction('aiden', 'Measured', 'angry', 'Strong')
+    happy = Direction('aiden', 'Measured', 'happy', 'Subtle')
     with expressive.expressive_engine(archive, model) as synthesize:
         neutral_read = synthesize(text, calm)
-        directed_read = synthesize(text, angry)
+        directed_read = synthesize(text, happy)
     for clip in (neutral_read, directed_read):
         assert clip.ndim == 1
         assert clip.size >= 24000

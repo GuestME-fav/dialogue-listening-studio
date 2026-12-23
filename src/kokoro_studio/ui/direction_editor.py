@@ -29,7 +29,16 @@ _COLUMNS = (
     ('Emotion', 'emotion', {key: key.title() for key in EMOTIONS}),
     ('Intensity', 'intensity', {key: key for key in INTENSITIES}),
 )
-DEFAULT_DIRECTIONS = tuple(Direction(voice=voice) for voice in EXPRESSIVE_VOICES)
+DEFAULT_DIRECTIONS = (
+    Direction(voice='aiden', personality='Warm', emotion='calm'),
+    Direction(voice='ryan', personality='Lively'),
+    Direction(
+        voice='vivian', personality='Measured', emotion='happy', intensity='Subtle'
+    ),
+    Direction(
+        voice='serena', personality='Reserved', emotion='calm', intensity='Subtle'
+    ),
+)
 
 
 class DirectionEditor(QWidget):

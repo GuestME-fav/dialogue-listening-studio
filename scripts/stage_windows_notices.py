@@ -11,12 +11,13 @@ from build_espeak_windows import BUILD_INFO, digest, verify_payload
 
 NOTICE_SOURCE = Path(__file__).resolve().parent.parent / 'packaging' / 'windows-notices'
 
-# These wheels supply the binaries described by the checked-in license material.
+# These wheels supply files and license notices for the distribution.
 REVIEWED_VERSIONS = {
     'espeakng-loader': '0.2.4',
     'num2words': '0.5.14',
     'phonemizer-fork': '3.3.2',
     'pyinstaller': '6.22.3',
+    'truststore': '0.10.5',
 }
 
 
@@ -148,6 +149,7 @@ def stage_notices(bundle: Path, numpy_info: Path) -> None:
         'num2words/COPYING': wheel_license('num2words', 'COPYING'),
         'eSpeak-NG/phonemizer-fork-LICENSE': wheel_license('phonemizer-fork'),
         'PyInstaller/COPYING.txt': wheel_license('pyinstaller', 'COPYING.txt'),
+        'truststore/LICENSE': wheel_license('truststore'),
         **numpy_notices(bundle / '_internal', numpy_info),
         **onnx_notices(bundle / '_internal'),
     }

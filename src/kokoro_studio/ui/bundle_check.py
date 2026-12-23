@@ -41,10 +41,15 @@ def verify_bundle(output: Path) -> None:
     app = QApplication([])
     session = AudioSession(output / 'sessions')
     store = ProjectStore(output / 'projects.sqlite3')
+    settings = QSettings(str(output / 'settings.ini'), QSettings.Format.IniFormat)
+    archive = os.getenv('DLS_EXPRESSIVE_RUNTIME_ZIP')
+    model = os.getenv('DLS_EXPRESSIVE_MODEL')
+    expressive_only = bool(archive and model)
+    if expressive_only:
+        settings.setValue('expressive/archive', archive)
+        settings.setValue('expressive/model', model)
     window = VerificationWindow(
-        store,
-        session=session,
-        settings=QSettings(str(output / 'settings.ini'), QSettings.Format.IniFormat),
+        store, session=session, settings=settings, expressive_only=expressive_only
     )
     window.show()
 
@@ -148,17 +153,32 @@ def verify_bundle(output: Path) -> None:
             raise ValueError('Stopping generation changed the previous result.')
 
         window.show_page('Voices')
-        wait_for(lambda: window.thread is None, 'List downloaded voices')
-        if not {'af_heart', 'bm_george'} <= window.local_voices:
-            raise ValueError('The voices used to generate the dialogue are missing.')
-        window.voice_list.setCurrentItem(window.voice_rows['bm_george'])
-        window.remove_voice_button.click()
-        wait_for(lambda: window.thread is None, 'Remove downloaded voice')
-        if 'bm_george' in window.local_voices or 'af_heart' not in window.local_voices:
-            raise ValueError('Removing a voice did not update the local voice list.')
-        if window.draft() != draft or not window.wav or not Path(window.wav).is_file():
-            raise ValueError('Removing a voice changed the current project audio.')
-        window.voice_tabs.setCurrentIndex(1)
+        if expressive_only:
+            if not draft.expressive or window.voice_tabs.isTabVisible(0):
+                raise ValueError('The editor must offer only expressive voices.')
+        else:
+            wait_for(lambda: window.thread is None, 'List downloaded voices')
+            if not {'af_heart', 'bm_george'} <= window.local_voices:
+                raise ValueError(
+                    'The voices used to generate the dialogue are missing.'
+                )
+            window.voice_list.setCurrentItem(window.voice_rows['bm_george'])
+            window.remove_voice_button.click()
+            wait_for(lambda: window.thread is None, 'Remove downloaded voice')
+            if (
+                'bm_george' in window.local_voices
+                or 'af_heart' not in window.local_voices
+            ):
+                raise ValueError(
+                    'Removing a voice did not update the local voice list.'
+                )
+            if (
+                window.draft() != draft
+                or not window.wav
+                or not Path(window.wav).is_file()
+            ):
+                raise ValueError('Removing a voice changed the current project audio.')
+            window.voice_tabs.setCurrentIndex(1)
         library = window.expressive_voice_library
         if [library.item(i).text() for i in range(library.count())] != list(
             EXPRESSIVE_VOICES.values()
@@ -203,7 +223,8 @@ def verify_bundle(output: Path) -> None:
             'database_bytes_after_delete': bytes_after_delete,
             'exports_preserved': True,
             'generation_stopped_safely': True,
-            'voice_download_removed': True,
+            'voice_download_removed': not expressive_only,
+            'expressive_only': expressive_only,
             'voice_groups_visible': True,
             'wav_sha256': exported_hashes[wav],
             'mp3_sha256': exported_hashes[mp3],

@@ -85,11 +85,13 @@ For unattended installation, use `/VERYSILENT /SP- /NORESTART /LOG="C:\path\koko
 - Since 0.1.5, upgrade cleanup uses a list of file paths and SHA-256 hashes. The list includes leftovers from 0.1.3 and 0.1.5 copies of canonical CRT DLLs. The build excludes files reinstated in the new package from cleanup. When upgrading the registered installation path, Setup handles matching files after installing. Modified files and links are preserved.
 - Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
-The bundle includes the Python runtime, native libraries, and English spaCy language model. Kokoro downloads speech model weights and voices to the user cache on first use. The optional Qwen3-TTS model and speech.cpp runtime are separate assets. Review the [release size checks](docs/RELEASING.md#repository-and-release-file-sizes) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
+The bundle includes the Python runtime and native libraries used by the cross-platform source. In the current Windows editor, use **Voices** → **Download voice files** to obtain the shared Qwen3-TTS model and speech.cpp runtime. Both stay outside the installed program directory. Review the [release size checks](docs/RELEASING.md#repository-and-release-file-sizes) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
 
 ### Verify the portable bundle offline
 
 Use the exact extracted release ZIP, a cache containing the pinned model, vocabulary, Heart and George voices, and a local FFmpeg installation on `PATH`. Choose a new evidence folder. The verification command uses a separate project database and performs local synthesis, playback and seek, WAV and MP3 export, project reopening and project deletion. It checks that deletion reclaims database space and preserves both exports. Keep `bundle-acceptance.json` with the SHA-256 of the tested ZIP.
+
+For the current Windows expressive editor, set `DLS_EXPRESSIVE_RUNTIME_ZIP` and `DLS_EXPRESSIVE_MODEL` to the approved local ZIP and GGUF before running the same command. This exercises the expressive-only window offline with its four starter profiles. The Kokoro cache described above is for the standard-voice verification path.
 
 ```powershell
 $env:HF_HUB_CACHE = $verifiedModelCache

@@ -14,9 +14,10 @@ The Windows recipe builds a portable package with ONNX Runtime and Qt's Windows 
 
 ## Optional expressive preview
 
-The current Desktop source can use separately downloaded expressive speech assets on Windows x64. The runtime and model are obtained directly from their publishers. Both assets stay outside the app installers and source ZIP. [Pinned files and hashes](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
+The Windows and macOS desktop builds download their shared expressive speech assets from the publishers. Both assets stay outside the app installers and source ZIP. [Pinned files and hashes](USER_GUIDE.md#expressive-voices-on-desktop)
 
 | Component | License and source |
 | --- | --- |
-| speech.cpp 0.20.0 | [MIT license](https://github.com/nyosegawa/speech.cpp/blob/v0.20.0/LICENSE) and [tagged source](https://github.com/nyosegawa/speech.cpp/tree/v0.20.0). The app uses the Windows x64 CLI with its upstream native libraries on the CPU. |
+| speech.cpp 0.20.0 | [MIT license](https://github.com/nyosegawa/speech.cpp/blob/v0.20.0/LICENSE) and [tagged source](https://github.com/nyosegawa/speech.cpp/tree/v0.20.0). The app runs the approved Windows x64 or Apple silicon CLI on the CPU. |
 | Qwen3-TTS 1.7B CustomVoice Q4_K | Apache-2.0. [Pinned GGUF model card and weights](https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/tree/a72e6c6575d67652488cdffc1c863215a9899978) and [original model revision](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tree/0c0e3051f131929182e2c023b9537f8b1c68adfe). |
+| Truststore 0.10.5 | [MIT license](https://github.com/sethmlarson/truststore/blob/v0.10.5/LICENSE). Uses the operating system certificate store when downloading expressive voice files. |
