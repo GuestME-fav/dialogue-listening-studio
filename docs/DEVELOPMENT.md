@@ -113,7 +113,7 @@ python scripts/ci.py build
 | `workflow` | Validates all `.github/workflows/` YAML files with the pinned upstream actionlint release. The first run fetches the tool and verifies its SHA-256. |
 | `check` | Creates a test venv, installs `dev`, and runs Ruff, offline pytest, and checkpoint validation. |
 | `interfaces` | Creates an interface venv, tests Qt, FFmpeg, and Gradio, and writes `.build/local-ci/interface-tests.xml`. Use `--report` to choose another file. |
-| `build` | Runs the packaging recipe for the current OS. See [Windows x64](../BUILD_DESKTOP.md) and [macOS arm64](../BUILD_MACOS.md). |
+| `build` | Runs the packaging recipe for the current OS. See [Windows x64](../BUILD_DESKTOP.md), [macOS arm64](../BUILD_MACOS.md), and [Linux x86_64](../BUILD_LINUX.md). |
 | `source-release` | Builds an allowlisted source ZIP with an internal file manifest and a checksum for the ZIP. Use `--release-root` to choose a different output directory. |
 | `windows-signing-input` | Verifies the source-built eSpeak payload and emits the portable signing ZIP, inventory, and SHA-256 in a new directory. [Usage](../BUILD_DESKTOP.md#build-espeak-ng-from-source-for-distribution) |
 

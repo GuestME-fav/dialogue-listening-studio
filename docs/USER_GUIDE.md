@@ -22,7 +22,7 @@ When you choose **Generate audio**, DLS automatically downloads a missing voice 
 
 ## Expressive voices on desktop
 
-The Windows x64 and Apple silicon macOS 15 desktop builds use Qwen3-TTS expressive voices for English scripts. Open **Voices** and choose **Download voice files**. The four voices share one download of about 1.35 GB. The status shows progress and **Cancel download** stops the transfer. Retrying keeps any file that already passed verification. When the files are ready, the app returns to Studio and generates audio offline.
+The Windows x64, Apple silicon macOS and Linux x86_64 desktop builds use Qwen3-TTS expressive voices for English scripts. Open **Voices** and choose **Download voice files**. The four voices share one download of about 1.35 GB. The status shows progress and **Cancel download** stops the transfer. Retrying keeps any file that already passed verification. When the files are ready, the app returns to Studio and generates audio offline.
 
 If you already have the files, select the original ZIP under **Runtime ZIP** and the GGUF file under **Expressive model** in **Settings**. **Verify voice files** checks your local files and downloads any approved file needed to repair the setup. Both files stay separate from the installer.
 
@@ -30,6 +30,7 @@ If you already have the files, select the original ZIP under **Runtime ZIP** and
 | --- | --- |
 | [speech.cpp 0.20.0 Windows x64 Vulkan ZIP](https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-windows-x64-vulkan.zip) | `cf375bfb105aa46ec982c041cd03826d7ff8aff98e31d2cc5cb103bafa3f30c2` |
 | [speech.cpp 0.20.0 macOS arm64 Metal ZIP](https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-macos-arm64-metal.zip) | `51a42cc2b0ad5e084de9f82d9d382af9b777bfeb4f7f058c7fcbc1607940be3a` |
+| [speech.cpp 0.20.0 Linux x86_64 CPU ZIP](https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-linux-x64-cpu.zip) | `656efca32843612ef119de566b90fbe0599b9d451b647144cdb102903b2ac7e9` |
 | [Qwen3-TTS CustomVoice Q4_K GGUF, 1.33 GB](https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/resolve/a72e6c6575d67652488cdffc1c863215a9899978/Qwen3-TTS-12Hz-1.7B-CustomVoice-Q4_K.gguf) | `d643b25ffa11e7c9687aae50d21b5a47076c4f5642c5e6b957f101a98024cc74` |
 
 Review Aiden, Ryan, Vivian, and Serena under **Voices**. In Studio, open **Characters**, select each character by name and choose a voice, personality, default emotion, and intensity. DLS slightly adjusts unusually fast or slow expressive clips and retains the pauses you set. Use **Dialogue timing** for between-turn pauses and volume balancing. When opening a project made with standard voices, DLS uses the saved expressive profiles or the starter profiles for the next generation. The previous WAV plays as saved.
@@ -72,6 +73,8 @@ Choose **English** or **Tiếng Việt** in **Settings**. The language choice is
 Turn on **Use downloaded Kokoro assets only** in Settings after downloading the model and your preferred voices. This keeps later generation in the local cache even while the computer is connected. Choose a previously downloaded voice or turn the setting off when you want the app to fetch a missing asset.
 
 On Windows, the installer uses the installed Visual C++ v14 Redistributable x64. Open **Dialogue Listening Studio** from Start. Use Windows Settings to uninstall the app. Your project database, model cache and exports remain in their own locations. [Windows runtime requirements](../BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine)
+
+On compatible Linux x86_64 systems, install the Debian package with a package manager or make the AppImage executable and open it. Install FFmpeg for AppImage MP3 exports. [Linux installation guide](../BUILD_LINUX.md#install-and-run)
 
 ## Privacy and licenses
 
