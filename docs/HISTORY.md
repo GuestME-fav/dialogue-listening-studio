@@ -2,6 +2,8 @@
 
 ## 0.2.5 desktop preview
 
+- Published the Windows x64 Setup and Apple silicon DMG from source commit `46cf129d633f1a6233cb2b0a19f80ca62e9f54fe`. The exact Windows setup passed clean installation and offline acceptance. The macOS bundle passed offline synthesis and export on macOS 15.8.3. [Published preview and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-preview)
+
 - Grouped the Windows and Apple silicon desktop installers under one preview version. Both platforms use the same four expressive profiles, local pace adjustment and verified in-app voice setup. The Apple silicon build exercises the native speech.cpp worker and the exact packaged app before creating its DMG. [Release guide](RELEASING.md)
 
 ## 2026-12-23 · Expressive voice setup and steadier dialogue on Windows

@@ -18,6 +18,8 @@ The 0.2.4 handoff includes `DialogueListeningStudio-0.2.4-macOS-Qt-Notices.zip` 
 
 Keep the companion notices, matching source archives and checksum manifest available with the distribution.
 
+The published 0.2.5 Apple silicon DMG has SHA-256 `b6e64cc1e79f2243cbe31036ca451d9dae871b78aced1a044d802ac574b0dc71`. Its matching Qt notices ZIP has SHA-256 `6e2ae4ea694fa0e27fd7df4a2f1f2aac60ea25763179d5c9b62a41a800a14a49`. The macOS 15.8.3 runner verified offline expressive synthesis, playback, audio export and cancellation before validating the ad hoc signed app inside the DMG. First launch from Finder on a physical Mac remains pending. [Native run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51314803483/attempts/2)
+
 The local voice library and unsaved draft candidate has app ZIP SHA-256 `27ee738732a9662f7b4f6e9638f695d1b5d0b1b5238c1487a30770d47c06d1c8`. Its matching Qt notices ZIP has SHA-256 `2bc207c9faa6fc99077463acf58d3959e85c89ed699937c7bbe68e635713ca38`. Verification matched 37 Qt SDK code sections, 63 code sections from five wheels, and all 364 eSpeak data file hashes in the bundled build record. The eSpeak dylib's arm64 code section matches the earlier preview. [Native run, attempt 2](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51140733199/attempts/2)
 
 The optimized 0.2.4 candidate from commit `46d723e` has app ZIP SHA-256 `d08c790fccaa1a382db3b1ec390f3b44d4a985a3d96c4f29ee47d8dd70fa0f66`. Its matching Qt notices ZIP has SHA-256 `b19686c396f7c7248294854bdbc42ef4e6b62c0d34eb3990b75fa6dd2c4b6af1`. The code-section and eSpeak data checks passed again for this exact ZIP. [Apple silicon run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51245854456)

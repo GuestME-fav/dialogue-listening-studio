@@ -9,6 +9,8 @@ Each handoff groups accepted changes into a version. Keep trial builds in separa
 - The project owner decides how to distribute and sign the Windows installer.
 - See [Windows candidates and local acceptance results](WINDOWS_ACCEPTANCE.md).
 
+The 0.2.5 Windows preview uses Qwen3-TTS. Release evidence ties its Setup to commit `46cf129d633f1a6233cb2b0a19f80ca62e9f54fe`, the portable inventory, and an offline clean-install test. [Windows 0.2.5 acceptance](WINDOWS_ACCEPTANCE.md#025-expressive-desktop-preview)
+
 The handoff at `release/handoff-0.1.5/KokoroListeningStudio-0.1.5-Windows-x64.zip` has SHA-256 `8dbdbbf9555c73616882b1a4a03f27f78e32cf03b794e45c43fd2f7d3ac535c3`. The repository records additional acceptance evidence and source references collected after handoff. [First use with an empty cache](WINDOWS_ACCEPTANCE.md#first-use-with-an-empty-cache) · [Qt Multimedia and eSpeak source references](WINDOWS_NOTICES.md#version-specific-source-references)
 
 ## Open-source publication on GitHub

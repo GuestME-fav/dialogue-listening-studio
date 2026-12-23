@@ -1,5 +1,11 @@
 # Windows x64 acceptance testing
 
+## 0.2.5 expressive desktop preview
+
+The unsigned Setup EXE for commit `46cf129d633f1a6233cb2b0a19f80ca62e9f54fe` is 134,459,770 bytes. Its SHA-256 is `e727396bbbfcf1a55143d1fdfbd5ec18e3c2069b4092e34c6ef45721a5d124d8`. The separate Setup verifier matched 3,962 portable files and three NSIS resources.
+
+On a disconnected Windows 11 build 26300 virtual machine, the installer ran under a standard user and created the Start menu shortcut. The installed app used its four Qwen3-TTS voices offline, reopened a saved project, played and exported audio, and stopped generation safely. An independent decoder verified the WAV and MP3 exports. A duplicate installation was refused. Uninstall and reinstall succeeded, with the earlier project database and an exported WAV unchanged. The release assets include the installer and acceptance report.
+
 ## 0.2.4 Windows package size candidate
 
 | Artifact | Baseline | Optimized |
