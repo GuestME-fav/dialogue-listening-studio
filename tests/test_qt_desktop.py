@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -25,8 +26,9 @@ def app():
         else:
             application = QApplication([])
             yield application
-            # Release Qt before Python finalizes the native multimedia modules.
-            application.shutdown()
+            # Cocoa tears down its application with the process.
+            if sys.platform != 'darwin':
+                application.shutdown()
 
 
 def close_window(window, app):

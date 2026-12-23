@@ -4,6 +4,7 @@ on:
   push:
     # The native packaging workflow covers this branch after local verification.
     branches-ignore: [qa/macos-arm64]
+    tags: ['**']
   pull_request:
   workflow_dispatch:
 

@@ -1,5 +1,15 @@
 # Technical history
 
+## 2026-12-23 · Apple silicon retry and Windows release inventory
+
+- GitHub allocated an Apple silicon runner on attempt 2 of run 51241042574. Python exited with code 139 in the Qt GUI fixture's `QApplication.shutdown()` call during teardown. The build stopped before PyInstaller. On Cocoa, the fixture and packaged acceptance now close their windows and use the process lifetime for application teardown. Native GUI and packaged acceptance remain required. [Native job](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51241042574/job/158285719689) · [Qt for Python testing lifecycle](https://doc.qt.io/qtforpython-6/considerations.html#testing-support)
+- Added a release inventory for the unsigned Windows candidate after recomputing 11 handoff hashes and 3,961 portable entry hashes. It ties clean install and offline acceptance to the exact Setup and documents the 201-file source comparison with the Apple silicon QA commit. Eight documentation and workflow-routing files differ in content. The runtime and packaging recipes match after normalizing line endings. [Windows acceptance](WINDOWS_ACCEPTANCE.md#024-windows-package-size-candidate)
+
+## 2026-12-23 · Windows clean installation and Apple silicon QA
+
+- The optimized Setup passed clean installation, duplicate refusal, offline audio acceptance, uninstall and reinstall in a disconnected Windows 11 clone. Setup correctly required the Microsoft Visual C++ runtime. The installed payload matched all 3,961 files, and the database and WAV fixtures retained their hashes through removal. [Windows clean installation](WINDOWS_ACCEPTANCE.md#024-windows-package-size-candidate)
+- Local CI validated six workflows and passed 57 offline and 17 interface tests on commit `dbc2f264`. The source ZIP audit matched 201 files to that commit, including the Windows notice with an uppercase extension. A push to `qa/macos-arm64` triggered one native packaging job. GitHub reported a capacity constraint and ended the run without allocating a hosted runner. The job executed no build steps and returned no artifacts. [Apple silicon packaging run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51241042574)
+
 ## 2026-12-23 · Repository rename, speech rendering, and package size
 
 - The owner renamed the repository to `GuestME-fav/dialogue-listening-studio`. GitHub returned the same public repository ID and `main` branch, with both existing preview downloads at the new address. The project retains its Python package, installed app identifiers, and project storage paths for compatibility. [Repository](https://github.com/GuestME-fav/dialogue-listening-studio)

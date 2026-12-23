@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import sys
 import time
 import wave
 from pathlib import Path
@@ -212,7 +213,9 @@ def verify_bundle(output: Path) -> None:
             window.close()
             window.deleteLater()
             app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            app.shutdown()
+            # Match the desktop launcher lifecycle on Cocoa.
+            if sys.platform != 'darwin':
+                app.shutdown()
 
     if session.path.exists():
         raise RuntimeError('The audio session was not removed on exit.')
