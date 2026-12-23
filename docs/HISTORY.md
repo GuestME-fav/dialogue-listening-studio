@@ -1,5 +1,9 @@
 # Technical history
 
+## 0.2.5 Linux x86_64 preview
+
+- Built the AppImage and Debian package from commit `ee980787e73150c78bbea58def7d5cebb38df94b` on Ubuntu 22.04. A Debian 13 container installed the Debian package and ran both package formats with the network disabled. Verified project reopening, playback, safe cancellation, WAV and MP3 exports and the artifact digests. The Debian X11 package dependencies are declared explicitly. [Linux build guide](../BUILD_LINUX.md) · [Native acceptance](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51325097494)
+
 ## 0.2.5 desktop preview
 
 - Published the Windows x64 Setup and Apple silicon DMG from source commit `46cf129d633f1a6233cb2b0a19f80ca62e9f54fe`. The exact Windows setup passed clean installation and offline acceptance. The macOS bundle passed offline synthesis and export on macOS 15.8.3. [Published preview and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-preview)

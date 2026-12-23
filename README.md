@@ -13,6 +13,12 @@
   <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.5-preview/DialogueListeningStudio-0.2.5-macos-arm64.dmg">
     <img src="https://img.shields.io/badge/macOS_Apple_silicon-Download_Preview_.dmg-454b58?style=for-the-badge" alt="Download macOS Apple silicon preview DMG">
   </a>
+  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.5-linux-preview/dialogue-listening-studio_0.2.5_amd64.deb">
+    <img src="https://img.shields.io/badge/Debian_x86__64-Download_.deb-a80030?style=for-the-badge" alt="Download the Debian x86_64 package">
+  </a>
+  <a href="https://github.com/GuestME-fav/dialogue-listening-studio/releases/download/v0.2.5-linux-preview/DialogueListeningStudio-0.2.5-linux-x86_64.AppImage">
+    <img src="https://img.shields.io/badge/Linux_x86__64-Download_AppImage-326451?style=for-the-badge" alt="Download the Linux x86_64 AppImage">
+  </a>
 </p>
 
 [0.2.5 preview notes and checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-preview) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [MIT License](LICENSE)
@@ -24,7 +30,7 @@
 - Switch between English and Vietnamese in the desktop settings. Use the Help page to view the guide, license, and privacy policy.
 - Generate and store audio locally. The desktop offers four expressive Qwen3-TTS voices with editable profiles and automatic pacing adjustments. Download the shared files once in **Voices**, then generate offline. [Expressive speech setup](docs/USER_GUIDE.md#expressive-voices-on-desktop)
 
-Preview builds target Windows x64 and Apple silicon running macOS 15 or later. [macOS build guide](BUILD_MACOS.md)
+Preview builds target Windows x64, Apple silicon running macOS 15 or later, and compatible Linux x86_64 systems. [macOS build guide](BUILD_MACOS.md) · [Linux build guide](BUILD_LINUX.md)
 
 ## Install on Windows
 
@@ -39,6 +45,12 @@ Use Windows Settings to uninstall the app. Projects, exported audio, and model c
 3. Open **Voices** and choose **Download voice files**. After setup the app generates audio offline. WAV export is built in. For MP3 export, make FFmpeg with `libmp3lame` available on PATH or at `/opt/homebrew/bin/ffmpeg`. [FFmpeg downloads](https://ffmpeg.org/download.html)
 
 The preview release includes SHA-256 checksums for the installers. [Finder preview testing](docs/MACOS_FINDER_QA.md)
+
+## Install on Linux
+
+On Debian 13 x86_64, open the `.deb` in your desktop package installer or run `sudo apt install ./dialogue-listening-studio_0.2.5_amd64.deb`. Open **Dialogue Listening Studio** from the applications menu.
+
+On a compatible Linux desktop, make the AppImage executable and open it. It requires glibc 2.35 or newer and a CPU with AVX2, FMA and F16C. Install system FFmpeg for MP3 export. [Installation and FUSE fallback](BUILD_LINUX.md#install-and-run) · [Linux checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-linux-preview)
 
 ## Run the desktop app from source on Windows
 
@@ -62,9 +74,9 @@ Rosy: That sounds nice!
 
 The desktop app accepts unlabeled prose with a single speaker. Dialogue speaker names are case-sensitive. Markdown labels such as `**Rosy:**` also work. An unlabeled continuation line is appended to the previous turn. The preview is a temporary 24 kHz mono WAV. Choose **Save WAV** or **Save MP3** to keep the result. The app encodes MP3 at 192 kbps when you request an export.
 
-If a voice is missing from the cache while offline, select a downloaded voice and choose **Generate audio** again. Connect to the internet before generating with a missing model or voice.
+The four desktop voices share one model. Complete the download in **Voices** while connected to the internet, then generate offline.
 
-On Windows, eSpeak NG needs a writable cache with an ASCII path. It tries `LOCALAPPDATA`, `PROGRAMDATA`, then the temporary directory. To choose an explicit cache root, set `KOKORO_ESPEAK_DATA_DIR` to a directory such as `C:\KokoroCache`. The app creates subdirectories for the data and verifies a SHA-256 manifest. Desktop logs are stored in `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
+Windows desktop logs are stored in `%LOCALAPPDATA%\KokoroListeningStudio\logs\`. [Storage and network activity](docs/PRIVACY.md)
 
 Install `requirements.txt` and run `python app.py` for the optional local Gradio interface. It runs at `127.0.0.1:7860`, requires speaker labels in the script, and uses local FFmpeg for MP3 export.
 
@@ -78,6 +90,7 @@ Text, speech processing, and audio stay on the machine running the app. See [dat
 - [Development and testing](docs/DEVELOPMENT.md) covers the speech engine boundaries, local storage, and platform-specific test commands.
 - [Build on Windows](BUILD_DESKTOP.md) covers the portable package and installer.
 - [Build the macOS candidate](BUILD_MACOS.md) covers verification and packaging on Apple silicon.
+- [Build on Linux](BUILD_LINUX.md) covers the AppImage, Debian package and offline installation tests.
 - The [technical audit](docs/AUDIT.md) records findings and outstanding acceptance work.
 - [CHECKPOINT.md](CHECKPOINT.md) records the current status. [AGENTS.md](AGENTS.md) guides contributors and AI assistants.
 - The [release guide](docs/RELEASING.md) describes preparing public releases.

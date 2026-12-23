@@ -74,6 +74,8 @@ Turn on **Use downloaded Kokoro assets only** in Settings after downloading the 
 
 On Windows, the installer uses the installed Visual C++ v14 Redistributable x64. Open **Dialogue Listening Studio** from Start. Use Windows Settings to uninstall the app. Your project database, model cache and exports remain in their own locations. [Windows runtime requirements](../BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine)
 
+Windows previews use a separate application folder for each version and share the same per-user DLS data folder. A newer preview reuses compatible voice files after verification. A verified download replaces a damaged managed file at the same path. Voice files with older filenames and caches from older engines can coexist. In **Settings**, you can select a compatible model and runtime that you already have.
+
 On compatible Linux x86_64 systems, install the Debian package with a package manager or make the AppImage executable and open it. Install FFmpeg for AppImage MP3 exports. [Linux installation guide](../BUILD_LINUX.md#install-and-run)
 
 ## Privacy and licenses
