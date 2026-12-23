@@ -10,6 +10,7 @@ from PyInstaller.utils.hooks import collect_all, copy_metadata
 root = Path(SPECPATH).parent
 is_macos = sys.platform == 'darwin'
 is_windows = sys.platform == 'win32'
+is_linux = sys.platform == 'linux'
 espeak_macos = os.environ.get('KLS_MACOS_ESPEAK_PACKAGE') if is_macos else None
 if is_macos and not espeak_macos:
     raise ValueError('Build the macOS eSpeak package through packaging/macos/build.sh.')
@@ -21,8 +22,9 @@ binaries, datas, hiddenimports = [], [(str(logo), 'kokoro_studio/assets')], []
 help_documents = run_path(str(root / 'src/kokoro_studio/ui/desktop_text.py'))['DOCUMENTS']
 for _, name in help_documents:
     datas.append((str(root / name), str(Path('kokoro_studio/assets/help') / Path(name).parent)))
-if is_macos:
-    datas.append((str(root / 'docs/MACOS_NOTICES.md'), 'ThirdPartyNotices'))
+if is_macos or is_linux:
+    notices = 'LINUX_NOTICES.md' if is_linux else 'MACOS_NOTICES.md'
+    datas.append((str(root / 'docs' / notices), 'ThirdPartyNotices'))
     datas.extend(copy_metadata('truststore'))
     for name in ('LGPL-3.0-only.txt', 'GPL-3.0-only.txt', 'GPL-2.0-only.txt'):
         datas.append((str(root / 'packaging/windows-notices/Qt' / name), 'ThirdPartyNotices/Qt'))
@@ -30,7 +32,7 @@ excluded_modules = [
     'gradio', 'IPython', 'notebook', 'pytest', 'torch', 'kokoro',
     'spacy_curated_transformers',
 ]
-if is_windows or is_macos:
+if is_windows or is_macos or is_linux:
     excluded_modules.extend((
         '_pytest', 'iniconfig', 'pluggy', 'py', 'spacy.tests', 'soundfile',
         '_soundfile', 'imageio_ffmpeg', 'hf_xet',
@@ -45,8 +47,9 @@ modules = (
     'en_core_web_sm',
     'huggingface_hub',
 )
-if not is_windows and not is_macos:
-    modules += ('imageio_ffmpeg',)
+if is_linux:
+    excluded_modules.extend((*modules, 'onnxruntime', 'num2words'))
+    modules = ()
 for name in modules:
     extra_data, extra_binaries, extra_imports = collect_all(name)
     if espeak_macos and name == 'espeakng_loader':
@@ -80,18 +83,20 @@ for name in modules:
     binaries.extend(extra_binaries)
     hiddenimports.extend(extra_imports)
 
-for name in (
+metadata = (
     'misaki',
     'espeakng-loader',
     'phonemizer-fork',
     'spacy',
     'huggingface-hub',
     'onnxruntime',
-    *((
-        'PySide6-Essentials', 'PySide6-Addons', 'shiboken6', 'num2words',
-        'numpy', 'pyinstaller',
-    ) if is_macos else ()),
-):
+)
+qt_metadata = ('PySide6-Essentials', 'PySide6-Addons', 'shiboken6', 'numpy', 'pyinstaller')
+if is_linux:
+    metadata = qt_metadata
+elif is_macos:
+    metadata += (*qt_metadata, 'num2words')
+for name in metadata:
     datas.extend(copy_metadata(name, recursive=True))
 
 analysis = Analysis(

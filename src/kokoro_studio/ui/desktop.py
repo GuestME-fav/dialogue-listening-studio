@@ -1458,6 +1458,14 @@ def run() -> int:
     app.setApplicationName('KokoroListeningStudio')
     app.setApplicationDisplayName(APP_NAME)
     app.setWindowIcon(QIcon(str(LOGO_PATH)))
-    window = Window(expressive_only=supported())
+    expressive = supported()
+    if sys.platform == 'linux' and getattr(sys, 'frozen', False) and not expressive:
+        QMessageBox.warning(
+            None,
+            APP_NAME,
+            'This build requires a Linux x64 CPU with AVX2, FMA and F16C.',
+        )
+        return 1
+    window = Window(expressive_only=expressive)
     window.show()
     return app.exec()

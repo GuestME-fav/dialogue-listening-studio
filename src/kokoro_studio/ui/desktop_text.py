@@ -112,6 +112,7 @@ VI = {
     'Select the runtime ZIP and model file in Settings.': 'Chọn tệp ZIP bộ chạy và mô hình trong Cài đặt.',
     'Select expressive speech assets on a local drive.': 'Chọn tệp cho giọng biểu cảm trên ổ đĩa cục bộ.',
     'Expressive speech requires Windows x64 or macOS 15 on Apple silicon.': 'Giọng biểu cảm cần Windows x64 hoặc macOS 15 trở lên trên Apple silicon.',
+    'Expressive speech requires Windows x64, macOS 15 on Apple silicon, or Linux x86-64 with AVX2, FMA and F16C.': 'Giọng biểu cảm cần Windows x64, macOS 15 trở lên trên Apple silicon hoặc Linux x86-64 hỗ trợ AVX2, FMA và F16C.',
     'The expressive runtime ZIP does not match the approved SHA-256.': 'Tệp ZIP bộ chạy có SHA-256 khác bản đã kiểm tra.',
     'The expressive model does not match the approved SHA-256.': 'Tệp mô hình có SHA-256 khác bản đã kiểm tra.',
     'The local expressive engine could not finish a line.': 'Bộ chạy giọng biểu cảm không hoàn thành được một dòng thoại.',
@@ -186,7 +187,7 @@ Dùng dạng <b>Tên: Nội dung</b> khi có nhiều người nói.</li>
 <li>Mở mục Nhân vật trong Phòng thu để chọn giọng và cao độ riêng cho từng người nói.
 Chọn Đóng bảng hoặc nhấn Esc để mở rộng ô kịch bản. Mức 0 giữ nguyên cao độ.
 Chỉnh khoảng nghỉ giữa các lượt trong mục Nhịp hội thoại.</li>
-<li>Trên Windows và Mac Apple silicon, mở mục Giọng nói và chọn Tải tệp giọng nói để chuẩn bị cả bốn
+<li>Trong ứng dụng desktop, mở mục Giọng nói và chọn Tải tệp giọng nói để chuẩn bị cả bốn
 giọng cùng lúc. Sau đó chọn Tạo âm thanh để nghe thử. Bản có giọng thường sẽ tải
 tệp Kokoro khi cần. Chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
 <li>Lưu dự án để giữ kịch bản và thiết lập. Lượt tạo thành công lưu bản WAV mới nhất.
@@ -216,7 +217,7 @@ Set the gap between turns under Dialogue timing. Use <b>[pause]</b>
 for a short pause within a line or <b>[pause=0.5]</b> for half a second.
 Enable Balance speaker volume to bring quieter and louder voices closer together.
 </li>
-<li>On Windows and Apple silicon, open Voices and choose Download voice files to prepare all four
+<li>In the desktop app, open Voices and choose Download voice files to prepare all four
 voices together. Select Generate audio to preview them. Builds with standard
 voices download Kokoro assets as needed. Choose Stop generating to cancel a
 generation and keep the previous preview.</li>

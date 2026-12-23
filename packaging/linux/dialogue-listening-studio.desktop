@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dialogue Listening Studio
+Comment=Create listening exercises with local speech synthesis
+Exec=dialogue-listening-studio
+Icon=dialogue-listening-studio
+Terminal=false
+Categories=AudioVideo;Audio;Education;

@@ -15,6 +15,7 @@ from urllib.request import urlopen
 from kokoro_studio.core.cancellation import GenerationControl
 
 from .expressive import (
+    LINUX_RUNTIME_SHA256,
     MACOS_RUNTIME_SHA256,
     MODEL_SHA256,
     RUNTIME_SHA256,
@@ -58,10 +59,24 @@ MACOS_ASSETS = (
     ),
     WINDOWS_ASSETS[1],
 )
+LINUX_ASSETS = (
+    Asset(
+        'speech-0.20.0-linux-x64-cpu.zip',
+        'https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/'
+        'speech-0.20.0-linux-x64-cpu.zip',
+        7_381_692,
+        LINUX_RUNTIME_SHA256,
+    ),
+    WINDOWS_ASSETS[1],
+)
 
 
 def _platform_assets() -> tuple[Asset, Asset]:
-    return MACOS_ASSETS if sys.platform == 'darwin' else WINDOWS_ASSETS
+    return {
+        'darwin': MACOS_ASSETS,
+        'linux': LINUX_ASSETS,
+        'win32': WINDOWS_ASSETS,
+    }[sys.platform]
 
 
 def _candidate(path: str, asset: Asset) -> Path | None:

@@ -9,6 +9,17 @@ from pathlib import Path
 _APP_DIR = 'KokoroListeningStudio'
 
 
+def system_tool_environment() -> dict[str, str]:
+    """Use the host library search path for external Linux programs."""
+    environment = dict(os.environ)
+    if sys.platform == 'linux' and getattr(sys, 'frozen', False):
+        if original := environment.pop('LD_LIBRARY_PATH_ORIG', None):
+            environment['LD_LIBRARY_PATH'] = original
+        else:
+            environment.pop('LD_LIBRARY_PATH', None)
+    return environment
+
+
 def espeak_cache_candidates() -> Iterator[Path]:
     if sys.platform == 'win32':
         for variable in ('LOCALAPPDATA', 'PROGRAMDATA'):

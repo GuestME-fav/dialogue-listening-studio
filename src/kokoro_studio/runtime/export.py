@@ -8,6 +8,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+from .paths import system_tool_environment
+
 _MP3_LOCK = threading.Lock()
 _MP3_TIMEOUT_SECONDS = 600
 
@@ -69,6 +71,7 @@ def export_mp3(wav_path: str | Path) -> str:
                 text=True,
                 errors='replace',
                 timeout=_MP3_TIMEOUT_SECONDS,
+                env=system_tool_environment(),
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
             )
             partial.replace(mp3)

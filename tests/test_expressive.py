@@ -32,6 +32,7 @@ def test_unapproved_assets_never_reach_extraction(tmp_path, monkeypatch, bad_ass
     )
     monkeypatch.setattr(expressive, 'RUNTIME_SHA256', runtime_hash)
     monkeypatch.setattr(expressive, 'MACOS_RUNTIME_SHA256', runtime_hash)
+    monkeypatch.setattr(expressive, 'LINUX_RUNTIME_SHA256', runtime_hash)
     monkeypatch.setattr(expressive, 'MODEL_SHA256', '')
 
     with pytest.raises(ValueError, match=rf'{bad_asset} .*SHA-256'):
@@ -46,6 +47,18 @@ def test_macos_expressive_runtime_requires_macos_15_on_arm64(monkeypatch):
     assert expressive.supported()
     monkeypatch.setattr(expressive.platform, 'mac_ver', lambda: ('14.8.3', (), 'arm64'))
     assert not expressive.supported()
+
+
+@pytest.mark.parametrize(
+    ('flags', 'supported'), [('avx2 fma f16c', True), ('avx2 fma', False)]
+)
+def test_linux_expressive_runtime_checks_cpu_flags(monkeypatch, flags, supported):
+    monkeypatch.setattr(expressive, 'sys', SimpleNamespace(platform='linux'))
+    monkeypatch.setattr(expressive.platform, 'machine', lambda: 'x86_64')
+    monkeypatch.setattr(
+        Path, 'read_text', lambda *_args, **_kwargs: f'flags : sse2 {flags}\n'
+    )
+    assert expressive.supported() is supported
 
 
 def test_macos_extracts_only_the_standalone_cli(tmp_path):

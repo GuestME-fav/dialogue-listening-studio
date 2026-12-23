@@ -25,9 +25,14 @@ from kokoro_studio.core.cancellation import GenerationControl
 from kokoro_studio.core.direction import Direction
 from kokoro_studio.core.pace import steady_pace
 
+from .paths import system_tool_environment
+
 RUNTIME_SHA256 = 'cf375bfb105aa46ec982c041cd03826d7ff8aff98e31d2cc5cb103bafa3f30c2'
 MACOS_RUNTIME_SHA256 = (
     '51a42cc2b0ad5e084de9f82d9d382af9b777bfeb4f7f058c7fcbc1607940be3a'
+)
+LINUX_RUNTIME_SHA256 = (
+    '656efca32843612ef119de566b90fbe0599b9d451b647144cdb102903b2ac7e9'
 )
 MODEL_SHA256 = 'd643b25ffa11e7c9687aae50d21b5a47076c4f5642c5e6b957f101a98024cc74'
 
@@ -36,6 +41,20 @@ def supported() -> bool:
     machine = platform.machine().lower()
     if sys.platform == 'win32':
         return machine in {'amd64', 'x86_64'}
+    if sys.platform == 'linux' and machine in {'amd64', 'x86_64'}:
+        try:
+            cpu = Path('/proc/cpuinfo').read_text(encoding='ascii')
+        except OSError:
+            return False
+        flags = next(
+            (
+                line.split(':', 1)[1].split()
+                for line in cpu.splitlines()
+                if line.partition(':')[0].strip() == 'flags'
+            ),
+            (),
+        )
+        return {'avx2', 'fma', 'f16c'}.issubset(flags)
     if sys.platform != 'darwin' or machine != 'arm64':
         return False
     major = platform.mac_ver()[0].split('.', 1)[0]
@@ -63,8 +82,8 @@ def _local_asset(value: str, suffix: str) -> Path:
 
 def _extract_runtime(binary: BinaryIO, directory: Path, *, macos: bool) -> Path:
     with zipfile.ZipFile(binary) as runtime:
-        if macos:
-            # The standalone Mach-O CLI links only to macOS system libraries.
+        if macos or sys.platform == 'linux':
+            # The upstream Unix CLI is a standalone executable.
             executable = Path(runtime.extract('speech', directory))
             executable.chmod(0o700)
             return executable
@@ -215,7 +234,7 @@ def _speech_worker(
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            env={**os.environ, 'SPEECH_NO_UPDATE_CHECK': '1'},
+            env={**system_tool_environment(), 'SPEECH_NO_UPDATE_CHECK': '1'},
             cwd=Path(command[0]).parent,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
         )
@@ -239,10 +258,14 @@ def expressive_engine(
     """Verify local assets and prepare a private runtime for one generation."""
     if not supported():
         raise ValueError(
-            'Expressive speech requires Windows x64 or macOS 15 on Apple silicon.'
+            'Expressive speech requires Windows x64, macOS 15 on Apple silicon, or Linux x86-64 with AVX2, FMA and F16C.'
         )
     macos = sys.platform == 'darwin'
-    runtime_sha256 = MACOS_RUNTIME_SHA256 if macos else RUNTIME_SHA256
+    runtime_sha256 = {
+        'darwin': MACOS_RUNTIME_SHA256,
+        'linux': LINUX_RUNTIME_SHA256,
+        'win32': RUNTIME_SHA256,
+    }[sys.platform]
     archive_path = _local_asset(archive, '.zip')
     model_path = _local_asset(model, '.gguf')
     with archive_path.open('rb') as binary, model_path.open('rb') as weights:

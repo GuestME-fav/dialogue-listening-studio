@@ -2,8 +2,8 @@ name: Repository checks
 
 on:
   push:
-    # The native packaging workflow covers this branch after local verification.
-    branches-ignore: [qa/macos-arm64]
+    # The native packaging workflows cover these branches after local verification.
+    branches-ignore: [qa/macos-arm64, qa/linux-x64]
     tags: ['**']
   pull_request:
   workflow_dispatch:

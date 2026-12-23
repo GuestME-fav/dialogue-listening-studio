@@ -47,7 +47,9 @@ def main() -> int:
         if backend is not None:
             os.environ['QT_MEDIA_BACKEND'] = backend
     try:
-        if sys.platform in {'darwin', 'win32'} and sys.argv[1:2] == ['--verify-bundle']:
+        if sys.platform in {'darwin', 'linux', 'win32'} and sys.argv[1:2] == [
+            '--verify-bundle'
+        ]:
             if len(sys.argv) != 3:
                 raise ValueError('Use --verify-bundle with a new output directory.')
             output = Path(sys.argv[2]).resolve()

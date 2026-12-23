@@ -1,0 +1,55 @@
+name: Linux x86_64 packages
+
+on:
+  push:
+    branches: [qa/linux-x64]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install open-source build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils libxcb-cursor0
+      - name: Run repository checks
+        run: python scripts/ci.py check --work-dir "$RUNNER_TEMP/dls-ci"
+      - name: Build the AppImage and Debian package
+        run: |
+          python scripts/ci.py build --build-root "$RUNNER_TEMP/dls-build" \
+            --release-root release/linux-x64
+      - name: Download pinned acceptance assets outside the bundle
+        run: |
+          mkdir -p "$RUNNER_TEMP/dls-assets"
+          PYTHONPATH=src "$RUNNER_TEMP/dls-build/venv/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          from kokoro_studio.core.cancellation import GenerationControl
+          from kokoro_studio.runtime.expressive_assets import download_voice_files
+
+          cache = Path(os.environ['RUNNER_TEMP']) / 'dls-assets'
+          files = download_voice_files(cache, ('', ''), GenerationControl(), lambda *_: None)
+          for path, name in zip(files, ('runtime.zip', 'model.gguf'), strict=True):
+              Path(path).rename(cache / name)
+          PY
+      - name: Install and exercise both packages offline on Debian 13
+        run: |
+          bash packaging/linux/accept.sh release/linux-x64 "$RUNNER_TEMP/dls-assets" release/linux-x64
+      - name: Save the verified Linux packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: dls-linux-x86_64
+          path: release/linux-x64/
+          if-no-files-found: error
+          retention-days: 2

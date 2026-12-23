@@ -26,6 +26,7 @@ SOURCE_FILES = (
     '.github/workflows/*.yml',
     'AGENTS.md',
     'BUILD_DESKTOP.md',
+    'BUILD_LINUX.md',
     'BUILD_MACOS.md',
     'CHECKPOINT.md',
     'LICENSE',
@@ -44,6 +45,7 @@ SOURCE_FILES = (
     'packaging/windows-*.txt',
     'packaging/macos/build.sh',
     'packaging/macos/requirements-arm64.txt',
+    'packaging/linux/*',
     'packaging/windows-notices/**/*.html',
     'packaging/windows-notices/Qt/PROVENANCE.json',
     'packaging/windows-notices/ONNX-Runtime/PROVENANCE.json',
@@ -218,9 +220,10 @@ def test_environment(venv: Path, extras: str) -> Path:
 
 
 def expressive_job(args: argparse.Namespace) -> None:
-    if sys.platform not in {'win32', 'darwin'}:
+    backends = {'win32': 'windows', 'darwin': 'darwin', 'linux': 'ffmpeg'}
+    if sys.platform not in backends:
         raise ValueError(
-            'Expressive QA requires Windows x64 or macOS 15 on Apple silicon.'
+            'Expressive QA requires Windows x64, Linux x86_64 or macOS 15 on Apple silicon.'
         )
     archive = args.runtime_zip.absolute()
     model = args.model.absolute()
@@ -237,7 +240,7 @@ def expressive_job(args: argparse.Namespace) -> None:
         'DLS_EXPRESSIVE_RUNTIME_ZIP': str(archive),
         'DLS_EXPRESSIVE_MODEL': str(model),
         'HF_HUB_OFFLINE': '1',
-        'QT_MEDIA_BACKEND': 'darwin' if sys.platform == 'darwin' else 'windows',
+        'QT_MEDIA_BACKEND': backends[sys.platform],
     }
     run(
         python,
@@ -339,8 +342,8 @@ def build_job(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
         run(*command)
         return
 
-    if sys.platform != 'darwin':
-        parser.error('Build on Windows x64 or on macOS with Apple Silicon.')
+    if sys.platform not in {'darwin', 'linux'}:
+        parser.error('Build on Windows x64, Linux x86_64 or macOS with Apple silicon.')
     if (
         args.portable_only
         or args.inno_setup_compiler
@@ -355,6 +358,9 @@ def build_job(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
         env['KOKORO_BUILD_ROOT'] = str(args.build_root.resolve())
     if args.release_root:
         env['KOKORO_RELEASE_ROOT'] = str(args.release_root.resolve())
+    if sys.platform == 'linux':
+        run('bash', ROOT / 'packaging/linux/build.sh', env=env)
+        return
     if args.macos_dmg:
         release = Path(env.get('KOKORO_RELEASE_ROOT') or ROOT / 'release/macos-arm64')
         if not release.is_absolute():
