@@ -8,6 +8,8 @@ from time import monotonic, sleep
 import numpy as np
 import pytest
 
+from kokoro_studio.runtime import rendering
+
 pytestmark = pytest.mark.gui
 
 
@@ -101,7 +103,7 @@ def test_window_generation_and_error(app, tmp_path, monkeypatch):
             on_asset_transfer('US female · Heart', True)
         return np.full(6000, 0.1)
 
-    monkeypatch.setattr(desktop, 'synthesize', render)
+    monkeypatch.setattr(rendering, 'synthesize', render)
     window = desktop.Window()
     session_path = window.session.path
     window.show()
@@ -181,7 +183,7 @@ def test_stop_generation_preserves_the_preview_and_allows_retry(app, monkeypatch
             control.check()
         return np.full(6000, 0.1)
 
-    monkeypatch.setattr(desktop, 'synthesize', render)
+    monkeypatch.setattr(rendering, 'synthesize', render)
     window = desktop.Window()
     window.show()
 
@@ -303,7 +305,7 @@ def test_local_project_navigation_and_language(app, tmp_path, monkeypatch):
     monkeypatch.setattr(
         desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
     )
-    monkeypatch.setattr(desktop, 'synthesize', lambda *_, **__: np.full(6000, 0.1))
+    monkeypatch.setattr(rendering, 'synthesize', lambda *_, **__: np.full(6000, 0.1))
     window = desktop.Window()
     monkeypatch.setattr(window, 'confirm', lambda *_: True)
 
@@ -366,7 +368,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
         desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
     )
     monkeypatch.setattr(
-        desktop, 'synthesize', lambda *_: pytest.fail('unexpected Kokoro call')
+        rendering, 'synthesize', lambda *_: pytest.fail('unexpected Kokoro call')
     )
     heard = []
 
@@ -380,7 +382,7 @@ def test_expressive_directions_follow_the_project(app, tmp_path, monkeypatch):
 
         yield render
 
-    monkeypatch.setattr(desktop, 'expressive_engine', local_engine)
+    monkeypatch.setattr(rendering, 'expressive_engine', local_engine)
     window = desktop.Window()
     monkeypatch.setattr(window, 'confirm', lambda *_: True)
     monkeypatch.setattr(window, 'error', lambda message: pytest.fail(message))
@@ -725,7 +727,7 @@ def test_real_expressive_project_playback_and_export(app, tmp_path, monkeypatch)
         desktop, 'AudioSession', lambda: AudioSession(tmp_path / 'audio')
     )
     monkeypatch.setattr(
-        desktop, 'synthesize', lambda *_: pytest.fail('Unexpected Kokoro call')
+        rendering, 'synthesize', lambda *_: pytest.fail('Unexpected Kokoro call')
     )
     window = VerificationWindow()
     try:

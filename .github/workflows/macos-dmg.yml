@@ -25,7 +25,7 @@ jobs:
       - name: Package and verify the accepted app
         env:
           APP_ZIP_SHA256: 878a630696a47a94950ddbe646091125c27dc8ab5257cb13698dd176e7a2d3e2
-          APP_ZIP_URL: https://github.com/GuestME-fav/kokoro-listening-studio/releases/download/v0.2.4-macos-preview/KokoroListeningStudio-0.2.4-macos-arm64.zip
+          APP_ZIP_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/v0.2.4-macos-preview/KokoroListeningStudio-0.2.4-macos-arm64.zip
         run: |
           mkdir -p disk-image
           curl --fail --silent --show-error --location --proto '=https' \

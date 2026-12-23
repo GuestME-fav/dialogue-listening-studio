@@ -85,7 +85,7 @@ For unattended installation, use `/VERYSILENT /SP- /NORESTART /LOG="C:\path\koko
 - Since 0.1.5, upgrade cleanup uses a list of file paths and SHA-256 hashes. The list includes leftovers from 0.1.3 and 0.1.5 copies of canonical CRT DLLs. The build excludes files reinstated in the new package from cleanup. When upgrading the registered installation path, Setup handles matching files after installing. Modified files and links are preserved.
 - Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
 
-The bundle includes the Python runtime, native libraries, and English spaCy model. Kokoro downloads model weights and voices to the user cache on first use. Review the [release guide](docs/RELEASING.md) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
+The bundle includes the Python runtime, native libraries, and English spaCy language model. Kokoro downloads speech model weights and voices to the user cache on first use. The optional Qwen3-TTS model and speech.cpp runtime are separate assets. Review the [release size checks](docs/RELEASING.md#repository-and-release-file-sizes) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
 
 ### Verify the portable bundle offline
 

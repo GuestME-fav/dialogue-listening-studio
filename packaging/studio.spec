@@ -109,6 +109,15 @@ analysis.datas = [
     if Path(entry[0]).name != 'direct_url.json'
     or not json.loads(Path(entry[1]).read_text(encoding='utf-8'))['url'].startswith('file:')
 ]
+if is_windows or is_macos:
+    # The spaCy wheel already contains compiled extensions for the target platform.
+    analysis.datas = [
+        entry for entry in analysis.datas
+        if not (
+            Path(entry[0]).as_posix().startswith('spacy/')
+            and Path(entry[0]).suffix in {'.c', '.cpp', '.pxd', '.pyx'}
+        )
+    ]
 if is_macos:
     # AVFoundation previews WAV. MP3 export uses a separately installed encoder.
     media_names = ('libavcodec.', 'libavformat.', 'libavutil.', 'libavfilter.',

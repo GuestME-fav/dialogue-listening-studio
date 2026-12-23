@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kokoro-listening-studio"
 version = "0.2.4"
-description = "Local Kokoro TTS studio for English listening exercises"
+description = "Local text-to-speech studio for English listening exercises"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = "MIT"
@@ -13,6 +13,10 @@ license-files = ["LICENSE"]
 dependencies = [
     "numpy>=1.26,<3",
 ]
+
+[project.urls]
+Repository = "https://github.com/GuestME-fav/dialogue-listening-studio"
+Issues = "https://github.com/GuestME-fav/dialogue-listening-studio/issues"
 
 [project.optional-dependencies]
 speech = [

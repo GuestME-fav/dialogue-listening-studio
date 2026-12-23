@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 preview candidate passed on the hosted macOS 15.8.3 arm64 runner with Python 3.11.9. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/51057720724)
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 voice library and unsaved draft candidate passed on the hosted macOS 15.8.3 arm64 runner. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51140733199/attempts/2)
 
 ## Check the host before installing dependencies
 
@@ -75,7 +75,7 @@ The image presents the app and an Applications shortcut. The build mounts the im
 
 ## Verify the DMG and a Finder copy
 
-Obtain the files, checksums and JSON reports from the same preview release. The verifier runs on Windows or macOS to bind the DMG to the exact ZIP that passed the arm64 generation and playback checks. It validates the runner's copy checks along with both downloads. [Published 0.2.4 preview assets](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.2.4-macos-preview)
+Obtain the files, checksums and JSON reports from the same preview release. The verifier runs on Windows or macOS to bind the DMG to the exact ZIP that passed the arm64 generation and playback checks. It validates the runner's copy checks along with both downloads. [Published 0.2.4 preview assets](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.4-macos-preview)
 
 ```text
 python scripts/verify_macos_release.py <app-zip> <zip-sha256> <macos-inventory.json> <macos-bundle-acceptance.json> --version 0.2.4 --dmg <disk-image> --dmg-sha256 <dmg-sha256> --dmg-build-report <disk-image.json> --report preview-verification.json

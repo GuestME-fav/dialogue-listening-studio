@@ -1,5 +1,25 @@
 # Windows x64 acceptance testing
 
+## 0.2.4 Windows package size candidate
+
+| Artifact | Baseline | Optimized |
+| --- | ---: | ---: |
+| Setup EXE | 138.02 MiB | 128.22 MiB |
+| Portable ZIP | 139.29 MiB | 129.23 MiB |
+| Installed files | 397.23 MiB | 316.65 MiB |
+
+The size candidate removes 133 spaCy C and Cython compilation inputs. The installer with SHA-256 `528409cd00bf9e0814144af7a4de29342c38b11dbf6d9264b053b3c166fb6cdf` matched all 3,961 portable files, including 155 unchanged dependency native binaries and 101 unchanged third-party notice files. The setup verifier also matched three NSIS resources. The portable ZIP SHA-256 is `2ceab9a3ae8a82e596417209c7f5fbd00cd1b6256503cf0e583fb1bedc55f594`.
+
+The verified payload passed offline Kokoro synthesis, generation stop, voice management, playback and seeking, saved project reopening and deletion, and independent WAV and MP3 decoding. The source checkout passed separate real-model Qwen3-TTS tests. The exact Setup is unsigned. The optimized candidate has its own local handoff with checksums and the matching source ZIP. This verification ran the portable payload and extracted the Setup for comparison. A fresh OS installation test is pending for this size candidate. [Release size checks](RELEASING.md#repository-and-release-file-sizes)
+
+## 0.2.4 voice library and unsaved draft candidate
+
+The unsigned Windows Setup SHA-256 is `414745b5d7a5a0b7e994cd930807c1dbb4e8300fed7e56c96442fd63dfefb6e6`. The portable ZIP SHA-256 is `1260d6b3ef7db6f6a33a7115391570398ef311717561f5c3d6f706602f6bd7ab`. All 4,094 installed payload files matched the portable inventory. Its 155 third-party native files match the reviewed hosted 0.2.4 input.
+
+Local CI validated the six workflows and passed 56 offline and 17 interface tests. Thirteen native Windows Qt tests exercised draft preservation during navigation, the three decision buttons, the two voice libraries, and generation stop. The installed EXE passed playback, safe cancellation, voice removal, and independent decoding of WAV and MP3 in an isolated offline session. The installation preserved the three existing saved projects. The matching source archive and acceptance reports are stored alongside the verified Setup.
+
+The source ZIP has SHA-256 `3d2e954e0086313b01f4ec8bfba3c47c37ce25d0cd86dbfeeddf6edcd2a644f569`. All 199 files passed the ZIP's internal manifest and matched commit `17c3c2603a1cac588a5ee6796e076c7cefc7a50c`. With Git's Windows checkout conversion disabled, 190 files matched byte for byte and nine differed only in text line endings. Both Windows payloads matched the saved checksum list. The local comparison is in `.build/local-ci/windows-macos-source-parity-17c3c26.json`. [Apple silicon QA run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51140733199)
+
 ## 0.2.4 character panel candidate
 
 The right-side Characters panel moves with the workspace layout. It groups voice, pitch, and expressive direction for the selected character. The script keeps its full width when the panel is closed. Native Windows tests exercised keyboard opening and closing, intermediate animation frames, rapid reversal, resizing with the panel in motion, page changes, and preservation of the edited draft in English and Vietnamese. Screenshots and interface test reports are under `.build/local-ci/`.
@@ -29,7 +49,7 @@ The Windows user's installed copy matched all 4,094 portable files. The owner's 
 
 ## 0.2.4 Windows x64 signing QA
 
-- The unsigned hosted ZIP has SHA-256 `28285316cb3ade132a4fbcaeff59653a18235ef196786eb46300d0b14913a149`. A standard Windows 11 guest verified all 4,086 extracted files. All 155 third-party native files matched the reviewed 0.2.2 candidate. [Hosted Windows run](https://github.com/GuestME-fav/kokoro-listening-studio/actions/runs/50819461127) · [Component provenance](WINDOWS_NOTICES.md#024-hosted-signing-input-provenance)
+- The unsigned hosted ZIP has SHA-256 `28285316cb3ade132a4fbcaeff59653a18235ef196786eb46300d0b14913a149`. A standard Windows 11 guest verified all 4,086 extracted files. All 155 third-party native files matched the reviewed 0.2.2 candidate. [Hosted Windows run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/50819461127) · [Component provenance](WINDOWS_NOTICES.md#024-hosted-signing-input-provenance)
 - From an empty cache, first use fetched the four pinned model and voice files. The guest played the WAV, reopened the project, and generated the same dialogue after disconnecting its network adapter. Independent FFmpeg decoded the MP3 and all three WAV exports. The first generated, reopened, and regenerated WAVs shared SHA-256 `82e641d4225954ddb815a595a644591cd364ac158fe317a4efbb1fa7e8c27117`.
 - During the first deletion, SQLite reclaimed the space and the application window stopped responding while the automation queried the project list. An isolated offline retry waited for the database update before querying the list. The database shrank from 389,120 to 16,384 bytes, the list refreshed, and the application closed normally. Further investigation is required before closing the intermittent Windows UI issue. The original run and follow-up records are in `release/windows-x64-0.2.4-signing-qa/`.
 

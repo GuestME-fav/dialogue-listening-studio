@@ -49,7 +49,7 @@ SOURCE_FILES = (
     'packaging/windows-notices/ONNX-Runtime/PROVENANCE.json',
     'packaging/windows-notices/Qt/**/qt_attribution.json',
     'packaging/windows-notices/**/*.md',
-    'packaging/windows-notices/**/*.txt',
+    'packaging/windows-notices/**/*.[tT][xX][tT]',
     'packaging/windows-notices/**/COPYING*',
     'packaging/windows-notices/**/COPYRIGHT',
     'packaging/windows-notices/**/LICENSE',

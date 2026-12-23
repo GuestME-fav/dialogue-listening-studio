@@ -4,9 +4,7 @@ import logging
 import sqlite3
 import sys
 from collections.abc import Callable
-from contextlib import nullcontext
 from datetime import datetime
-from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -57,18 +55,18 @@ from shiboken6 import delete, isValid
 from kokoro_studio.branding import APP_NAME, LOGO_PATH
 from kokoro_studio.core.cancellation import GenerationCancelled, GenerationControl
 from kokoro_studio.core.direction import EMOTIONS, EXPRESSIVE_VOICES
-from kokoro_studio.core.generation import GeneratedAudio, generate_audio
+from kokoro_studio.core.generation import GeneratedAudio
 from kokoro_studio.core.voices import VOICES
 from kokoro_studio.runtime.export import export_mp3, save_export
-from kokoro_studio.runtime.expressive import expressive_engine, supported
+from kokoro_studio.runtime.expressive import supported
 from kokoro_studio.runtime.kokoro import (
     available_voices,
     download_voice,
     remove_voice,
-    synthesize,
 )
 from kokoro_studio.runtime.paths import desktop_log_dir
 from kokoro_studio.runtime.projects import Draft, Project, ProjectStore
+from kokoro_studio.runtime.rendering import render_draft
 from kokoro_studio.runtime.session import AudioSession
 from kokoro_studio.ui.desktop_text import DOCUMENTS, GUIDE, VI, voice_caption
 from kokoro_studio.ui.desktop_theme import STYLE, pixel_icon
@@ -1189,55 +1187,21 @@ class Window(QWidget):
         self.player.stop()
         draft, current = self.draft(), self.project
         output_dir = self.session.path
-        engine = partial(
-            synthesize,
-            cache_only=self.cache_only.isChecked(),
-            on_asset_transfer=self.asset_transfer.emit,
-            control=control,
-        )
+        cache_only = self.cache_only.isChecked()
         archive = self.settings.value('expressive/archive', '', type=str)
         model = self.settings.value('expressive/model', '', type=str)
 
         def job(progress):
-            control.check()
-            if not draft.title:
-                raise ValueError('Enter a project name.')
-            directions = (
-                {
-                    name.strip(): profile
-                    for (name, _), profile in zip(
-                        draft.speakers, draft.directions, strict=True
-                    )
-                    if name.strip()
-                }
-                if draft.expressive
-                else None
+            result = render_draft(
+                draft,
+                output_dir,
+                control=control,
+                progress=progress,
+                cache_only=cache_only,
+                on_asset_transfer=self.asset_transfer.emit,
+                runtime_archive=archive,
+                expressive_model=model,
             )
-            runtime = (
-                expressive_engine(archive, model, control=control)
-                if draft.expressive
-                else nullcontext()
-            )
-            with runtime as director:
-                result = generate_audio(
-                    draft.text,
-                    draft.speakers,
-                    draft.speed,
-                    draft.pause,
-                    output_dir,
-                    engine=engine,
-                    progress=progress,
-                    balance_speakers=draft.balance_speakers,
-                    speaker_pitches={
-                        name.strip(): pitch
-                        for (name, _), pitch in zip(
-                            draft.speakers, draft.speaker_pitches, strict=True
-                        )
-                    },
-                    directions=directions,
-                    directed_engine=director,
-                    control=control,
-                )
             path = Path(result.wav_path)
             try:
                 control.begin_save()

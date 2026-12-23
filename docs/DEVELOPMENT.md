@@ -16,7 +16,7 @@ flowchart TD
 | --- | --- |
 | `desktop.py`, `app.py` | Entry points for running from source. |
 | `src/kokoro_studio/core/` | Parser, voice catalog, generation service, and WAV assembly and writing. The service takes a synthesis function so it can be tested offline. |
-| `src/kokoro_studio/runtime/` | Kokoro, the eSpeak cache, FFmpeg, platform-specific paths, and audio sessions. |
+| `src/kokoro_studio/runtime/` | Speech engine adapters, download and cache policies, local projects, FFmpeg, platform paths, and audio sessions. |
 | `src/kokoro_studio/ui/` | Qt interface and worker lifecycle, plus the optional Gradio interface. Desktop uses Qt Essentials and Addons for Widgets and Multimedia. |
 | `packaging/`, `.github/workflows/` | Build recipes and automated checks. |
 | `pyproject.toml` | Project metadata, dependencies, and Ruff and pytest configuration. |
@@ -52,6 +52,14 @@ Use the same synthetic English script and supported voices when comparing models
 Desktop stores an optional expressive mode and directions for the four speaker rows. Legacy projects inherit Kokoro settings. The shared generation service validates line cues before synthesis, resets the emotion at each turn, and handles pitch, pauses, leveling, and WAV writing for both engines. The Windows adapter verifies the downloaded archives at generation time, extracts the approved runtime into a temporary directory and sends spoken text through standard input. The interface suite substitutes a local engine to check the editor, persistence and generation wiring. A separate real-model smoke check uses all four voices and an independent MP3 decoder. [Set up the Windows preview](USER_GUIDE.md#direct-a-characters-voice-on-windows-x64)
 
 Run `python scripts/ci.py expressive --runtime-zip <local-zip> --model <local-gguf>` on a native supported host. The command compares two performances of the same sentence, voice and seed. It also opens the Qt editor, renders four characters, reopens the project, seeks in the preview and decodes both exports. Supply the approved assets separately. The real-model tests run in a dedicated manual workflow on Apple silicon. [Apple silicon native QA](../BUILD_MACOS.md#test-the-expressive-preview-on-apple-silicon)
+
+### Speech engine boundaries
+
+Desktop takes a snapshot of the draft and settings on the UI thread. Its worker calls `runtime/rendering.py` to initialize the selected local engine, map the speaker settings, and pass them to `core/generation.py`. The worker commits the successful WAV through the project store. Gradio uses the same core with the standard Kokoro engine. The core handles dialogue, pauses, pitch, levels, cancellation, and WAV assembly through callable engine interfaces.
+
+Each adapter owns its platform support, asset verification, cache or runtime setup, and cleanup. `runtime/kokoro.py` uses a shared local ONNX session, a verified voice cache, and public downloads for missing assets. `runtime/expressive.py` verifies the local speech.cpp archive and Qwen3-TTS model, then passes text to the local process through standard input. An expressive project applies one expressive mode to all its speakers. The existing project format stores that selection and the speaker directions.
+
+When adding an engine, document its asset source, license, checksums, supported platforms, disk requirements, and offline setup in [public dependencies](PUBLIC_DEPENDENCIES.md) and the [user guide](USER_GUIDE.md). Route it through the desktop rendering boundary. Preserve existing project records and verify invalid or missing assets, cancellation, cleanup, playback and export using the packaged app on each supported platform.
 
 ## Design for first-time users
 

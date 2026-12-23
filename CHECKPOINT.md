@@ -1,6 +1,6 @@
 # Checkpoint
-Completed · Added three explicit unsaved-draft choices and corrected offline voice preparation for the Apple silicon build. The Windows candidate retains its grouped voice library and generation stop control.
-Results · Thirteen native Windows Qt tests passed, including draft preservation when navigating, save before replacement, and discard before opening or closing. Earlier checks verified two real expressive tests and both offline and automatic Kokoro voice retrieval.
-Next · Verify the exact Setup before replacing the running Windows copy. Run the corrected Apple silicon build and preserve its source, ZIP, DMG, and acceptance evidence. Record the first Finder open and resume Windows signing when requested.
-Goal · Verify local processing, accessible task completion, dependency licenses, and Windows and Apple silicon release artifacts. Read AGENTS.md, docs/DEVELOPMENT.md, BUILD_DESKTOP.md, BUILD_MACOS.md, docs/WINDOWS_NOTICES.md, and docs/RELEASING.md.
-History · Consult [docs/HISTORY.md](docs/HISTORY.md) for technical decisions, acceptance evidence and the [0.1.6 preview](https://github.com/GuestME-fav/kokoro-listening-studio/releases/tag/v0.1.6-preview).
+Completed · Verified the Windows and Apple silicon 0.2.4 baseline, aligned documentation with the renamed GitHub repository, and separated desktop speech rendering from Qt controls. Built a smaller Windows candidate.
+Results · Local CI passed 57 offline and 17 interface tests. Two real Qwen3-TTS tests passed. Windows Setup fell from 138.02 to 128.22 MiB and matched 3,961 portable files. The previous Apple silicon candidate passed native verification for 4,217 bundle entries.
+Next · Build and measure the optimized Apple silicon package, repeat native offline and provenance checks, and record its first Finder launch. Resume Windows signing when requested.
+Goal · Reduce installer size and keep speech engine adapters maintainable without changing local data or runtime behavior. Compare exact artifacts, verify offline generation and exports, and keep third-party notices. Read AGENTS.md, docs/DEVELOPMENT.md, docs/RELEASING.md, BUILD_DESKTOP.md, and BUILD_MACOS.md.
+History · Consult [docs/HISTORY.md](docs/HISTORY.md) for technical decisions, acceptance evidence and the [0.1.6 preview](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.1.6-preview).
