@@ -6,7 +6,17 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-_APP_DIR = 'KokoroListeningStudio'
+_APP_DIR = 'DialogueListeningStudio'
+_LEGACY_APP_DIR = 'KokoroListeningStudio'
+
+
+def _app_data_directory(base: Path) -> Path:
+    current = base / _APP_DIR
+    previous = base / _LEGACY_APP_DIR
+    # Existing projects keep their original directory until it is migrated.
+    if previous.is_dir() and (not current.is_dir() or not current.samefile(previous)):
+        return previous
+    return current
 
 
 def system_tool_environment() -> dict[str, str]:
@@ -24,24 +34,24 @@ def espeak_cache_candidates() -> Iterator[Path]:
     if sys.platform == 'win32':
         for variable in ('LOCALAPPDATA', 'PROGRAMDATA'):
             if base := os.environ.get(variable):
-                yield Path(base) / _APP_DIR
+                yield _app_data_directory(Path(base))
     elif sys.platform == 'darwin':
-        yield Path.home() / 'Library' / 'Caches' / _APP_DIR
+        yield _app_data_directory(Path.home() / 'Library' / 'Caches')
     else:
-        yield (
-            Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / _APP_DIR
+        yield _app_data_directory(
+            Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
         )
-    yield Path(tempfile.gettempdir()) / _APP_DIR
+    yield _app_data_directory(Path(tempfile.gettempdir()))
 
 
 def desktop_log_dir() -> Path:
     if sys.platform == 'win32':
         base = Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local')
-        return base / _APP_DIR / 'logs'
+        return _app_data_directory(base) / 'logs'
     if sys.platform == 'darwin':
-        return Path.home() / 'Library' / 'Logs' / _APP_DIR
+        return _app_data_directory(Path.home() / 'Library' / 'Logs')
     base = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local' / 'state')
-    return base / _APP_DIR / 'logs'
+    return _app_data_directory(base) / 'logs'
 
 
 def voice_cache_path() -> Path:

@@ -6,7 +6,7 @@
 flowchart TD
     Qt[Qt desktop] --> Core[Audio generation service]
     Web[Local Gradio] --> Core
-    Qt --> Runtime[Kokoro, FFmpeg, session storage]
+    Qt --> Runtime[Speech engines, FFmpeg, session storage]
     Web --> Runtime
     Runtime --> Core
     Windows[PyInstaller] --> Qt
@@ -61,7 +61,9 @@ Desktop takes a snapshot of the draft and settings on the UI thread. Its worker 
 
 Each adapter owns its platform support, asset verification, cache or runtime setup, and cleanup. `runtime/kokoro.py` uses a shared local ONNX session, a verified voice cache, and public downloads for missing assets. `runtime/expressive.py` verifies the local speech.cpp archive and Qwen3-TTS model. One local worker loads the model on the first spoken fragment and keeps it for the dialogue. Each request supplies its own voice and delivery instructions over process pipes. Cancellation terminates the worker before the generation can publish a WAV or save the project. An expressive project applies one expressive mode to all its speakers. The existing project format stores that selection and the speaker directions. [speech.cpp worker protocol](https://github.com/nyosegawa/speech.cpp/blob/v0.20.0/docs/worker.md)
 
-Windows x64 and Apple silicon on macOS 15 or later use expressive voices by default. The setup button calls `runtime/expressive_assets.py` in a background task. The module accepts the published assets by expected size and SHA-256 and moves each complete file into the local cache. Audio generation uses local paths after setup. Opening a project created with standard voices uses expressive directions for a future render. Saving or generating records the selected engine and directions through the existing project store.
+The supported Windows x64, Apple silicon macOS and Linux x86_64 desktop previews use Qwen3-TTS. The setup button calls `runtime/expressive_assets.py` in a background task. The module accepts the published assets by expected size and SHA-256 and moves each complete file into the local cache. Audio generation uses local paths after setup. Opening a project created with standard voices uses expressive directions for a future render. Saving or generating records the selected engine and directions through the existing project store.
+
+New profiles use the `DialogueListeningStudio` data directory. The path resolver keeps an existing `KokoroListeningStudio` directory when it contains independent data. If the old path is a compatibility link to the new directory, both names reach the same storage and the resolver reports the new name.
 
 The Qwen3-TTS worker supplies no numeric rate control. `core/pace.py` trims long leading and trailing gaps and adjusts timing outside a broad conversational range with pitch-preserving overlap-add. Short phrases keep their speaking pace. The shared generation service inserts the requested dialogue pauses after synthesis. [Qwen3-TTS runtime options](https://github.com/nyosegawa/speech.cpp/blob/v0.20.0/docs/models/qwen3-tts.md)
 

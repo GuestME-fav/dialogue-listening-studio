@@ -188,8 +188,8 @@ Dùng dạng <b>Tên: Nội dung</b> khi có nhiều người nói.</li>
 Chọn Đóng bảng hoặc nhấn Esc để mở rộng ô kịch bản. Mức 0 giữ nguyên cao độ.
 Chỉnh khoảng nghỉ giữa các lượt trong mục Nhịp hội thoại.</li>
 <li>Trong ứng dụng desktop, mở mục Giọng nói và chọn Tải tệp giọng nói để chuẩn bị cả bốn
-giọng cùng lúc. Sau đó chọn Tạo âm thanh để nghe thử. Bản có giọng thường sẽ tải
-tệp Kokoro khi cần. Chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
+giọng Qwen3-TTS cùng lúc. Sau đó chọn Tạo âm thanh để nghe thử.
+Chọn Dừng tạo âm thanh để hủy lượt tạo và giữ bản nghe trước.</li>
 <li>Lưu dự án để giữ kịch bản và thiết lập. Lượt tạo thành công lưu bản WAV mới nhất.
 Chọn Lưu WAV hoặc Lưu MP3 để xuất tệp ra ngoài dự án. MP3 cần FFmpeg cục bộ
 với libmp3lame trên PATH.</li>
@@ -218,9 +218,8 @@ for a short pause within a line or <b>[pause=0.5]</b> for half a second.
 Enable Balance speaker volume to bring quieter and louder voices closer together.
 </li>
 <li>In the desktop app, open Voices and choose Download voice files to prepare all four
-voices together. Select Generate audio to preview them. Builds with standard
-voices download Kokoro assets as needed. Choose Stop generating to cancel a
-generation and keep the previous preview.</li>
+Qwen3-TTS voices together. Select Generate audio to preview them.
+Choose Stop generating to cancel a generation and keep the previous preview.</li>
 <li>Save the project to keep the script and settings. Each successful generation
 saves the latest WAV in the project. Use Save WAV or Save MP3 to export a separate
 file. MP3 requires local FFmpeg with libmp3lame on PATH.</li>

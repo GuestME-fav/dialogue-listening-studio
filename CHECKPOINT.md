@@ -1,6 +1,6 @@
 # Checkpoint
-Completed · Published the Windows x64, Apple silicon and Linux x86_64 0.2.5 preview installers.
-Results · The Linux AppImage and Debian package passed offline generation, playback, cancellation and WAV and MP3 export in a Debian 13 container. Local CI validated seven workflows, 66 offline tests and 18 interface tests.
-Next · Collect first-launch feedback on a physical Debian desktop and Apple silicon Mac.
-Goal · Verify the published Linux AppImage and Debian package. Read AGENTS.md and BUILD_LINUX.md. Acceptance covers the exact installer digests, offline Debian 13 and exclusion of private samples.
-History · Consult [docs/HISTORY.md](docs/HISTORY.md) when tracing past decisions and [Linux checksums](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-linux-preview) when verifying downloads.
+Completed · Published the 0.2.5 desktop previews, clarified current Qwen3-TTS usage, and added branded data paths for new source profiles.
+Results · Existing project directories are preserved. A Windows compatibility junction lets the current installer read the renamed directory. The project database and Qwen3-TTS file digests matched before and after the move.
+Next · Verify first launch on a physical Debian desktop and Apple silicon Mac when available.
+Goal · Verify the desktop data path and engine documentation. Read AGENTS.md, docs/DEVELOPMENT.md and docs/PRIVACY.md. Cover new and existing profiles, offline Qwen3-TTS generation and project preservation.
+History · Consult [docs/HISTORY.md](docs/HISTORY.md) for past decisions and the [Linux release](https://github.com/GuestME-fav/dialogue-listening-studio/releases/tag/v0.2.5-linux-preview) for verified packages.

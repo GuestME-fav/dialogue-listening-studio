@@ -76,9 +76,9 @@ The desktop app accepts unlabeled prose with a single speaker. Dialogue speaker 
 
 The four desktop voices share one model. Complete the download in **Voices** while connected to the internet, then generate offline.
 
-Windows desktop logs are stored in `%LOCALAPPDATA%\KokoroListeningStudio\logs\`. [Storage and network activity](docs/PRIVACY.md)
+Windows source builds use `%LOCALAPPDATA%\DialogueListeningStudio\logs\` for a new profile. Existing profiles may use the original folder name. Open **Projects** to find the data folder in use. [Storage and network activity](docs/PRIVACY.md)
 
-Install `requirements.txt` and run `python app.py` for the optional local Gradio interface. It runs at `127.0.0.1:7860`, requires speaker labels in the script, and uses local FFmpeg for MP3 export.
+The optional legacy Gradio interface uses the Kokoro engine. Install `requirements.txt` and run `python app.py` to open it at `127.0.0.1:7860`. Use speaker labels in the script and install local FFmpeg to export MP3.
 
 ## Privacy, licensing, and code signing
 

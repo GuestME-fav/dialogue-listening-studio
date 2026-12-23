@@ -81,20 +81,19 @@ For unattended installation, use `/VERYSILENT /SP- /NORESTART /LOG="C:\path\koko
 - Play, pause, stop, seek, and regenerate. Try invalid input, a failed voice download, and closing during an active task. Verify the message and that the interface recovers.
 - Save WAV and MP3 to a Unicode path. When a file exists, decline the overwrite once and verify its hash. Then confirm replacement and check the new contents. Cancel a save dialog, play the result in an external player, and check the exported files after exit.
 - After saving, generate a new exercise and then try empty input. Verify that the latest successful preview plays and survives the input error. Verify both exported file checksums after exit.
-- To test an in-place upgrade, install the previous version with a test account and export WAV and MP3. Record their SHA-256 hashes. Close the app and run the new installer under the same account, using the same installation directory. Check the installed app version, launch from Start, generate offline using the existing cache, and verify the exported file hashes.
-- Since 0.1.5, upgrade cleanup uses a list of file paths and SHA-256 hashes. The list includes leftovers from 0.1.3 and 0.1.5 copies of canonical CRT DLLs. The build excludes files reinstated in the new package from cleanup. When upgrading the registered installation path, Setup handles matching files after installing. Modified files and links are preserved.
-- Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from `%LOCALAPPDATA%\KokoroListeningStudio\logs\`.
+- To test an upgrade, install the previous version with a test account and export WAV and MP3. Record their SHA-256 hashes. Close the app and install the current preview under the same account. Launch the new version from Start, generate offline using the existing cache, and verify that both exports still match their hashes. The preview installer uses a separate program folder for each version.
+- The earlier Inno Setup upgrade path used a hash-checked list to clean up old CRT DLLs. Use its historical checks only when testing one of those installers.
+- Exit normally and verify temporary audio cleanup. Uninstall and reinstall. If a check fails, record the Windows version and relevant entries from the `logs` directory under the data folder shown in **Projects**.
 
 The bundle includes the Python runtime and native libraries used by the cross-platform source. In the current Windows editor, use **Voices** → **Download voice files** to obtain the shared Qwen3-TTS model and speech.cpp runtime. Both stay outside the installed program directory. Review the [release size checks](docs/RELEASING.md#repository-and-release-file-sizes) and [signing policy](docs/SIGNING_WINDOWS.md) before publishing a binary.
 
 ### Verify the portable bundle offline
 
-Use the exact extracted release ZIP, a cache containing the pinned model, vocabulary, Heart and George voices, and a local FFmpeg installation on `PATH`. Choose a new evidence folder. The verification command uses a separate project database and performs local synthesis, playback and seek, WAV and MP3 export, project reopening and project deletion. It checks that deletion reclaims database space and preserves both exports. Keep `bundle-acceptance.json` with the SHA-256 of the tested ZIP.
-
-For the current Windows expressive editor, set `DLS_EXPRESSIVE_RUNTIME_ZIP` and `DLS_EXPRESSIVE_MODEL` to the approved local ZIP and GGUF before running the same command. This exercises the expressive-only window offline with its four starter profiles. The Kokoro cache described above is for the standard-voice verification path.
+Use the exact extracted release ZIP, the approved speech.cpp ZIP and Qwen3-TTS GGUF, and local FFmpeg on `PATH`. Choose a new evidence folder. The verification uses a separate project database and checks local synthesis, playback and seeking, WAV and MP3 export, project reopening and project deletion. Keep `bundle-acceptance.json` and the tested ZIP's SHA-256.
 
 ```powershell
-$env:HF_HUB_CACHE = $verifiedModelCache
+$env:DLS_EXPRESSIVE_RUNTIME_ZIP = $verifiedVoiceRuntimeZip
+$env:DLS_EXPRESSIVE_MODEL = $verifiedQwenGguf
 $arguments = @('--verify-bundle', ('"{0}"' -f $newEvidenceDirectory))
 $check = Start-Process -FilePath $portableExe -ArgumentList $arguments -Wait -PassThru
 if ($check.ExitCode -ne 0) { throw "Bundle verification exited with $($check.ExitCode)." }

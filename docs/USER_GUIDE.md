@@ -12,17 +12,11 @@ While DLS prepares or generates audio, choose **Stop generating** to cancel that
 
 Use `[pause]` or `[ngừng nhẹ]` for a quarter-second pause inside a line. Write `[pause=0.5]` for a half-second pause. These cues are removed from the text sent to the voice. Turn on **Balance speaker volume** to bring the speakers' listening levels closer while retaining relative changes between lines. The project saves the option.
 
-## Manage Kokoro voice downloads in compatible builds
-
-Open **Voices** and choose **Standard voices** to see which Kokoro voices are ready to use. Select a voice and choose **Download voice** to prepare it ahead of a session. You can select **Remove download** to free its space in the DLS cache. The status reports progress and completion. Your existing projects and saved audio stay available.
-
-When you choose **Generate audio**, DLS automatically downloads a missing voice and shows its name. The first generation can also need the shared Kokoro model. Downloading a voice from the list prepares that voice file. The model downloads when a generation first needs it. If **Use downloaded Kokoro assets only** is enabled, enable downloads in **Settings** or choose a voice that is already on the computer.
-
 <a id="direct-a-characters-voice-on-windows-x64"></a>
 
 ## Expressive voices on desktop
 
-The Windows x64, Apple silicon macOS and Linux x86_64 desktop builds use Qwen3-TTS expressive voices for English scripts. Open **Voices** and choose **Download voice files**. The four voices share one download of about 1.35 GB. The status shows progress and **Cancel download** stops the transfer. Retrying keeps any file that already passed verification. When the files are ready, the app returns to Studio and generates audio offline.
+Dialogue Listening Studio 0.2.5 uses Qwen3-TTS for the supported Windows x64, Apple silicon macOS and Linux x86_64 desktop previews. Open **Voices** and choose **Download voice files**. The four voices share one download of about 1.35 GB. The status shows progress and **Cancel download** stops the transfer. Retrying keeps any file that already passed verification. When the files are ready, the app returns to Studio and generates audio offline.
 
 If you already have the files, select the original ZIP under **Runtime ZIP** and the GGUF file under **Expressive model** in **Settings**. **Verify voice files** checks your local files and downloads any approved file needed to repair the setup. Both files stay separate from the installer.
 
@@ -64,13 +58,11 @@ You can visit other pages and return to Studio with the current draft intact. Wh
 
 Select a project and choose **Delete project** to remove its saved script, settings, and audio after confirmation. The application frees database space as it removes stored audio. The confirmation applies only to the selected project. Audio exports, other projects, and downloaded model files remain stored separately.
 
-The Projects page shows the user data folder. The project database is named `projects.sqlite3`. Close all open instances before backing up or copying the database. If two instances edit a project, the older copy prompts you to reopen the current revision before saving.
+The Projects page shows the user data folder. The project database is named `projects.sqlite3`. New profiles created from source use the folder name `DialogueListeningStudio`. Existing profiles can still use the `KokoroListeningStudio` name and contain Qwen3-TTS files and saved projects. Close all open instances before backing up or copying the database. If two instances edit a project, the older copy prompts you to reopen the current revision before saving.
 
 ## Settings and help
 
 Choose **English** or **Tiếng Việt** in **Settings**. The language choice is remembered. Generate speech from English scripts in either interface language. In **Help**, use the buttons to read the quick-start guide, project license, third-party source and license references, privacy policy, and Windows signing status offline.
-
-Turn on **Use downloaded Kokoro assets only** in Settings after downloading the model and your preferred voices. This keeps later generation in the local cache even while the computer is connected. Choose a previously downloaded voice or turn the setting off when you want the app to fetch a missing asset.
 
 On Windows, the installer uses the installed Visual C++ v14 Redistributable x64. Open **Dialogue Listening Studio** from Start. Use Windows Settings to uninstall the app. Your project database, model cache and exports remain in their own locations. [Windows runtime requirements](../BUILD_DESKTOP.md#visual-c-runtime-on-the-target-machine)
 
@@ -80,4 +72,10 @@ On compatible Linux x86_64 systems, install the Debian package with a package ma
 
 ## Privacy and licenses
 
-Text, project data, playback and audio generation stay local. The first generation downloads the pinned model and missing voices. Project work uses the MIT license and the Kokoro model and libraries have separate terms. [Data flow](PRIVACY.md) · [Dependency sources and licenses](PUBLIC_DEPENDENCIES.md) · [Project license](../LICENSE)
+Text, project data, playback and audio generation stay local. The desktop **Voices** setup downloads the pinned runtime and Qwen3-TTS model. Project code uses the MIT license. The desktop model and libraries have separate terms. [Data flow](PRIVACY.md) · [Dependency sources and licenses](PUBLIC_DEPENDENCIES.md) · [Project license](../LICENSE)
+
+<a id="manage-kokoro-voice-downloads-in-compatible-builds"></a>
+
+## Legacy Kokoro interfaces
+
+The optional local Gradio interface and earlier standard-voice desktop builds use Kokoro. In a desktop build that offers **Standard voices**, open **Voices** to download or remove a cached voice. **Use downloaded Kokoro assets only** limits those builds to already downloaded Kokoro assets. [Kokoro source and model notices](PUBLIC_DEPENDENCIES.md#legacy-kokoro)

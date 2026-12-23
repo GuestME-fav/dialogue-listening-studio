@@ -1,5 +1,9 @@
 # Technical history
 
+## Desktop data folder and engine documentation
+
+- New profiles use the `DialogueListeningStudio` data directory. The path resolver preserves profiles under the earlier name and recognizes a Windows compatibility junction to the renamed data directory. The user and privacy guides identify Qwen3-TTS as the desktop preview engine and document Kokoro under the legacy interfaces.
+
 ## 0.2.5 Linux x86_64 preview
 
 - Built the AppImage and Debian package from commit `ee980787e73150c78bbea58def7d5cebb38df94b` on Ubuntu 22.04. A Debian 13 container installed the Debian package and ran both package formats with the network disabled. Verified project reopening, playback, safe cancellation, WAV and MP3 exports and the artifact digests. The Debian X11 package dependencies are declared explicitly. [Linux build guide](../BUILD_LINUX.md) · [Native acceptance](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51325097494)

@@ -1,6 +1,6 @@
 # Build an Apple silicon macOS candidate
 
-A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.4 voice library and unsaved draft candidate passed on the hosted macOS 15.8.3 arm64 runner. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.4 build and test run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51140733199/attempts/2)
+A Mac with Apple silicon or an arm64 macOS runner can verify the runtime and produce an `.app`. The 0.2.5 Qwen3-TTS preview passed on the hosted macOS 15.8.3 arm64 runner. Local Mac builds require the Xcode Command Line Tools, CMake and Ninja. [0.2.5 build and test run](https://github.com/GuestME-fav/dialogue-listening-studio/actions/runs/51314803483/attempts/2)
 
 ## Check the host before installing dependencies
 
@@ -29,7 +29,7 @@ python3.11 scripts/ci.py build --macos-dmg
 
 Run this command directly on an Apple silicon Mac or inside a macOS arm64 guest on an Apple silicon host. The Windows CI verification job covers workflow syntax and shared tests. Packaging and the extracted-app acceptance step use macOS tools and AVFoundation in the arm64 build environment. [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon) · [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 
-The GitHub job runs the same command from the unpacked source ZIP that it ships with the app. Before pushing to `qa/macos-arm64`, run `python scripts/ci.py verify` locally. Pushes to that branch trigger the native packaging workflow, which checks the ZIP SHA-256 and verifies `SOURCE-MANIFEST.sha256` against the extracted files. The command runs `packaging/macos/build.sh` with the active Python 3.11. The script creates a platform venv, applies `packaging/macos/requirements-arm64.txt`, builds eSpeak with CMake and Ninja from the pinned source, and checks Ruff, Qt, FFmpeg and Kokoro before packaging. The first run downloads dependencies, the model and voices, followed by offline integration tests. Set `KOKORO_ESPEAK_ARCHIVE` to use a previously downloaded source archive. Use `--build-root` to change temporary build storage and `--release-root` to save a new handoff to an empty directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
+The GitHub job runs the same command from the unpacked source ZIP that it ships with the app. Before pushing to `qa/macos-arm64`, run `python scripts/ci.py verify` locally. Pushes to that branch trigger the native packaging workflow, which verifies the source ZIP and its manifest. The build creates a Python 3.11 environment, applies `packaging/macos/requirements-arm64.txt`, and runs Ruff, Qt and FFmpeg checks. It builds eSpeak and verifies the legacy Kokoro components. The separate acceptance step tests the current Qwen3-TTS desktop app. Set `KOKORO_ESPEAK_ARCHIVE` to use a previously downloaded source archive. Use `--build-root` to change temporary storage and `--release-root` to save a new handoff to an empty directory. When invoking Bash directly, set `PYTHON`, `KOKORO_BUILD_ROOT`, and `KOKORO_RELEASE_ROOT` as needed.
 
 The spaCy model uses a separate wheel with a pinned SHA-256. The packaged app previews WAV through AVFoundation. To export MP3, install FFmpeg with `libmp3lame` on PATH or in `/opt/homebrew/bin`. The source tests can use the encoder supplied by `imageio-ffmpeg`. [FFmpeg downloads](https://ffmpeg.org/download.html) · [Qt media backends](https://doc.qt.io/qt-6/qtmultimedia-index.html#native-backends)
 
@@ -58,7 +58,7 @@ The current recipe uses AVFoundation and a separately installed FFmpeg and build
 The job runs the preview verifier before upload. Run it again from the project directory after downloading the artifact. Use the ZIP SHA-256 from the completed arm64 job.
 
 ```text
-python scripts/verify_macos_release.py <app-zip> <sha256> <macos-inventory.json> <macos-bundle-acceptance.json> --version 0.2.4
+python scripts/verify_macos_release.py <app-zip> <sha256> <macos-inventory.json> <macos-bundle-acceptance.json> --version 0.2.5
 ```
 
 The verifier runs on Windows or macOS. It checks the bundle version and arm64 executable, recalculates the full file inventory, and requires all four pitch values and the local project and audio results from the exact ZIP. The runner verifies the ad hoc signature and exercises the packaged app. Save the successful runner link alongside the preview assets.
