@@ -26,14 +26,14 @@ stage="$(mktemp -d "$work/packages.XXXXXXXX")"
 appdir="$stage/DialogueListeningStudio.AppDir"
 name=dialogue-listening-studio
 install -d "$appdir/usr/lib" "$appdir/usr/bin" "$appdir/usr/share/applications" \
-    "$appdir/usr/share/icons/hicolor/256x256/apps"
+    "$appdir/usr/share/icons/hicolor/192x192/apps"
 cp -a "$work/dist/KokoroListeningStudio" "$appdir/usr/lib/$name"
 ln -s "../lib/$name/KokoroListeningStudio" "$appdir/usr/bin/$name"
 install -m 0644 "packaging/linux/$name.desktop" "$appdir/usr/share/applications/"
 install -m 0644 src/kokoro_studio/assets/studio.png \
-    "$appdir/usr/share/icons/hicolor/256x256/apps/$name.png"
+    "$appdir/usr/share/icons/hicolor/192x192/apps/$name.png"
 ln -s "usr/share/applications/$name.desktop" "$appdir/$name.desktop"
-ln -s "usr/share/icons/hicolor/256x256/apps/$name.png" "$appdir/$name.png"
+ln -s "usr/share/icons/hicolor/192x192/apps/$name.png" "$appdir/$name.png"
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
 set -eu
@@ -68,7 +68,7 @@ Architecture: amd64
 Section: sound
 Priority: optional
 Maintainer: Dialogue Listening Studio <GuestME-fav@users.noreply.github.com>
-Depends: libc6 (>= 2.35), ca-certificates, ffmpeg, libstdc++6, libgl1, libegl1, libfontconfig1, libglib2.0-0t64 | libglib2.0-0, libdbus-1-3, libx11-6, libxcb-cursor0, libxcb-xinerama0, libxkbcommon-x11-0, libpulse0, libasound2t64 | libasound2
+Depends: libc6 (>= 2.35), ca-certificates, ffmpeg, libstdc++6, libgl1, libegl1, libfontconfig1, libglib2.0-0t64 | libglib2.0-0, libdbus-1-3, libx11-6, libx11-xcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-sync1, libxcb-xfixes0, libxcb-xinerama0, libxkbcommon-x11-0, libpulse0, libpipewire-0.3-0t64 | libpipewire-0.3-0, libasound2t64 | libasound2
 Homepage: https://github.com/GuestME-fav/dialogue-listening-studio
 Description: Create listening exercises with local speech synthesis
  Write dialogue, direct four expressive voices and export audio from the desktop.
